@@ -197,6 +197,20 @@ The characteristics of each concurrency model lead to different pooling implemen
    - Predictable workloads
    - CPU-intensive processing
 
+## Returning a Connection to the Pool
+
+When a borrowed connection is returned, the pool puts it back into the state it had when it was borrowed before handing it to the next borrower:
+
+- statements left open by the borrower are closed;
+- an open transaction is rolled back if the connection is not in auto-commit mode;
+- the auto-commit mode, read-only flag, transaction isolation, schema and catalog that the borrower changed through the `Connection` API are restored. The auto-commit mode is set again only when it differs from the original one, as HikariCP does, because switching it on commits an open transaction.
+
+@:callout(warning)
+Control transactions through the `Connection` API (`setAutoCommit`, `commit`, `rollback`) or the DBIO combinators (`transaction`, `commit`, `rollback`), not with SQL statements such as `START TRANSACTION`, `BEGIN` or `SET autocommit = 0`. The pool, like MySQL Connector/J and HikariCP, only knows about the transaction state changed through the API. A transaction started with SQL and not finished before the connection is returned is not rolled back, and the next borrower continues inside it.
+@:@
+
+Session state outside the `Connection` API, such as user variables, temporary tables and named locks taken with `GET_LOCK`, is not reset either.
+
 ## Background Tasks
 
 ldbc-pool runs multiple background tasks to maintain pool health:

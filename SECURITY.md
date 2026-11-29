@@ -113,8 +113,9 @@ particular interest:
 - **Connection pool** (currently `ldbc-pool`, and the legacy pool in
   `ldbc-connector`) — returning a connection that still carries the previous
   borrower's open transaction (including its uncommitted writes and row locks)
-  or authenticated identity, or committing a previous borrower's partial work
-  when a connection is returned.
+  or authenticated identity when the transaction was controlled through the
+  `Connection` API or the DBIO combinators, or committing a previous
+  borrower's partial work when a connection is returned.
 - **Query construction APIs** (currently `ldbc-dsl`, `ldbc-statement`,
   `ldbc-query-builder`, `ldbc-schema`) — any way to inject SQL through the
   `sql` interpolator or the type-safe query and schema APIs while using them
@@ -137,6 +138,12 @@ particular interest:
   emitted after the user has explicitly disabled query-text sanitization. These
   are delivered by design, and handling them is the application's
   responsibility.
+- A transaction started with SQL statements such as `START TRANSACTION`,
+  `BEGIN` or `SET autocommit = 0` instead of the `Connection` API, and left
+  open when the connection is returned. As in MySQL Connector/J and HikariCP,
+  the pool tracks only the transaction state changed through the API; this is
+  a documented usage requirement. The pool committing such a transaction on
+  return is still in scope.
 - Connection state other than that listed under "Connection pool" not being
   reset between borrowers — connection attributes (read-only, isolation level,
   catalog), session variables, temporary tables, and named locks. These do not
