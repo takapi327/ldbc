@@ -136,7 +136,7 @@ object ConcurrentBag:
   def apply[F[_]: Async, T <: BagEntry[F]](): F[ConcurrentBag[F, T]] =
     for
       sharedList   <- Ref[F].of(List.empty[T])
-      handoffQueue <- Queue.unbounded[F, T]
+      handoffQueue <- Queue.synchronous[F, T]
       waiters      <- Ref[F].of(0)
       closed       <- Ref[F].of(false)
       // Use a simple counter for round-robin distribution
@@ -184,20 +184,43 @@ object ConcurrentBag:
         case Some(item) =>
           checkAndNotifyWaiters.as(Some(item))
         case None =>
-          // Wait on handoff queue with timeout
-          handoffQueue.tryTake.flatMap {
-            case Some(item) => Temporal[F].pure(Some(item))
-            case None       =>
-              Temporal[F]
-                .race(
-                  handoffQueue.take,
-                  Temporal[F].sleep(timeout)
-                )
-                .map {
-                  case Left(item) => Some(item)
-                  case Right(_)   => None
-                }
+          Temporal[F].monotonic.flatMap(now => awaitHandoff(now + timeout))
+      }
+
+    /**
+     * Waits for an item to be handed off and claims it, until `deadline`.
+     *
+     * A handed-off item is claimed with the same compare-and-set as every other borrow path, as in HikariCP. The giver
+     * does not mark the item as in use, so between the handoff and this claim another borrower scanning the shared list
+     * may take it; the claim then fails and the wait continues with the time that is left, instead of two borrowers
+     * sharing one item.
+     */
+    private def awaitHandoff(deadline: FiniteDuration): F[Option[T]] =
+      Temporal[F].monotonic.flatMap { now =>
+        val remaining = deadline - now
+        if remaining <= Duration.Zero then Temporal[F].pure(None)
+        else
+          Temporal[F].race(handoffQueue.take, Temporal[F].sleep(remaining)).flatMap {
+            case Left(item) =>
+              item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE).flatMap {
+                case true  => Temporal[F].pure(Some(item))
+                case false => awaitHandoff(deadline)
+              }
+            case Right(_) => Temporal[F].pure(None)
           }
+      }
+
+    /**
+     * Hands the item to a parked borrower, while it is still not in use.
+     *
+     * As in HikariCP, the giver does not mark the item as in use; the borrower claims it in [[awaitHandoff]]. The queue
+     * is synchronous, like HikariCP's `SynchronousQueue`, so the offer succeeds only when a borrower is waiting for it
+     * and an item is never left in the queue for a later borrower after someone else has taken it.
+     */
+    private def offerToWaiter(item: T): F[Unit] =
+      item.getState.flatMap {
+        case BagEntry.STATE_NOT_IN_USE => handoffQueue.tryOffer(item).void
+        case _                         => Temporal[F].unit
       }
 
     private def borrowWithBackoff(retries: Int): F[Option[T]] =
@@ -285,12 +308,7 @@ object ConcurrentBag:
           } >>
             // Try to satisfy a waiter immediately
             waiters.get.flatMap { waiting =>
-              if waiting > 0 then
-                item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE).flatMap {
-                  case true  => handoffQueue.tryOffer(item).void
-                  case false => Temporal[F].unit
-                }
-              else Temporal[F].unit
+              if waiting > 0 then offerToWaiter(item) else Temporal[F].unit
             }
       }
 
@@ -362,7 +380,7 @@ object ConcurrentBag:
       sharedList.get.flatMap { list =>
         if list.exists(_ eq item) then
           waiters.get.flatMap { waiting =>
-            if waiting > 0 then handoffQueue.tryOffer(item).void
+            if waiting > 0 then offerToWaiter(item)
             else Temporal[F].unit
           }
         else
