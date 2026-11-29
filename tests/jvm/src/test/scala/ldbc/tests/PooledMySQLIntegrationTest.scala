@@ -119,3 +119,38 @@ class PooledMySQLIntegrationTest extends CatsEffectSuite:
         )
     }
   }
+
+  /**
+   * Regression guard for the finding that the auto-commit mode recorded when a borrower first changed it was always
+   * set again on return. A borrower that had called `setAutoCommit(true)` and then started a transaction with SQL left
+   * the server at `autocommit=0` while the driver still recorded `true`, so the `SET autocommit=1` sent on return
+   * committed the borrower's partial work. As in HikariCP, the mode is restored only when it differs from the recorded
+   * one.
+   */
+  test("returning a connection does not commit work begun with SET autocommit=0") {
+    val poolConfig = ConnectionPoolConfig(minConnections = 1, maxConnections = 1)
+    val pool       = PooledDataSource.fromDataSource[IO](poolConfig, MySQLDataSource.fromConfig[IO](config))
+
+    val program = toIOResource(pool).use { ds =>
+      for
+        first <- ds.getConnection
+        (borrowed, releaseFirst) = first
+        statement <- borrowed.createStatement()
+        _         <- statement.executeUpdate("CREATE TEMPORARY TABLE `pool_implicit_commit` (`id` INT)")
+        _         <- borrowed.setAutoCommit(true)
+        _         <- statement.executeUpdate("SET autocommit=0")
+        _         <- statement.executeUpdate("INSERT INTO `pool_implicit_commit` VALUES (1)")
+        _         <- releaseFirst
+        second    <- ds.getConnection
+        (same, releaseSecond) = second
+        check     <- same.createStatement()
+        _         <- check.executeUpdate("ROLLBACK")
+        resultSet <- check.executeQuery("SELECT COUNT(*) FROM `pool_implicit_commit`")
+        _         <- resultSet.next()
+        count     <- resultSet.getInt(1)
+        _         <- releaseSecond
+      yield count
+    }
+
+    assertIO(program, 0, "the borrower's uncommitted row was committed when the connection was returned")
+  }
