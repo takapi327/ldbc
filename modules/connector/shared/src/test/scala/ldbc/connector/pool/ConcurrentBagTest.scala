@@ -323,3 +323,28 @@ class ConcurrentBagTest extends CatsEffectSuite:
       assertEquals(size, 1) // Item is still in shared list but in use
     }
   }
+
+  /**
+   * Regression guard for the finding that a returned item was handed to a parked borrower while still marked as not in
+   * use, so a second borrower scanning the shared list could take the same item and both used one connection. As in
+   * HikariCP, the borrower that receives a handed-off item must claim it with the same compare-and-set as every other
+   * borrow path.
+   */
+  test("an item returned to a parked borrower is not lent to a second borrower") {
+    for
+      bag      <- ConcurrentBag[IO, TestBagEntry[IO]]()
+      item     <- createTestEntry[IO]("returned-to-a-waiter")
+      _        <- bag.add(item)
+      first    <- bag.borrow(1.second)
+      borrower <- bag.borrow(5.seconds).start
+      _        <- IO.sleep(50.millis)
+      _        <- bag.requite(item)
+      borrowed <- borrower.joinWithNever
+      state    <- item.getState
+      second   <- bag.borrow(100.millis)
+    yield
+      assertEquals(first.map(_.id), Some(item.id), "the item was borrowed before the waiter arrived")
+      assertEquals(borrowed.map(_.id), Some(item.id), "the parked borrower received the returned item")
+      assertEquals(state, BagEntry.STATE_IN_USE, "the item handed to the borrower is marked as in use")
+      assertEquals(second.map(_.id), None, "the item held by the borrower was lent to a second borrower")
+  }
