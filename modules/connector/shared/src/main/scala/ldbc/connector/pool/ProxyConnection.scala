@@ -57,11 +57,29 @@ private[pool] class ProxyConnection[F[_]: Temporal: Console](
         case None        => Temporal[F].unit
     }
 
+  /**
+   * Restores the auto-commit mode the borrower first changed, but only when it now differs, as HikariCP does.
+   *
+   * Setting the mode is not a no-op on the server: going from `autocommit=0` to `autocommit=1` commits the open
+   * transaction. A borrower that started a transaction with SQL instead of `setAutoCommit` leaves the server at
+   * `autocommit=0` while the driver still reports the recorded value, and setting that value again would commit the
+   * borrower's partial work. Transactions are expected to be controlled through the API, so the transaction itself is
+   * not detected; skipping the redundant setter only makes sure that the pool never commits it.
+   */
+  private def restoreAutoCommit: F[Unit] =
+    Temporal[F].unit.map(_ => originalAutoCommit.getAndSet(None)).flatMap {
+      case Some(original) =>
+        delegate
+          .getAutoCommit()
+          .flatMap(current => if current == original then Temporal[F].unit else delegate.setAutoCommit(original))
+      case None => Temporal[F].unit
+    }
+
   private[pool] def resetState: F[Unit] =
     for
       autoCommit <- delegate.getAutoCommit()
       _          <- if autoCommit then Temporal[F].unit else delegate.rollback()
-      _          <- restore(originalAutoCommit)(delegate.setAutoCommit)
+      _          <- restoreAutoCommit
       _          <- restore(originalReadOnly)(delegate.setReadOnly)
       _          <- restore(originalIsolation)(delegate.setTransactionIsolation)
       _          <- restore(originalSchema)(delegate.setSchema)

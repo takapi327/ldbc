@@ -597,3 +597,29 @@ class ProxyConnectionTest extends FTestPlatform:
         assertEquals(proxy.pooled, pooledConn)
     }
   }
+
+  /**
+   * Regression guard for the finding that the auto-commit mode recorded when a borrower first changed it was always
+   * set again on return. A borrower that had called `setAutoCommit(true)` and then started a transaction with SQL left
+   * the server at `autocommit=0` while the driver still recorded `true`, so the `SET autocommit=1` sent on return
+   * committed the borrower's partial work. As in HikariCP, the mode is restored only when it differs from the recorded
+   * one.
+   */
+  test("returning a connection does not commit work begun with SET autocommit=0") {
+    connection.use { conn =>
+      for
+        pooledConn <- createPooledConnection("test-1", conn)
+        proxy = new ProxyConnection[IO](pooledConn, _ => IO.unit)
+        statement <- conn.createStatement()
+        _         <- statement.executeUpdate("CREATE TEMPORARY TABLE `proxy_implicit_commit` (`id` INT)")
+        _         <- proxy.setAutoCommit(true)
+        _         <- statement.executeUpdate("SET autocommit=0")
+        _         <- statement.executeUpdate("INSERT INTO `proxy_implicit_commit` VALUES (1)")
+        _         <- proxy.resetState
+        _         <- statement.executeUpdate("ROLLBACK")
+        resultSet <- statement.executeQuery("SELECT COUNT(*) FROM `proxy_implicit_commit`")
+        _         <- resultSet.next()
+        count     <- resultSet.getInt(1)
+      yield assertEquals(count, 0, "the borrower's uncommitted row was committed when the connection was returned")
+    }
+  }
