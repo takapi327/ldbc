@@ -114,30 +114,43 @@ object ConcurrentBag:
         }
 
     /**
-     * Parks until an item is handed off or the timeout elapses.
+     * Parks until an item is handed off and claimed, or the timeout elapses.
      *
-     * The `closed` check after enqueuing is not redundant with the one in [[borrow]]. A caller that
-     * passed that check before [[close]] ran would otherwise enqueue into a queue that has already
-     * been drained, and nothing would ever wake it. Re-checking here covers that ordering, while
-     * `close` covers the opposite one.
+     * The slot is enqueued before the closed flag is re-checked. A borrower that passed the flag check in [[borrow]]
+     * before [[close]] ran would otherwise enqueue into a queue that has already been drained, and nothing would ever
+     * wake it. Re-checking here covers that ordering, while `close` covers the opposite one.
      *
-     * Winning the race means the handoff completed, carrying either an item or `None` if the bag was
-     * closed. Losing it means the wait ran out, and the abandoned slot is withdrawn so that a later
-     * handoff is not spent on a caller that has already given up; the losing `get` is cancelled by
-     * [[ldbc.effect.Concurrent.race]] itself.
+     * A handed-off item is claimed with the same compare-and-set as every other borrow path, as in HikariCP. The giver
+     * does not mark the item as in use, so between the handoff and this claim another borrower scanning the shared list
+     * may take it; the claim then fails and the wait continues with the time that is left, instead of two borrowers
+     * sharing one item. A handoff that arrives after the wait ran out is lost harmlessly for the same reason: the item
+     * is still not in use and stays borrowable from the shared list.
      */
     private def waitForHandoff(timeout: FiniteDuration): F[Option[T]] =
-      Deferred[F, Option[T]].flatMap { deferred =>
-        handoff.update(_ :+ deferred).flatMap { _ =>
-          closed.get.flatMap {
-            case true  => drainWaiters.flatMap(_ => removeWaiter(deferred).map(_ => None))
-            case false =>
-              F.race(deferred.get, F.sleep(timeout)).flatMap {
-                case Left(item) => F.pure(item)
-                case Right(_)   => removeWaiter(deferred).map(_ => None)
+      F.monotonic.flatMap(now => awaitHandoff(now + timeout))
+
+    private def awaitHandoff(deadline: FiniteDuration): F[Option[T]] =
+      F.monotonic.flatMap { now =>
+        val remaining = deadline - now
+        if remaining <= Duration.Zero then F.pure(None)
+        else
+          Deferred[F, Option[T]].flatMap { deferred =>
+            handoff.update(_ :+ deferred).flatMap { _ =>
+              closed.get.flatMap {
+                case true  => drainWaiters.flatMap(_ => removeWaiter(deferred).map(_ => None))
+                case false =>
+                  F.race(deferred.get, F.sleep(remaining)).flatMap {
+                    case Left(Some(item)) =>
+                      item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE).flatMap {
+                        case true  => F.pure(Some(item))
+                        case false => awaitHandoff(deadline)
+                      }
+                    case Left(None) => F.pure(None)
+                    case Right(_)   => removeWaiter(deferred).map(_ => None)
+                  }
               }
+            }
           }
-        }
       }
 
     /** Completes every parked waiter with `None`. */
@@ -148,25 +161,31 @@ object ConcurrentBag:
       handoff.update(_.filterNot(_ eq deferred))
 
     /**
-     * Hands the item to the first waiter that is still there.
+     * Hands the item to the first waiter that is still there, while the item is still not in use.
      *
-     * A slot whose owner has already timed out cannot be completed, so the search moves on to the
-     * next one. Returns false once the queue is exhausted without finding a taker.
+     * As in HikariCP, the giver does not mark the item as in use; the waiter claims it with a compare-and-set when it
+     * wakes. The state is checked before each attempt, and once someone else has taken the item there is nothing left
+     * to hand over. A slot whose owner has already timed out cannot be completed, so the search moves on to the next
+     * one. Returns false once the queue is exhausted without finding a taker.
      */
     private def offerToWaiter(item: T): F[Boolean] =
-      handoff
-        .modify {
-          case head +: rest => (rest, Some(head))
-          case _            => (Vector.empty, None)
-        }
-        .flatMap {
-          case None           => F.pure(false)
-          case Some(deferred) =>
-            deferred.complete(Some(item)).flatMap {
-              case true  => F.pure(true)
-              case false => offerToWaiter(item)
+      item.getState.flatMap {
+        case BagEntry.STATE_NOT_IN_USE =>
+          handoff
+            .modify {
+              case head +: rest => (rest, Some(head))
+              case _            => (Vector.empty, None)
             }
-        }
+            .flatMap {
+              case None           => F.pure(false)
+              case Some(deferred) =>
+                deferred.complete(Some(item)).flatMap {
+                  case true  => F.pure(true)
+                  case false => offerToWaiter(item)
+                }
+            }
+        case _ => F.pure(true)
+      }
 
     override def requite(item: T): F[Unit] =
       closed.get.flatMap {
@@ -190,10 +209,10 @@ object ConcurrentBag:
     /**
      * Publishes an item and hands it straight to a waiter when there is one.
      *
-     * `waiters` is incremented at the start of [[borrow]] but the waiter only enqueues itself once the
-     * non-blocking retries are exhausted, so `waiting > 0` does not imply that [[offerToWaiter]] will
-     * find a target. When it does not, the item must be put back into the borrowable state: leaving it
-     * `STATE_IN_USE` while nobody holds it makes it unreachable to both [[tryBorrow]] and [[requite]].
+     * The item stays not in use while it is handed over, and the waiter claims it, as in [[requite]]. `waiters` is
+     * incremented at the start of [[borrow]] but the waiter only enqueues itself once the non-blocking retries are
+     * exhausted, so `waiting > 0` does not imply that [[offerToWaiter]] will find a target; the item is then simply
+     * left in the shared list, where those retries find it.
      */
     override def add(item: T): F[Unit] =
       closed.get.flatMap {
@@ -201,16 +220,7 @@ object ConcurrentBag:
         case false =>
           sharedList.update(list => distributeItem(item, list)).flatMap { _ =>
             waiters.get.flatMap { waiting =>
-              if waiting > 0 then
-                item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE).flatMap {
-                  case true =>
-                    offerToWaiter(item).flatMap {
-                      case true  => F.unit
-                      case false => item.setState(BagEntry.STATE_NOT_IN_USE)
-                    }
-                  case false => F.unit
-                }
-              else F.unit
+              if waiting > 0 then offerToWaiter(item).map(_ => ()) else F.unit
             }
           }
       }
