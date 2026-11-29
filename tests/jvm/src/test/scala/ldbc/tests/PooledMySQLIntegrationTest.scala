@@ -6,6 +6,8 @@
 
 package ldbc.tests
 
+import scala.concurrent.duration.*
+
 import cats.effect.IO
 
 import munit.CatsEffectSuite
@@ -74,4 +76,46 @@ class PooledMySQLIntegrationTest extends CatsEffectSuite:
       yield (readOnly, isolation, database)
     }
     assertIO(program, ("0", "REPEATABLE-READ", "connector_test"))
+  }
+
+  /**
+   * Regression guard for the finding that a connection returned to a waiting borrower was handed over while still
+   * marked as not in use, so another borrower could take the same physical connection while the first was using it.
+   * With a pool of one connection, the third borrower must wait out its timeout instead of receiving the session the
+   * second borrower holds, which `CONNECTION_ID()` identifies.
+   */
+  test("a connection returned to a waiting borrower is not lent to another borrower at the same time") {
+    val poolConfig = ConnectionPoolConfig(minConnections = 1, maxConnections = 1, connectionTimeout = 2.seconds)
+    val pool       = PooledDataSource.fromDataSource[IO](poolConfig, MySQLDataSource.fromConfig[IO](config))
+
+    def connectionId(connection: ldbc.sql.Connection[IO]): IO[Long] =
+      connection
+        .createStatement()
+        .flatMap(_.executeQuery("SELECT CONNECTION_ID()"))
+        .flatMap(resultSet => resultSet.next() *> resultSet.getLong(1))
+
+    val program = toIOResource(pool).use { ds =>
+      for
+        first <- ds.getConnection
+        (_, releaseFirst) = first
+        waiter    <- ds.getConnection.start
+        _         <- IO.sleep(200.millis)
+        _         <- releaseFirst
+        handedOff <- waiter.joinWithNever
+        (waiting, releaseWaiting) = handedOff
+        waitingId <- connectionId(waiting)
+        other     <- ds.getConnection.attempt
+        otherId   <- other.fold(_ => IO.pure(None), (connection, _) => connectionId(connection).map(Some(_)))
+        _         <- other.fold(_ => IO.unit, (_, release) => release)
+        _         <- releaseWaiting
+      yield (waitingId, otherId)
+    }
+
+    program.map {
+      case (waitingId, otherId) =>
+        assert(
+          !otherId.contains(waitingId),
+          s"connection $waitingId was lent to another borrower while the waiting borrower still held it"
+        )
+    }
   }
