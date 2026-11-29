@@ -297,3 +297,20 @@ class ConnectionStateResetTest extends FxSuite:
       yield ()
     }
   }
+
+  /**
+   * Regression guard for the finding that the auto-commit mode recorded when a borrower first changed it was always
+   * set again on return. A borrower that had called `setAutoCommit(true)` and then started a transaction with SQL left
+   * the server at `autocommit=0` while the driver still recorded `true`, so the `SET autocommit=1` sent on return
+   * committed the borrower's partial work. As in HikariCP, the mode is restored only when it differs from the recorded
+   * one.
+   */
+  test("auto-commit set to the value it already had is not set again when the connection is returned") {
+    withPool() { (pool, created) =>
+      for
+        _     <- pool.use(_.setAutoCommit(true))
+        conns <- created.get
+        calls <- conns.head.setterCalls.get
+      yield assertEquals(calls, Map("autoCommit" -> 1))
+    }
+  }
