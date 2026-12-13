@@ -182,7 +182,7 @@
     <p><a href="Error-Handling.html">エラーハンドリング</a>でエラーを処理する方法を学びました。このページでは、ロギングを設定し、クエリの実行やエラーをログに記録する方法を説明します。</p>
     <p>ロギングは、アプリケーションの動作を理解し、問題を診断するための重要な要素です。ldbcは、カスタマイズ可能なロギングシステムを提供し、任意のロギングライブラリと統合できます。</p>
     <p>ldbcではデータベース接続の実行ログやエラーログを任意のロギングライブラリを使用して任意の形式で書き出すことができます。</p>
-    <p>デフォルトではCats EffectのConsoleを使用したロガーが提供されているため開発時はこちらを使用することができます。</p>
+    <p>開発時に使用できる、Cats EffectのConsoleを使用したロガーが提供されています。ただし既定では有効になっておらず、<code>LogHandler</code>を設定しない限りldbcはクエリの実行をログに出力しません。</p>
     <p>任意のロギングライブラリを使用してログをカスタマイズする場合は<code>ldbc.sql.logging.LogHandler</code>を使用します。</p>
     <p>以下は標準実装のログ実装です。ldbcではデータベース接続で以下3種類のイベントが発生します。</p>
     <ul>
@@ -216,6 +216,10 @@
          | arguments = [</span><span class="substitution">${ args.mkString(&quot;,&quot;) }</span><span class="string-literal">]
          |&quot;&quot;&quot;</span><span>.</span><span class="identifier">stripMargin</span><span>
     ) &gt;&gt; </span><span class="type-name">Console</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">printStackTrace</span><span>(</span><span class="identifier">failure</span><span>)</span></code></pre>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><code>args</code>にはクエリのパラメーターにバインドされた値が含まれ、個人情報・パスワード・トークンなどが含まれる可能性があります。上記の例はこれをそのまま出力しており、開発時の利用を想定したものです。本番環境では<code>args</code>をログに出力しないか、機密性のある値をマスクしてから出力してください。<code>LogHandler</code>が何を出力するかはアプリケーションの責任です。</p>
+    </div>
     <p>作成されたLogHandlerはProvider生成時に<code>setLogHandler</code>に引数として渡すことで任意のログ出力方式を使用することができます。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> =
