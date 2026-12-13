@@ -23,29 +23,46 @@ import ldbc.telemetry.{ DatabaseMetrics, Meter, PoolMetricsState }
  */
 trait PooledDataSource[F[_]] extends DataSource[F]:
 
-  def minConnections:                                Int
-  def maxConnections:                                Int
-  def connectionTimeout:                             FiniteDuration
-  def idleTimeout:                                   FiniteDuration
-  def maxLifetime:                                   FiniteDuration
-  def validationTimeout:                             FiniteDuration
-  def leakDetectionThreshold:                        Option[FiniteDuration]
-  def adaptiveSizing:                                Boolean
-  def adaptiveInterval:                              FiniteDuration
-  def metricsTracker:                                PoolMetricsTracker[F]
-  def poolState:                                     Ref[F, PoolState[F]]
-  def idGenerator:                                   F[String]
-  def aliveBypassWindow:                             FiniteDuration
-  def keepaliveTime:                                 Option[FiniteDuration]
-  def connectionTestQuery:                           Option[String]
-  def poolLogger:                                    PoolLogger[F]
-  def status:                                        F[PoolStatus]
-  def metrics:                                       F[PoolMetrics]
-  def close:                                         F[Unit]
-  def circuitBreaker:                                CircuitBreaker[F]
-  def returnToPool(pooled:     PooledConnection[F]): F[Unit]
+  def minConnections:                            Int
+  def maxConnections:                            Int
+  def connectionTimeout:                         FiniteDuration
+  def idleTimeout:                               FiniteDuration
+  def maxLifetime:                               FiniteDuration
+  def validationTimeout:                         FiniteDuration
+  def leakDetectionThreshold:                    Option[FiniteDuration]
+  def adaptiveSizing:                            Boolean
+  def adaptiveInterval:                          FiniteDuration
+  def metricsTracker:                            PoolMetricsTracker[F]
+  def poolState:                                 Ref[F, PoolState[F]]
+  def idGenerator:                               F[String]
+  def aliveBypassWindow:                         FiniteDuration
+  def keepaliveTime:                             Option[FiniteDuration]
+  def connectionTestQuery:                       Option[String]
+  def poolLogger:                                PoolLogger[F]
+  def status:                                    F[PoolStatus]
+  def metrics:                                   F[PoolMetrics]
+  def close:                                     F[Unit]
+  def circuitBreaker:                            CircuitBreaker[F]
+  def returnToPool(pooled: PooledConnection[F]): F[Unit]
+
+  /**
+   * Takes a connection out of the pool and closes it.
+   *
+   * Safe to call from several places at once for the same connection: only the first call closes it and records the
+   * removal, the others do nothing.
+   */
   def removeConnection(pooled: PooledConnection[F]): F[Unit]
-  def validateConnection(conn: Connection[F]):       F[Boolean]
+
+  /**
+   * Claims an idle connection for background work, so that no borrower is handed it meanwhile.
+   *
+   * @return `true` if the connection was idle and is now reserved by the caller
+   */
+  def reserveConnection(pooled: PooledConnection[F]): F[Boolean]
+
+  /** Returns a connection claimed with [[reserveConnection]] to the pool for borrowers. */
+  def unreserveConnection(pooled: PooledConnection[F]): F[Unit]
+  def validateConnection(conn:    Connection[F]):       F[Boolean]
 
   /**
    * Starts establishing one more physical connection in the background, if the pool has room for it.
@@ -147,12 +164,16 @@ object PooledDataSource:
                 new TimeoutException(s"Closing connection $id timed out after ${ config.connectionTimeout }")
               )
             val closeAll = state.connections.traverse_ { pooled =>
-              bounded(pooled.finalizer, pooled.id).attempt.flatMap {
-                case Left(error) =>
-                  poolLogger.debug(s"Error closing connection ${ pooled.id }: ${ error.getMessage }") >>
-                    bounded(pooled.connection.close(), pooled.id).attempt.void
-                case Right(_) =>
-                  F.unit
+              connectionBag.remove(pooled).flatMap {
+                case false => F.unit
+                case true  =>
+                  bounded(pooled.finalizer, pooled.id).attempt.flatMap {
+                    case Left(error) =>
+                      poolLogger.debug(s"Error closing connection ${ pooled.id }: ${ error.getMessage }") >>
+                        bounded(pooled.connection.close(), pooled.id).attempt.void
+                    case Right(_) =>
+                      F.unit
+                  }
               }
             }
             val effect =
@@ -625,11 +646,20 @@ object PooledDataSource:
      * Everything that decides whether the connection still counts towards the pool happens
      * synchronously, so on return the connection is no longer part of any pool state.
      */
-    override def removeConnection(pooled: PooledConnection[F]): F[Unit] = for
+    override def removeConnection(pooled: PooledConnection[F]): F[Unit] =
+      connectionBag.remove(pooled).flatMap {
+        case true  => discard(pooled)
+        case false => F.unit
+      }
+
+    override def reserveConnection(pooled: PooledConnection[F]): F[Boolean] = connectionBag.reserve(pooled)
+
+    override def unreserveConnection(pooled: PooledConnection[F]): F[Unit] = connectionBag.unreserve(pooled)
+
+    private def discard(pooled: PooledConnection[F]): F[Unit] = for
       currentState <- pooled.state.get
       _            <- poolLogger.debug(s"Removing connection ${ pooled.id } from pool (state: $currentState)")
       _            <- pooled.state.set(ConnectionState.Removed)
-      _            <- connectionBag.remove(pooled)
       _            <- pooled.leakDetection.get.flatMap(_.traverse_(fiber => fiber.cancel))
       _            <- poolState.update { state =>
              state.copy(
