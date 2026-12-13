@@ -623,3 +623,30 @@ class ProxyConnectionTest extends FTestPlatform:
       yield assertEquals(count, 0, "the borrower's uncommitted row was committed when the connection was returned")
     }
   }
+
+  /**
+   * Regression guard for the finding that every `close()` returned the connection to the pool again. A borrower that
+   * closed a connection twice returned it while the next borrower was already using it, so it was lent out a third
+   * time. As in MySQL Connector/J and HikariCP, only the first `close()` returns the connection, and a closed proxy
+   * rejects every operation instead of reaching a connection that may belong to the next borrower.
+   */
+  test("a proxy returns the connection only once and rejects operations after close()") {
+    connection.use { conn =>
+      for
+        pooledConn <- createPooledConnection("test-1", conn)
+        releases   <- Ref.of[IO, Int](0)
+        proxy = new ProxyConnection[IO](pooledConn, _ => releases.update(_ + 1))
+        _          <- proxy.close()
+        _          <- proxy.close()
+        _          <- proxy.close()
+        count      <- releases.get
+        isClosed   <- proxy.isClosed()
+        statement  <- proxy.createStatement().attempt
+        autoCommit <- proxy.setAutoCommit(false).attempt
+      yield
+        assertEquals(count, 1, "the connection was returned to the pool more than once")
+        assert(isClosed, "a closed proxy must report itself closed")
+        assert(statement.isLeft, "createStatement on a closed proxy reached the connection")
+        assert(autoCommit.isLeft, "setAutoCommit on a closed proxy reached the connection")
+    }
+  }
