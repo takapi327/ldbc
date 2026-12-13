@@ -39,14 +39,14 @@ class ConnectionOwnershipTest extends FxSuite:
     withPool(ConnectionPoolConfig(minConnections = 1, maxConnections = 1, adaptiveSizing = false)) {
       (pool, created, tracker) =>
         for
-          pooled   <- pool.poolState.get.map(_.connections.head)
-          _        <- pool.removeConnection(pooled)
-          _        <- pool.removeConnection(pooled)
-          conns    <- created.get
-          _        <- eventually(conns.head.closeCount.get.map(_ >= 1))
-          _        <- Fx.sleep(100.millis)
-          closes   <- conns.head.closeCount.get
-          metrics  <- tracker.getMetrics
+          pooled  <- pool.poolState.get.map(_.connections.head)
+          _       <- pool.removeConnection(pooled)
+          _       <- pool.removeConnection(pooled)
+          conns   <- created.get
+          _       <- eventually(conns.head.closeCount.get.map(_ >= 1))
+          _       <- Fx.sleep(100.millis)
+          closes  <- conns.head.closeCount.get
+          metrics <- tracker.getMetrics
         yield assertEquals((closes, metrics.totalRemovals), (1, 1L))
     }
   }
@@ -123,9 +123,10 @@ class ConnectionOwnershipTest extends FxSuite:
       create = Resource.make(MockConnection().flatTap(c => created.update(_ :+ c)).map(c => (c: Connection[Fx])))(
                  _.close()
                )
-      allocated <- PooledDataSource
-                     .fromConfig(ConnectionPoolConfig(minConnections = 1, maxConnections = 1, adaptiveSizing = false), create)
-                     .allocatedCase
+      allocated <-
+        PooledDataSource
+          .fromConfig(ConnectionPoolConfig(minConnections = 1, maxConnections = 1, adaptiveSizing = false), create)
+          .allocatedCase
       (pool, closePool) = allocated
       borrowed <- pool.getConnection
       (_, giveBack) = borrowed

@@ -25,8 +25,8 @@ class BackgroundOwnershipTest extends FxSuite:
   private def fixture(
     bagState:        Int,
     connectionState: ConnectionState = ConnectionState.Idle,
-    createdAt:       Long            = System.currentTimeMillis(),
-    lastValidatedAt: Long            = System.currentTimeMillis(),
+    createdAt:       Long = System.currentTimeMillis(),
+    lastValidatedAt: Long = System.currentTimeMillis(),
     config:          ConnectionPoolConfig = ConnectionPoolConfig(minConnections = 0, maxConnections = 5),
     lowUtilization:  Boolean = false
   ): Fx[Fixture] =
