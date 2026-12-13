@@ -112,7 +112,7 @@ object PooledDataSource:
     override def getConnection: F[(Connection[F], F[Unit])] = connectionResource.allocatedCase
 
     private def connectionResource: Resource[F, Connection[F]] =
-      val base = Resource.make(acquire)(release).map(proxy => proxy: Connection[F])
+      val base = Resource.make(acquire)(_.close()).map(proxy => proxy: Connection[F])
       hooks match
         case None       => base
         case Some(hook) => base.flatMap(conn => hook(conn).map(_ => conn))

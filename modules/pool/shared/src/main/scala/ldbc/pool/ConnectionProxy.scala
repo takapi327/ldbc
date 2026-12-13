@@ -6,7 +6,7 @@
 
 package ldbc.pool
 
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.{ AtomicBoolean, AtomicReference }
 import java.util.concurrent.ConcurrentLinkedQueue
 
 import ldbc.sql.*
@@ -19,6 +19,10 @@ import ldbc.effect.Sync
  * connection, except `close()`, which returns the connection to the pool via `releaseCallback` rather
  * than actually closing it.
  *
+ * As in MySQL Connector/J and HikariCP, a proxy is closed once: only the first `close()` returns the
+ * connection, and every later operation fails instead of reaching a connection that may by then belong
+ * to the next borrower.
+ *
  * @param pooled          the underlying pooled connection
  * @param releaseCallback the action that returns this proxy to the pool
  */
@@ -30,12 +34,23 @@ private[pool] class ConnectionProxy[F[_]](
 
   private def delegate: Connection[F] = pooled.connection
 
+  private val closed             = new AtomicBoolean(false)
   private val openStatements     = new ConcurrentLinkedQueue[Statement[F]]()
   private val originalAutoCommit = new AtomicReference[Option[Boolean]](None)
   private val originalReadOnly   = new AtomicReference[Option[Boolean]](None)
   private val originalIsolation  = new AtomicReference[Option[Int]](None)
   private val originalCatalog    = new AtomicReference[Option[String]](None)
   private val originalSchema     = new AtomicReference[Option[String]](None)
+
+  /**
+   * Runs `fa` against the pooled connection, or fails with SQLSTATE `08003` once the proxy is closed, as HikariCP's
+   * closed connection does.
+   */
+  private def whileOpen[A](fa: => F[A]): F[A] =
+    F.delay(closed.get).flatMap { isClosed =>
+      if isClosed then F.raiseError(new SQLException("Connection is closed", sqlState = Some("08003")))
+      else fa
+    }
 
   private def track[S <: Statement[F]](statement: F[S]): F[S] =
     statement.flatTap(s => F.delay(openStatements.add(s)).void)
@@ -94,67 +109,95 @@ private[pool] class ConnectionProxy[F[_]](
       _          <- restore(originalCatalog)(delegate.setCatalog)
     yield ()
 
-  override def close(): F[Unit] = releaseCallback(this)
+  /**
+   * Returns the connection to the pool the first time it is called, and does nothing after that.
+   *
+   * A borrower may close a connection more than once, for example with `close()` and then the resource finalizer.
+   * Returning it each time would hand it back while the next borrower is using it, and lend it out once more.
+   */
+  override def close(): F[Unit] =
+    F.delay(closed.compareAndSet(false, true)).flatMap { first =>
+      if first then releaseCallback(this) else F.unit
+    }
 
-  override def createStatement(): F[Statement[F]] = track(delegate.createStatement())
+  override def createStatement(): F[Statement[F]] = whileOpen(track(delegate.createStatement()))
 
-  override def prepareStatement(sql: String): F[PreparedStatement[F]] = track(delegate.prepareStatement(sql))
+  override def prepareStatement(sql: String): F[PreparedStatement[F]] = whileOpen(track(delegate.prepareStatement(sql)))
 
-  override def prepareCall(sql: String): F[CallableStatement[F]] = track(delegate.prepareCall(sql))
+  override def prepareCall(sql: String): F[CallableStatement[F]] = whileOpen(track(delegate.prepareCall(sql)))
 
-  override def nativeSQL(sql: String): F[String] = delegate.nativeSQL(sql)
+  override def nativeSQL(sql: String): F[String] = whileOpen(delegate.nativeSQL(sql))
 
-  override def getAutoCommit(): F[Boolean] = delegate.getAutoCommit()
+  override def getAutoCommit(): F[Boolean] = whileOpen(delegate.getAutoCommit())
 
   override def setAutoCommit(autoCommit: Boolean): F[Unit] =
-    remember(originalAutoCommit, delegate.getAutoCommit()) *> delegate.setAutoCommit(autoCommit)
+    whileOpen {
+      remember(originalAutoCommit, delegate.getAutoCommit()) *> delegate.setAutoCommit(autoCommit)
+    }
 
-  override def commit(): F[Unit] = delegate.commit()
+  override def commit(): F[Unit] = whileOpen(delegate.commit())
 
-  override def rollback(): F[Unit] = delegate.rollback()
+  override def rollback(): F[Unit] = whileOpen(delegate.rollback())
 
-  override def getTransactionIsolation(): F[Int] = delegate.getTransactionIsolation()
+  override def getTransactionIsolation(): F[Int] = whileOpen(delegate.getTransactionIsolation())
 
   override def setTransactionIsolation(level: Int): F[Unit] =
-    remember(originalIsolation, delegate.getTransactionIsolation()) *> delegate.setTransactionIsolation(level)
+    whileOpen {
+      remember(originalIsolation, delegate.getTransactionIsolation()) *> delegate.setTransactionIsolation(level)
+    }
 
-  override def isReadOnly: F[Boolean] = delegate.isReadOnly
+  override def isReadOnly: F[Boolean] = whileOpen(delegate.isReadOnly)
 
   override def setReadOnly(readOnly: Boolean): F[Unit] =
-    remember(originalReadOnly, delegate.isReadOnly) *> delegate.setReadOnly(readOnly)
+    whileOpen {
+      remember(originalReadOnly, delegate.isReadOnly) *> delegate.setReadOnly(readOnly)
+    }
 
-  override def getCatalog(): F[String] = delegate.getCatalog()
+  override def getCatalog(): F[String] = whileOpen(delegate.getCatalog())
 
   override def setCatalog(catalog: String): F[Unit] =
-    remember(originalCatalog, delegate.getCatalog()) *> delegate.setCatalog(catalog)
+    whileOpen {
+      remember(originalCatalog, delegate.getCatalog()) *> delegate.setCatalog(catalog)
+    }
 
-  override def isClosed(): F[Boolean] = delegate.isClosed()
+  override def isClosed(): F[Boolean] =
+    F.delay(closed.get).flatMap(isClosed => if isClosed then F.pure(true) else delegate.isClosed())
 
-  override def isValid(timeout: Int): F[Boolean] = delegate.isValid(timeout)
+  override def isValid(timeout: Int): F[Boolean] = whileOpen(delegate.isValid(timeout))
 
-  override def getMetaData(): F[DatabaseMetaData[F]] = delegate.getMetaData()
+  override def getMetaData(): F[DatabaseMetaData[F]] = whileOpen(delegate.getMetaData())
 
-  override def setSavepoint(): F[Savepoint] = delegate.setSavepoint()
+  override def setSavepoint(): F[Savepoint] = whileOpen(delegate.setSavepoint())
 
-  override def setSavepoint(name: String): F[Savepoint] = delegate.setSavepoint(name)
+  override def setSavepoint(name: String): F[Savepoint] = whileOpen(delegate.setSavepoint(name))
 
-  override def releaseSavepoint(savepoint: Savepoint): F[Unit] = delegate.releaseSavepoint(savepoint)
+  override def releaseSavepoint(savepoint: Savepoint): F[Unit] = whileOpen(delegate.releaseSavepoint(savepoint))
 
-  override def rollback(savepoint: Savepoint): F[Unit] = delegate.rollback(savepoint)
+  override def rollback(savepoint: Savepoint): F[Unit] = whileOpen(delegate.rollback(savepoint))
 
   override def createStatement(resultSetType: Int, resultSetConcurrency: Int): F[Statement[F]] =
-    track(delegate.createStatement(resultSetType, resultSetConcurrency))
+    whileOpen {
+      track(delegate.createStatement(resultSetType, resultSetConcurrency))
+    }
 
   override def prepareStatement(sql: String, resultSetType: Int, resultSetConcurrency: Int): F[PreparedStatement[F]] =
-    track(delegate.prepareStatement(sql, resultSetType, resultSetConcurrency))
+    whileOpen {
+      track(delegate.prepareStatement(sql, resultSetType, resultSetConcurrency))
+    }
 
   override def prepareCall(sql: String, resultSetType: Int, resultSetConcurrency: Int): F[CallableStatement[F]] =
-    track(delegate.prepareCall(sql, resultSetType, resultSetConcurrency))
+    whileOpen {
+      track(delegate.prepareCall(sql, resultSetType, resultSetConcurrency))
+    }
 
   override def prepareStatement(sql: String, autoGeneratedKeys: Int): F[PreparedStatement[F]] =
-    track(delegate.prepareStatement(sql, autoGeneratedKeys))
+    whileOpen {
+      track(delegate.prepareStatement(sql, autoGeneratedKeys))
+    }
 
   override def setSchema(schema: String): F[Unit] =
-    remember(originalSchema, delegate.getSchema()) *> delegate.setSchema(schema)
+    whileOpen {
+      remember(originalSchema, delegate.getSchema()) *> delegate.setSchema(schema)
+    }
 
-  override def getSchema(): F[String] = delegate.getSchema()
+  override def getSchema(): F[String] = whileOpen(delegate.getSchema())

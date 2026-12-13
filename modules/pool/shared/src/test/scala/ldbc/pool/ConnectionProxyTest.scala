@@ -82,7 +82,13 @@ class ConnectionProxyTest extends FxSuite:
     yield assert(releasedConn.isDefined, "Released connection should be captured")
   }
 
-  test("ConnectionProxy should handle multiple close() calls") {
+  /**
+   * Regression guard for the finding that every `close()` returned the connection to the pool again. A borrower that
+   * closed a connection twice, or closed it and then let its resource finalizer run, returned it while the next
+   * borrower was already using it, so it was lent out a third time. As in MySQL Connector/J and HikariCP, only the
+   * first `close()` returns the connection.
+   */
+  test("ConnectionProxy returns the connection only once however many times close() is called") {
     for
       conn       <- mock
       pooledConn <- createPooledConnection("test-1", conn)
@@ -92,7 +98,26 @@ class ConnectionProxyTest extends FxSuite:
       _     <- proxy.close()
       _     <- proxy.close()
       count <- closeCount.get
-    yield assertEquals(count, 3, "Close should be called 3 times")
+    yield assertEquals(count, 1, "the connection was returned to the pool more than once")
+  }
+
+  /**
+   * Regression guard for the finding that a closed proxy still passed every call to the connection, which by then may
+   * belong to the next borrower. As in HikariCP, a closed proxy reports itself closed and rejects every operation.
+   */
+  test("ConnectionProxy rejects operations after close() and reports itself closed") {
+    for
+      conn       <- mock
+      pooledConn <- createPooledConnection("test-1", conn)
+      proxy = new ConnectionProxy(pooledConn, _ => Fx.unit)
+      _          <- proxy.close()
+      isClosed   <- proxy.isClosed()
+      statement  <- proxy.createStatement().attempt
+      autoCommit <- proxy.setAutoCommit(false).attempt
+    yield
+      assert(isClosed, "a closed proxy must report itself closed")
+      assert(statement.isLeft, "createStatement on a closed proxy reached the connection")
+      assert(autoCommit.isLeft, "setAutoCommit on a closed proxy reached the connection")
   }
 
   test("ConnectionProxy should propagate errors from the release callback") {
