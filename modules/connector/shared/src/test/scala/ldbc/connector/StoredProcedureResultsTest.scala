@@ -7,6 +7,7 @@
 package ldbc.connector
 
 import cats.Monad
+
 import cats.effect.*
 
 import org.typelevel.otel4s.trace.Tracer
@@ -34,7 +35,8 @@ class StoredProcedureResultsTest extends FTestPlatform:
     ssl      = SSL.Trusted
   )
 
-  private def ints(resultSet: ResultSet[IO]): IO[List[Int]] = Monad[IO].whileM[List, Int](resultSet.next())(resultSet.getInt(1))
+  private def ints(resultSet: ResultSet[IO]): IO[List[Int]] =
+    Monad[IO].whileM[List, Int](resultSet.next())(resultSet.getInt(1))
 
   /** Runs `call` on one connection, then `SELECT 2`, and returns both results. */
   private def callThenSelect(call: LdbcConnection[IO] => IO[ResultSet[IO]]): IO[(List[Int], List[Int])] =
