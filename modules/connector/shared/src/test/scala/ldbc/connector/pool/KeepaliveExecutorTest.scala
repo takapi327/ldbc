@@ -19,6 +19,17 @@ import ldbc.connector.syntax.*
 
 class KeepaliveExecutorTest extends FTestPlatform:
 
+  /**
+   * Waits until `count` reaches `expected`, checking every 10ms, for at most `timeout`.
+   *
+   * The keepalive runs on its own fiber, so on a slow runner its first run can come late. A fixed sleep turned that
+   * into a failure; waiting for the expected count with a generous limit keeps the assertions about what the keepalive
+   * does, not about how fast the machine is.
+   */
+  private def awaitAtLeast(count: Ref[IO, Int], expected: Int, timeout: FiniteDuration = 5.seconds): IO[Unit] =
+    def loop: IO[Unit] = count.get.flatMap(n => if n >= expected then IO.unit else IO.sleep(10.milliseconds) *> loop)
+    loop.timeoutTo(timeout, IO.unit)
+
   // Helper to create a mock Connection for testing
   private def createMockConnection[F[_]: Temporal](
     validationCount: Ref[F, Int],
@@ -204,10 +215,7 @@ class KeepaliveExecutorTest extends FTestPlatform:
       pool      = new MockPooledDataSource[IO](tracker, poolState, _.isValid(1))
       keepalive = KeepaliveExecutor.fromAsync[IO](100.milliseconds, tracker)
 
-      // Run keepalive for a short time
-      _ <- keepalive.start(pool).use { _ =>
-             IO.sleep(250.milliseconds)
-           }
+      _ <- keepalive.start(pool).use(_ => awaitAtLeast(validationCount, 2))
 
       count <- validationCount.get
     yield
@@ -243,10 +251,7 @@ class KeepaliveExecutorTest extends FTestPlatform:
       pool      = new MockPooledDataSource[IO](tracker, poolState, _.isValid(1))
       keepalive = KeepaliveExecutor.fromAsync[IO](100.milliseconds, tracker)
 
-      // Run keepalive
-      _ <- keepalive.start(pool).use { _ =>
-             IO.sleep(250.milliseconds)
-           }
+      _ <- keepalive.start(pool).use(_ => awaitAtLeast(validationCount, 2))
 
       count      <- validationCount.get
       finalState <- poolState.get
@@ -294,10 +299,7 @@ class KeepaliveExecutorTest extends FTestPlatform:
       pool      = new MockPooledDataSource[IO](tracker, poolState, _.isValid(1))
       keepalive = KeepaliveExecutor.fromAsync[IO](200.milliseconds, tracker)
 
-      // Run keepalive for multiple intervals
-      _ <- keepalive.start(pool).use { _ =>
-             IO.sleep(1.second)
-           }
+      _ <- keepalive.start(pool).use(_ => awaitAtLeast(validationCount, 3))
 
       times <- validationTimes.get.map(_.reverse)
       count <- validationCount.get
@@ -341,14 +343,12 @@ class KeepaliveExecutorTest extends FTestPlatform:
 
       _ <- keepalive.start(pool).use { _ =>
              for
-               // Let it run a bit
+               _ <- awaitAtLeast(validationCount, 1)
+               _ <- poolState.update(_.copy(closed = true))
+               // A validation that started before the pool was closed may still finish, so the count is taken once
+               // it has had time to, and only what happens after that is checked.
                _      <- IO.sleep(150.milliseconds)
                count1 <- validationCount.get
-
-               // Mark pool as closed
-               _ <- poolState.update(_.copy(closed = true))
-
-               // Wait and check it stopped
                _      <- IO.sleep(300.milliseconds)
                count2 <- validationCount.get
              yield
