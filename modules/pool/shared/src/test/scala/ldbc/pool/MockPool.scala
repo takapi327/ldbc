@@ -69,12 +69,16 @@ final class MockPool(
       )
     )
 
-  override def metrics:                                        Fx[PoolMetrics] = metricsTracker.getMetrics
-  override def close:                                          Fx[Unit]        = Fx.unit
-  override def returnToPool(pooled:     PooledConnection[Fx]): Fx[Unit]        = Fx.unit
-  override def removeConnection(pooled: PooledConnection[Fx]): Fx[Unit]        = removeFn(pooled)
-  override def validateConnection(conn: Connection[Fx]):       Fx[Boolean]     = validateFn(conn)
-  override def requestNewConnection():                         Fx[Unit]        =
+  override def metrics:                                         Fx[PoolMetrics] = metricsTracker.getMetrics
+  override def close:                                           Fx[Unit]        = Fx.unit
+  override def returnToPool(pooled: PooledConnection[Fx]):      Fx[Unit]        = Fx.unit
+  override def reserveConnection(pooled: PooledConnection[Fx]): Fx[Boolean]     =
+    pooled.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_RESERVED)
+  override def unreserveConnection(pooled: PooledConnection[Fx]): Fx[Unit] =
+    pooled.compareAndSet(BagEntry.STATE_RESERVED, BagEntry.STATE_NOT_IN_USE).map(_ => ())
+  override def removeConnection(pooled: PooledConnection[Fx]): Fx[Unit]    = removeFn(pooled)
+  override def validateConnection(conn: Connection[Fx]):       Fx[Boolean] = validateFn(conn)
+  override def requestNewConnection():                         Fx[Unit]    =
     Fx.delay(requestedConnections.incrementAndGet()).flatMap(_ => createForPool)
   override def abandonedCreations: Fx[Long]                       = Fx.pure(0L)
   override def getConnection:      Fx[(Connection[Fx], Fx[Unit])] =

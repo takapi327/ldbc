@@ -37,9 +37,27 @@ trait ConcurrentBag[F[_], T <: BagEntry[F]]:
 
   def requite(item: T): F[Unit]
   def add(item:     T): F[Unit]
-  def remove(item:  T): F[Boolean]
-  def size:             F[Int]
-  def values:           F[List[T]]
+
+  /**
+   * Removes an item from the bag, whether it is free, borrowed or reserved.
+   *
+   * @return `true` only for the caller that removed it, so that exactly one caller releases what the item holds
+   */
+  def remove(item: T): F[Boolean]
+
+  /**
+   * Claims a free item for background work such as validation or eviction, as HikariCP does.
+   *
+   * A reserved item is never handed to a borrower, so background work and borrowers never hold the same item.
+   *
+   * @return `true` if the item was free and is now reserved by the caller
+   */
+  def reserve(item: T): F[Boolean]
+
+  /** Releases an item claimed with [[reserve]] and hands it to a waiting borrower when there is one. */
+  def unreserve(item: T): F[Unit]
+  def size:               F[Int]
+  def values:             F[List[T]]
 
   /** The number of callers currently parked in [[borrow]]. */
   def waiting: F[Int]
@@ -226,13 +244,27 @@ object ConcurrentBag:
       }
 
     override def remove(item: T): F[Boolean] =
-      item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_REMOVED).flatMap {
+      claimForRemoval(item, List(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE, BagEntry.STATE_RESERVED)).flatMap {
         case true  => sharedList.update(_.filterNot(_ eq item)).map(_ => true)
-        case false =>
-          item.compareAndSet(BagEntry.STATE_IN_USE, BagEntry.STATE_REMOVED).flatMap {
+        case false => F.pure(false)
+      }
+
+    private def claimForRemoval(item: T, from: List[Int]): F[Boolean] =
+      from match
+        case Nil           => F.pure(false)
+        case state :: rest =>
+          item.compareAndSet(state, BagEntry.STATE_REMOVED).flatMap {
             case true  => F.pure(true)
-            case false => F.pure(false)
+            case false => claimForRemoval(item, rest)
           }
+
+    override def reserve(item: T): F[Boolean] =
+      item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_RESERVED)
+
+    override def unreserve(item: T): F[Unit] =
+      item.compareAndSet(BagEntry.STATE_RESERVED, BagEntry.STATE_NOT_IN_USE).flatMap {
+        case true  => continueRequiteProcess(item)
+        case false => F.unit
       }
 
     override def size: F[Int] = sharedList.get.map(_.size)

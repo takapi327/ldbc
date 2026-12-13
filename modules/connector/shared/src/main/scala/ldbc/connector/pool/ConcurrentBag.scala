@@ -67,12 +67,29 @@ trait ConcurrentBag[F[_], T <: BagEntry[F]]:
   def add(item: T): F[Unit]
 
   /**
-   * Remove an item from the bag permanently.
-   * 
+   * Remove an item from the bag permanently, whether it is free, borrowed or reserved.
+   *
    * @param item the item to remove
-   * @return true if the item was removed, false if not found
+   * @return true only for the caller that removed it, so that exactly one caller releases what the item holds
    */
   def remove(item: T): F[Boolean]
+
+  /**
+   * Claim a free item for background work such as validation or eviction, as HikariCP does.
+   *
+   * A reserved item is never handed to a borrower, so background work and borrowers never hold the same item.
+   *
+   * @param item the item to reserve
+   * @return true if the item was free and is now reserved by the caller
+   */
+  def reserve(item: T): F[Boolean]
+
+  /**
+   * Release an item claimed with [[reserve]] and hand it to a waiting borrower when there is one.
+   *
+   * @param item the item to release
+   */
+  def unreserve(item: T): F[Unit]
 
   /**
    * Get the current size of the bag.
@@ -313,20 +330,27 @@ object ConcurrentBag:
       }
 
     override def remove(item: T): F[Boolean] =
-      item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_REMOVED).flatMap {
-        case true =>
-          // Remove from shared list
-          sharedList.update(_.filterNot(_ eq item)).as(true)
-        case false =>
-          item.compareAndSet(BagEntry.STATE_IN_USE, BagEntry.STATE_REMOVED).flatMap {
-            case true =>
-              // Item was in use, mark as removed but don't remove from list yet
-              // It will be removed when requited
-              Temporal[F].pure(true)
-            case false =>
-              // Item was already removed or in some other state
-              Temporal[F].pure(false)
+      claimForRemoval(item, List(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE, BagEntry.STATE_RESERVED)).flatMap {
+        case true  => sharedList.update(_.filterNot(_ eq item)).as(true)
+        case false => Temporal[F].pure(false)
+      }
+
+    private def claimForRemoval(item: T, from: List[Int]): F[Boolean] =
+      from match
+        case Nil           => Temporal[F].pure(false)
+        case state :: rest =>
+          item.compareAndSet(state, BagEntry.STATE_REMOVED).flatMap {
+            case true  => Temporal[F].pure(true)
+            case false => claimForRemoval(item, rest)
           }
+
+    override def reserve(item: T): F[Boolean] =
+      item.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_RESERVED)
+
+    override def unreserve(item: T): F[Unit] =
+      item.compareAndSet(BagEntry.STATE_RESERVED, BagEntry.STATE_NOT_IN_USE).flatMap {
+        case true  => continueRequiteProcess(item)
+        case false => Temporal[F].unit
       }
 
     override def size: F[Int] = sharedList.get.map(_.size)

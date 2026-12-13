@@ -209,3 +209,68 @@ class ConcurrentBagTest extends FxSuite:
       assertEquals(result.get.id, "item1")
       assertEquals(size, 1)
   }
+
+  test("a reserved item is not handed to a borrower until it is unreserved") {
+    for
+      bag      <- ConcurrentBag[Fx, TestBagEntry]()
+      entry    <- createTestEntry("item1")
+      _        <- bag.add(entry)
+      reserved <- bag.reserve(entry)
+      during   <- bag.borrow(50.millis)
+      _        <- bag.unreserve(entry)
+      after    <- bag.borrow(50.millis)
+    yield
+      assert(reserved)
+      assertEquals(during.map(_.id), None)
+      assertEquals(after.map(_.id), Some("item1"))
+  }
+
+  test("only an item that is not in use can be reserved") {
+    for
+      bag      <- ConcurrentBag[Fx, TestBagEntry]()
+      entry    <- createTestEntry("item1")
+      _        <- bag.add(entry)
+      borrowed <- bag.borrow(50.millis)
+      reserved <- bag.reserve(entry)
+      state    <- entry.getState
+    yield
+      assertEquals(borrowed.map(_.id), Some("item1"))
+      assert(!reserved)
+      assertEquals(state, BagEntry.STATE_IN_USE)
+  }
+
+  test("unreserving an item hands it to a borrower waiting for one") {
+    for
+      bag      <- ConcurrentBag[Fx, TestBagEntry]()
+      entry    <- createTestEntry("item1")
+      _        <- bag.add(entry)
+      _        <- bag.reserve(entry)
+      waiter   <- bag.borrow(2.seconds).start
+      _        <- Fx.sleep(100.millis)
+      _        <- bag.unreserve(entry)
+      borrowed <- waiter.joinWithNever
+      state    <- entry.getState
+    yield
+      assertEquals(borrowed.map(_.id), Some("item1"))
+      assertEquals(state, BagEntry.STATE_IN_USE)
+  }
+
+  test("a reserved or borrowed item can be removed, and it leaves the bag") {
+    for
+      bag             <- ConcurrentBag[Fx, TestBagEntry]()
+      reservedEntry   <- createTestEntry("reserved")
+      borrowedEntry   <- createTestEntry("borrowed")
+      _               <- bag.add(reservedEntry)
+      _               <- bag.add(borrowedEntry)
+      _               <- bag.reserve(reservedEntry)
+      _               <- borrowedEntry.compareAndSet(BagEntry.STATE_NOT_IN_USE, BagEntry.STATE_IN_USE)
+      removedReserved <- bag.remove(reservedEntry)
+      removedBorrowed <- bag.remove(borrowedEntry)
+      removedAgain    <- bag.remove(borrowedEntry)
+      size            <- bag.size
+    yield
+      assert(removedReserved)
+      assert(removedBorrowed)
+      assert(!removedAgain)
+      assertEquals(size, 0)
+  }

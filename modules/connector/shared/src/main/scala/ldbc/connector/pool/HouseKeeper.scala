@@ -147,22 +147,33 @@ object HouseKeeper:
         }
 
         expired.traverse_ { pooled =>
-          pooled.state.get.flatMap {
-            case ConnectionState.Idle =>
+          pool.reserveConnection(pooled).flatMap {
+            case true =>
               pool.poolLogger.debug(
                 s"Removing expired connection ${ pooled.id } (age: ${ (now - pooled.createdAt) / 1000 }s, maxLifetime: ${ config.maxLifetime })"
               ) >>
                 pool.removeConnection(pooled)
-            case ConnectionState.InUse =>
-              // Mark for removal after use
-              pool.poolLogger.debug(
-                s"Marking in-use connection ${ pooled.id } for removal after use (expired)"
-              ) >>
-                pooled.state.set(ConnectionState.Removed)
-            case _ =>
-              Temporal[F].unit
+            case false =>
+              pooled.state.get.flatMap {
+                case ConnectionState.InUse =>
+                  pool.poolLogger.debug(
+                    s"Marking in-use connection ${ pooled.id } for removal after use (expired)"
+                  ) >>
+                    pooled.state.set(ConnectionState.Removed)
+                case _ =>
+                  Temporal[F].unit
+              }
           }
         }
+      }
+
+    /**
+     * Remove a connection only if it could be reserved, so that a connection a borrower holds is left alone.
+     */
+    private def removeIfReserved(pool: PooledDataSource[F], pooled: PooledConnection[F]): F[Unit] =
+      pool.reserveConnection(pooled).flatMap {
+        case true  => pool.removeConnection(pooled)
+        case false => Temporal[F].unit
       }
 
     /**
@@ -193,7 +204,7 @@ object HouseKeeper:
                          )
 
         _ <- if removableCount > 0 then {
-               timedOutConnections.take(removableCount).traverse_(pool.removeConnection)
+               timedOutConnections.take(removableCount).traverse_(removeIfReserved(pool, _))
              } else Temporal[F].unit
       yield ()
 
@@ -218,9 +229,13 @@ object HouseKeeper:
           }
           .flatMap { needsValidation =>
             needsValidation.take(5).traverse_ { pooled =>
-              pool.validateConnection(pooled.connection).flatMap { valid =>
-                if valid then pooled.lastValidatedAt.set(now)
-                else pool.removeConnection(pooled)
+              pool.reserveConnection(pooled).flatMap {
+                case true =>
+                  pool.validateConnection(pooled.connection).flatMap { valid =>
+                    if valid then pooled.lastValidatedAt.set(now) >> pool.unreserveConnection(pooled)
+                    else pool.removeConnection(pooled)
+                  }
+                case false => Temporal[F].unit
               }
             }
           }
