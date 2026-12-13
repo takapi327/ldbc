@@ -182,7 +182,7 @@
     <p>You learned how to handle errors in <a href="Error-Handling.html">Error Handling</a>. This page describes how to set up logging and log query execution and errors.</p>
     <p>Logging is an important part of understanding application behavior and diagnosing problems. ldbc provides a customizable logging system that can be integrated with any logging library.</p>
     <p>ldbc can export execution and error logs of database connections in any format using any logging library.</p>
-    <p>By default, a logger using Cats Effect&#39;s Console is provided, which can be used during development.</p>
+    <p>A logger using Cats Effect&#39;s Console is provided for use during development. It is not enabled by default: unless you set a <code>LogHandler</code>, ldbc does not log query execution.</p>
     <p>To customize logging using an arbitrary logging library, use <code>ldbc.sql.logging.LogHandler</code>.</p>
     <p>The following is the standard implementation of logging. ldbc generates the following three types of events on database connection.</p>
     <pre><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">console</span><span>[</span><span class="type-name">F</span><span>[</span><span class="identifier">_</span><span>]: </span><span class="type-name">Console</span><span>: </span><span class="type-name">Sync</span><span>]: </span><span class="type-name">LogHandler</span><span>[</span><span class="type-name">F</span><span>] =
@@ -210,6 +210,10 @@
          | arguments = [</span><span class="substitution">${ args.mkString(&quot;,&quot;) }</span><span class="string-literal">]
          |&quot;&quot;&quot;</span><span>.</span><span class="identifier">stripMargin</span><span>
     ) &gt;&gt; </span><span class="type-name">Console</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">printStackTrace</span><span>(</span><span class="identifier">failure</span><span>)</span></code></pre>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><code>args</code> contains the values bound to the query parameters, which may include personal data, passwords, or tokens. The example above writes them out as-is, which is intended for development only. In production, do not log <code>args</code>, or mask sensitive values before logging them. What a <code>LogHandler</code> writes is the application&#39;s responsibility.</p>
+    </div>
     <p>The created LogHandler can be passed as an argument to <code>setLogHandler</code> when creating a Provider to use any log output method.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> =

@@ -338,7 +338,12 @@
 </span><span class="keyword">val</span><span> </span><span class="identifier">table</span><span> = </span><span class="string-literal">&quot;user&quot;</span><span>
 
 </span><span class="string-literal">sql&quot;SELECT * FROM </span><span class="substitution">${ident(schema)}</span><span class="string-literal">.</span><span class="substitution">${ident(table)}</span><span class="string-literal">&quot;</span></code></pre>
-    <blockquote><strong>Note</strong>: While <code>ident</code> escapes with backticks, it is recommended to use it only with trusted values (constants, configuration values, etc.). Avoid using user input directly as identifiers. If you want to validate a value as an identifier beforehand, use <code>isSimpleIdentifier</code> described below.</blockquote>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><strong>Do not pass untrusted input to <code>ident</code>.</strong>
+      <code>ident</code> escapes backticks, so the value cannot break out of the identifier and change the structure of the SQL statement. It does not, however, restrict <em>which</em> identifier is referenced: if user input is passed to <code>ident</code>, the user can choose any table or column that the database user has access to.</p>
+      <p>Use <code>ident</code> only with trusted values (constants, configuration values, etc.). When the identifier has to depend on user input, map the input to a fixed allowlist of identifiers in the application instead of passing it through. <code>isSimpleIdentifier</code>, described below, checks only that a value is well-formed as an identifier; it is not an authorization check.</p>
+    </div>
     
     <h2 id="parameter-escaping-and-sql_mode" class="section"><a class="anchor-link left" href="#parameter-escaping-and-sql_mode"><i class="icofont-laika link">&#xef71;</i></a>Parameter Escaping and sql_mode</h2>
     <p>Dynamic parameters are handled by <code>PreparedStatement</code>, so escaping is normally not something you need to think about. However, the client-side <code>PreparedStatement</code> of the ldbc connector (<code>useServerPrepStmts = false</code>, the default) assembles the query on the client, so the escaping depends on the server <code>sql_mode</code>.</p>
