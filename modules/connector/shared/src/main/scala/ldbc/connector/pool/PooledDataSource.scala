@@ -218,7 +218,7 @@ object PooledDataSource:
     extends PooledDataSource[F]:
 
     override def getConnection: F[(Connection[F], F[Unit])] =
-      Resource.make(acquire)(release).map(proxy => proxy: Connection[F]).allocated
+      Resource.make(acquire)(_.close()).map(proxy => proxy: Connection[F]).allocated
 
     override def status: F[PoolStatus] = for {
       state <- poolState.get

@@ -879,3 +879,45 @@ class PooledDataSourceTest extends FTestPlatform:
         )
     }
   }
+
+  /**
+   * Regression guard for the finding that a connection was returned to the pool once for every `close()`, and once
+   * more by the resource finalizer. A borrower that closed its connection and then let the finalizer run returned it a
+   * second time while the next borrower was using it, so a third borrower received the same session, which
+   * `CONNECTION_ID()` identifies. With a pool of one connection, the third borrower must wait out its timeout instead.
+   */
+  test("a connection closed and then released by its borrower is not lent to two borrowers at once") {
+    val resource = PooledDataSource.fromConfig[IO](
+      config.setMinConnections(1).setMaxConnections(1).setConnectionTimeout(2.seconds)
+    )
+
+    def connectionId(connection: Connection[IO]): IO[Long] =
+      connection
+        .createStatement()
+        .flatMap(_.executeQuery("SELECT CONNECTION_ID()"))
+        .flatMap(resultSet => resultSet.next() *> resultSet.getLong(1))
+
+    val program = resource.use { ds =>
+      for
+        first <- ds.getConnection
+        (closedEarly, releaseFirst) = first
+        _      <- closedEarly.close()
+        second <- ds.getConnection
+        (current, releaseSecond) = second
+        currentId <- connectionId(current)
+        _         <- releaseFirst
+        other     <- ds.getConnection.attempt
+        otherId   <- other.fold(_ => IO.pure(None), (connection, _) => connectionId(connection).map(Some(_)))
+        _         <- other.fold(_ => IO.unit, (_, release) => release)
+        _         <- releaseSecond
+      yield (currentId, otherId)
+    }
+
+    program.map {
+      case (currentId, otherId) =>
+        assert(
+          !otherId.contains(currentId),
+          s"connection $currentId was lent to another borrower while the second borrower still held it"
+        )
+    }
+  }
