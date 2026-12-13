@@ -91,42 +91,20 @@ object KeepaliveExecutor:
       pool:   PooledDataSource[F],
       pooled: PooledConnection[F]
     ): F[Unit] =
-      // Try to temporarily acquire the connection for validation
-      pooled.state.get.flatMap {
-        case ConnectionState.Idle =>
-          // Temporarily mark as reserved for validation
-          compareAndSetConnectionState(pooled.state, ConnectionState.Idle, ConnectionState.Reserved).flatMap {
-            case true =>
-              // Successfully reserved for validation
-              // Remove from idleConnections while validating for consistency
-              pool.poolState.update(s => s.copy(idleConnections = s.idleConnections - pooled.id)) >>
-                (for
-                  now   <- Clock[F].realTime.map(_.toMillis)
-                  valid <- pool.validateConnection(pooled.connection)
-                  _     <- if valid then {
-                         // Validation successful, return to idle state and add back to idleConnections
-                         pooled.lastValidatedAt.set(now) >>
-                           pooled.state.set(ConnectionState.Idle) >>
-                           pool.poolState.update(s => s.copy(idleConnections = s.idleConnections + pooled.id))
-                       } else
-                         // Connection is invalid, remove it
-                         pool.removeConnection(pooled)
-                yield ())
-            case false =>
-              // Connection state changed, skip validation
-              Temporal[F].unit
-          }
-        case _ =>
-          // Connection is not idle, skip
+      pool.reserveConnection(pooled).flatMap {
+        case true =>
+          pooled.state.set(ConnectionState.Reserved) >>
+            pool.poolState.update(s => s.copy(idleConnections = s.idleConnections - pooled.id)) >>
+            (for
+              now   <- Clock[F].realTime.map(_.toMillis)
+              valid <- pool.validateConnection(pooled.connection)
+              _     <- if valid then {
+                     pooled.lastValidatedAt.set(now) >>
+                       pooled.state.set(ConnectionState.Idle) >>
+                       pool.poolState.update(s => s.copy(idleConnections = s.idleConnections + pooled.id)) >>
+                       pool.unreserveConnection(pooled)
+                   } else pool.removeConnection(pooled)
+            yield ())
+        case false =>
           Temporal[F].unit
-      }
-
-    private def compareAndSetConnectionState(
-      ref:    Ref[F, ConnectionState],
-      expect: ConnectionState,
-      update: ConnectionState
-    ): F[Boolean] =
-      ref.modify { current =>
-        if current == expect then (update, true)
-        else (current, false)
       }

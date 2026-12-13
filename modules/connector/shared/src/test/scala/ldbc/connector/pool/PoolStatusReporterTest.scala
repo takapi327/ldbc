@@ -64,9 +64,11 @@ class PoolStatusReporterTest extends CatsEffectSuite:
       def createNewConnection()        = ???
       def circuitBreaker               = ???
       def createNewConnectionForPool() = ???
-      def returnToPool(pooled:     PooledConnection[IO]) = ???
-      def removeConnection(pooled: PooledConnection[IO]) = ???
-      def validateConnection(conn: Connection[IO])       = ???
+      def returnToPool(pooled:        PooledConnection[IO]) = ???
+      def removeConnection(pooled:    PooledConnection[IO]) = ???
+      def reserveConnection(pooled:   PooledConnection[IO]) = ???
+      def unreserveConnection(pooled: PooledConnection[IO]) = ???
+      def validateConnection(conn:    Connection[IO])       = ???
     }
 
     reporter.start(pool, "test-pool").use { _ =>
@@ -106,9 +108,11 @@ class PoolStatusReporterTest extends CatsEffectSuite:
       def createNewConnection()        = ???
       def circuitBreaker               = ???
       def createNewConnectionForPool() = ???
-      def returnToPool(pooled:     PooledConnection[IO]) = ???
-      def removeConnection(pooled: PooledConnection[IO]) = ???
-      def validateConnection(conn: Connection[IO])       = ???
+      def returnToPool(pooled:        PooledConnection[IO]) = ???
+      def removeConnection(pooled:    PooledConnection[IO]) = ???
+      def reserveConnection(pooled:   PooledConnection[IO]) = ???
+      def unreserveConnection(pooled: PooledConnection[IO]) = ???
+      def validateConnection(conn:    Connection[IO])       = ???
     }
 
     reporter.start(pool, "test-pool").use { _ =>
@@ -166,9 +170,11 @@ class PoolStatusReporterTest extends CatsEffectSuite:
       def createNewConnection()        = ???
       def circuitBreaker               = ???
       def createNewConnectionForPool() = ???
-      def returnToPool(pooled:     PooledConnection[IO]) = ???
-      def removeConnection(pooled: PooledConnection[IO]) = ???
-      def validateConnection(conn: Connection[IO])       = ???
+      def returnToPool(pooled:        PooledConnection[IO]) = ???
+      def removeConnection(pooled:    PooledConnection[IO]) = ???
+      def reserveConnection(pooled:   PooledConnection[IO]) = ???
+      def unreserveConnection(pooled: PooledConnection[IO]) = ???
+      def validateConnection(conn:    Connection[IO])       = ???
     }
 
     reporter.start(pool, "test-pool").use { _ =>

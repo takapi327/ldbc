@@ -160,9 +160,27 @@ trait PooledDataSource[F[_]] extends DataSource[F]:
   /**
    * Removes a connection from the pool permanently.
    *
+   * Safe to call from several places at once for the same connection: only the first call closes it and records the
+   * removal, the others do nothing.
+   *
    * @param pooled the connection to remove
    */
   def removeConnection(pooled: PooledConnection[F]): F[Unit]
+
+  /**
+   * Claims an idle connection for background work, so that no borrower is handed it meanwhile.
+   *
+   * @param pooled the connection to reserve
+   * @return true if the connection was idle and is now reserved by the caller
+   */
+  def reserveConnection(pooled: PooledConnection[F]): F[Boolean]
+
+  /**
+   * Returns a connection claimed with [[reserveConnection]] to the pool for borrowers.
+   *
+   * @param pooled the connection to release
+   */
+  def unreserveConnection(pooled: PooledConnection[F]): F[Unit]
 
   /**
    * Validates that a connection is still healthy and usable.
@@ -244,12 +262,16 @@ object PooledDataSource:
         else
           val newState = state.copy(closed = true)
           val closeAll = state.connections.traverse_ { pooled =>
-            pooled.finalizer.attempt.flatMap {
-              case Left(error) =>
-                poolLogger.debug(s"Error closing connection ${ pooled.id }: ${ error.getMessage }") >>
-                  pooled.connection.close().attempt.void
-              case Right(_) =>
-                Temporal[F].unit
+            connectionBag.remove(pooled).flatMap {
+              case false => Temporal[F].unit
+              case true  =>
+                pooled.finalizer.attempt.flatMap {
+                  case Left(error) =>
+                    poolLogger.debug(s"Error closing connection ${ pooled.id }: ${ error.getMessage }") >>
+                      pooled.connection.close().attempt.void
+                  case Right(_) =>
+                    Temporal[F].unit
+                }
             }
           }
           val failWaiters = state.waitQueue.traverse_ { deferred =>
@@ -653,12 +675,21 @@ object PooledDataSource:
         connectionBag.requite(pooled) *>
         poolState.update(s => s.copy(idleConnections = s.idleConnections + pooled.id))
 
-    override def removeConnection(pooled: PooledConnection[F]): F[Unit] = for
+    override def removeConnection(pooled: PooledConnection[F]): F[Unit] =
+      connectionBag.remove(pooled).flatMap {
+        case true  => discard(pooled)
+        case false => Temporal[F].unit
+      }
+
+    override def reserveConnection(pooled: PooledConnection[F]): F[Boolean] = connectionBag.reserve(pooled)
+
+    override def unreserveConnection(pooled: PooledConnection[F]): F[Unit] = connectionBag.unreserve(pooled)
+
+    private def discard(pooled: PooledConnection[F]): F[Unit] = for
       currentState <- pooled.state.get
       _            <- poolLogger.debug(s"Removing connection ${ pooled.id } from pool (state: $currentState)")
       _            <- pooled.state.set(ConnectionState.Removed)
-      _            <- connectionBag.remove(pooled)
-      _            <- pooled.finalizer.attempt.void // Use the finalizer instead of close()
+      _            <- pooled.finalizer.attempt.void
       _            <- pooled.leakDetection.get.flatMap(_.traverse_(_.cancel))
       _            <- poolState.update { state =>
              state.copy(

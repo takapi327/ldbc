@@ -299,8 +299,12 @@ object AdaptivePoolSizer:
           sortedConnections = connectionsWithTime.sortBy(_._2).map(_._1)
           toRemove          = sortedConnections.take(by)
 
-          // Remove connections
-          _ <- toRemove.traverse_(pool.removeConnection)
+          _ <- toRemove.traverse_ { pooled =>
+                 pool.reserveConnection(pooled).flatMap {
+                   case true  => pool.removeConnection(pooled)
+                   case false => Temporal[F].unit
+                 }
+               }
         yield ()
       }
 
