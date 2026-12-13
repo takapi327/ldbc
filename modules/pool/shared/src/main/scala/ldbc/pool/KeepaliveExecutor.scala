@@ -10,7 +10,7 @@ import scala.annotation.unused
 import scala.concurrent.duration.*
 import scala.util.Random
 
-import ldbc.effect.{ Concurrent, Ref, Resource }
+import ldbc.effect.{ Concurrent, Resource }
 import ldbc.effect.syntax.*
 
 /**
@@ -56,29 +56,20 @@ object KeepaliveExecutor:
       }
 
     private def validateIdleConnection(pool: PooledDataSource[F], pooled: PooledConnection[F]): F[Unit] =
-      pooled.state.get.flatMap {
-        case ConnectionState.Idle =>
-          compareAndSetConnectionState(pooled.state, ConnectionState.Idle, ConnectionState.Reserved).flatMap {
-            case true =>
-              pool.poolState.update(s => s.copy(idleConnections = s.idleConnections - pooled.id)) >>
-                (for
-                  now   <- nowMillis
-                  valid <- pool.validateConnection(pooled.connection)
-                  _     <-
-                    if valid then
-                      pooled.lastValidatedAt.set(now) >>
-                        pooled.state.set(ConnectionState.Idle) >>
-                        pool.poolState.update(s => s.copy(idleConnections = s.idleConnections + pooled.id))
-                    else pool.removeConnection(pooled)
-                yield ())
-            case false => F.unit
-          }
-        case _ => F.unit
+      pool.reserveConnection(pooled).flatMap {
+        case true =>
+          pooled.state.set(ConnectionState.Reserved) >>
+            pool.poolState.update(s => s.copy(idleConnections = s.idleConnections - pooled.id)) >>
+            (for
+              now   <- nowMillis
+              valid <- pool.validateConnection(pooled.connection)
+              _     <-
+                if valid then
+                  pooled.lastValidatedAt.set(now) >>
+                    pooled.state.set(ConnectionState.Idle) >>
+                    pool.poolState.update(s => s.copy(idleConnections = s.idleConnections + pooled.id)) >>
+                    pool.unreserveConnection(pooled)
+                else pool.removeConnection(pooled)
+            yield ())
+        case false => F.unit
       }
-
-    private def compareAndSetConnectionState(
-      ref:    Ref[F, ConnectionState],
-      expect: ConnectionState,
-      update: ConnectionState
-    ): F[Boolean] =
-      ref.modify(current => if current == expect then (update, true) else (current, false))
