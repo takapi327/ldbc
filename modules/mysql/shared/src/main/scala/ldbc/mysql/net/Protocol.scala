@@ -132,6 +132,17 @@ sealed trait Protocol[F[_]] extends UtilityCommands[F], Authentication[F]:
   def readUntilEOF[P <: ResponsePacket](decoder: Decoder[P | EOFPacket | ERRPacket]): F[Vector[P]]
 
   /**
+   * Reads and discards the results the server still has for the last command.
+   *
+   * A `CALL` of a procedure that returns result sets, or several statements sent at once, is answered with more than
+   * one result, and every result but the last carries `SERVER_MORE_RESULTS_EXISTS` in the status flags that end it.
+   * A result left unread would be taken by the next command as its own response, and every response after it would be
+   * off by one. As in MySQL Connector/J, results are read until the server reports no more; this driver does not yet
+   * expose the further results through `getMoreResults`, so they are discarded.
+   */
+  def skipRemainingResults: F[Unit]
+
+  /**
    * Returns the server variables.
    */
   def serverVariables(): F[Map[String, String]]
@@ -267,6 +278,27 @@ object Protocol:
 
     override def noBackslashEscapes: F[Boolean] = noBackslashEscapesRef.get
 
+    /** Whether the last result read was followed by another one, from `SERVER_MORE_RESULTS_EXISTS`. */
+    private val moreResultsRef: Ref[F, Boolean] = Ref.unsafe[F, Boolean](false)
+
+    private def moreResultsIn(statusFlags: Set[ServerStatusFlags]): F[Unit] =
+      moreResultsRef.set(statusFlags.contains(ServerStatusFlags.SERVER_MORE_RESULTS_EXISTS))
+
+    override def skipRemainingResults: F[Unit] =
+      moreResultsRef.get.flatMap {
+        case false => F.unit
+        case true  =>
+          receive(ColumnsNumberPacket.decoder(initialPacket.capabilityFlags)).flatMap {
+            case _: OKPacket      => skipRemainingResults
+            case error: ERRPacket =>
+              moreResultsRef.set(false) *> F.raiseError(error.toException("Error in a further result of the statement"))
+            case columns: ColumnsNumberPacket =>
+              repeatProcess(columns.size, ColumnDefinitionPacket.decoder(initialPacket.capabilityFlags)) *>
+                readUntilEOF[ResultSetRowPacket](textResultSetRowDecoder(initialPacket.capabilityFlags)) *>
+                skipRemainingResults
+          }
+      }
+
     override def transportFailed: F[Boolean] = socket.transportFailed
 
     override def adoptServerPacketLimit(serverVariables: Map[String, String]): F[Unit] =
@@ -275,9 +307,11 @@ object Protocol:
     override def receive[P <: ResponsePacket](decoder: Decoder[P]): F[P] =
       F.flatTap(socket.receive(decoder)) {
         case ok: OKPacket =>
-          noBackslashEscapesRef.set(ok.statusFlags.contains(ServerStatusFlags.SERVER_STATUS_NO_BACKSLASH_ESCAPES))
+          noBackslashEscapesRef.set(ok.statusFlags.contains(ServerStatusFlags.SERVER_STATUS_NO_BACKSLASH_ESCAPES)) *>
+            moreResultsIn(ok.statusFlags)
         case eof: EOFPacket =>
-          noBackslashEscapesRef.set(eof.statusFlags.contains(ServerStatusFlags.SERVER_STATUS_NO_BACKSLASH_ESCAPES))
+          noBackslashEscapesRef.set(eof.statusFlags.contains(ServerStatusFlags.SERVER_STATUS_NO_BACKSLASH_ESCAPES)) *>
+            moreResultsIn(eof.statusFlags)
         case _ => F.unit
       }
 
@@ -377,9 +411,9 @@ object Protocol:
       val builder = Vector.newBuilder[P]
       def loop: F[Vector[P]] =
         socket.receive(decoder).flatMap {
-          case _: EOFPacket     => F.pure(builder.result())
+          case eof: EOFPacket   => moreResultsIn(eof.statusFlags).as(builder.result())
           case error: ERRPacket =>
-            F.raiseError(error.toException("Error during database operation"))
+            moreResultsRef.set(false) *> F.raiseError(error.toException("Error during database operation"))
           case row =>
             builder += row.asInstanceOf[P]
             loop

@@ -120,6 +120,7 @@ case class ClientPreparedStatement[F[_]](
                       protocol.readUntilEOF[ResultSetRowPacket](
                         textResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
                       )
+                    _ <- protocol.skipRemainingResults
                     _ <- columnDefinitions.headOption match {
                            case None         => F.unit
                            case Some(column) => span.addAttribute(DbAttributes.DbCollectionName(column.table))
