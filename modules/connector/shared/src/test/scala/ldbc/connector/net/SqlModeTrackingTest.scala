@@ -48,7 +48,8 @@ class SqlModeTrackingTest extends CatsEffectSuite:
           case Some(packet) => IO.pure(packet.asInstanceOf[P])
           case None         => IO.raiseError(new RuntimeException("scripted socket exhausted"))
         }
-    override def send(request: RequestPacket): IO[Unit] = IO.unit
+    override def send(request: RequestPacket): IO[Unit]    = IO.unit
+    override def transportFailed:              IO[Boolean] = IO.pure(false)
 
   private def ok(statusFlags: Set[ServerStatusFlags]) = OKPacket(0x00, 0L, 0L, statusFlags, None, None, None, None)
 
