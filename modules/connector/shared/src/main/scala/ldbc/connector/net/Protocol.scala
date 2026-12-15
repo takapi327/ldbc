@@ -77,6 +77,9 @@ trait Protocol[F[_]] extends UtilityCommands[F], Authentication[F]:
    */
   def resetSequenceId: F[Unit]
 
+  /** Whether the byte stream position has been lost; see [[PacketSocket.transportFailed]]. */
+  def transportFailed: F[Boolean]
+
   /**
    * Resets the connection.
    */
@@ -261,6 +264,8 @@ object Protocol:
       }
 
     override def send(request: RequestPacket): F[Unit] = socket.send(request)
+
+    override def transportFailed: F[Boolean] = socket.transportFailed
 
     override def comQuit(): F[Unit] =
       exchange[F, Unit](TelemetrySpanName.CONNECTION_CLOSE) { (span: Span[F]) =>

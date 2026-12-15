@@ -56,7 +56,8 @@ class CharsetNegotiationTest extends CatsEffectSuite:
           case Some(packet) => IO.pure(packet.asInstanceOf[P])
           case None         => IO.raiseError(new RuntimeException("scripted socket exhausted"))
         }
-    override def send(request: RequestPacket): IO[Unit] = sent.update(_ :+ request)
+    override def send(request: RequestPacket): IO[Unit]    = sent.update(_ :+ request)
+    override def transportFailed:              IO[Boolean] = IO.pure(false)
 
   private val ok = OKPacket(0x00, 0L, 0L, Set.empty[ServerStatusFlags], None, None, None, None)
 

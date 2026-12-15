@@ -351,7 +351,7 @@ object PooledDataSource:
                      case false =>
                        poolLogger.warn(s"Connection ${ pooled.id } failed validation, removing from pool")
                    }
-                 } else Temporal[F].pure(true)
+                 } else pooled.connection.isClosed().map(!_)
         result <- if !valid then {
                     removeConnection(pooled) >> acquireConnectionWithStartTime(startTime)
                   } else
@@ -439,7 +439,7 @@ object PooledDataSource:
                                s"Connection ${ pooled.id } failed validation on release, removing from pool"
                              )
                          }
-                       } else Temporal[F].pure(true)
+                       } else pooled.connection.isClosed().map(!_)
               expired <- isExpired(pooled)
               _       <- if valid && !expired then {
                      connectionBag.requite(pooled) *>
@@ -636,6 +636,10 @@ object PooledDataSource:
      * When [[aliveBypassWindow]] is zero, validation is always performed. Otherwise, validation is
      * skipped if the connection was last used within the bypass window, reducing round-trip overhead
      * for frequently reused connections.
+     *
+     * Only the round trip is skipped inside that window, never the health check itself: callers still consult
+     * `isClosed`, which the connection answers from local state when its transport has failed. Lending such a connection
+     * would hand the next borrower whatever the server sends after the failure.
      *
      * @param pooled the connection to check
      * @return `true` if validation should be performed, `false` if it can be skipped

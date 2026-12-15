@@ -921,3 +921,45 @@ class PooledDataSourceTest extends FTestPlatform:
         )
     }
   }
+
+  /**
+   * Regression guard for the finding that a connection whose read timed out went back to the pool. The timeout
+   * discarded the bytes read so far and left the rest of the response on the wire, so the next borrower's query read
+   * the late result of the previous one. As in MySQL Connector/J, a connection whose transport failed part-way through
+   * a command must not be used again. The read times out well within the window in which the pool skips validating
+   * a returned connection, so only the connection's own state can keep it from being lent again.
+   */
+  test("a connection whose read timed out is not lent to the next borrower") {
+    val resource = PooledDataSource.fromConfig[IO](
+      config
+        .setMinConnections(1)
+        .setMaxConnections(1)
+        .setReadTimeout(200.milliseconds)
+        .setAliveBypassWindow(10.seconds)
+        .setConnectionTimeout(5.seconds)
+    )
+
+    val program = resource.use { ds =>
+      for
+        first <- ds.getConnection
+        (slow, releaseSlow) = first
+        timedOut <- slow.createStatement().flatMap(_.executeQuery("SELECT SLEEP(2), 1")).attempt
+        _        <- releaseSlow
+        _        <- IO.sleep(2500.milliseconds)
+        second   <- ds.getConnection
+        (next, releaseNext) = second
+        value <- next
+                   .createStatement()
+                   .flatMap(_.executeQuery("SELECT 2"))
+                   .flatMap(resultSet => resultSet.next() *> resultSet.getInt(1))
+                   .attempt
+        _ <- releaseNext
+      yield (timedOut.isLeft, value)
+    }
+
+    program.map {
+      case (timedOut, value) =>
+        assert(timedOut, "the slow query was expected to time out")
+        assertEquals(value, Right(2), "the next borrower received the late response of the timed-out query")
+    }
+  }

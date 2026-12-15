@@ -14,6 +14,7 @@ import cats.effect.Ref
 import ldbc.sql.ResultSet
 
 import ldbc.connector.data.ColumnValueDecoder
+import ldbc.connector.exception.SQLTransientConnectionException
 import ldbc.connector.net.packet.request.*
 import ldbc.connector.net.packet.response.*
 import ldbc.connector.net.Protocol
@@ -36,6 +37,27 @@ private[ldbc] case class StreamingResultSet[F[_]](
   statement:            Option[String] = None
 )(using ev: MonadThrow[F])
   extends SharedResultSet[F]:
+
+  /**
+   * Refuses to continue once the transport has failed.
+   *
+   * A streaming result set is the only one that reads from the connection after it was created — it fetches further
+   * rows with `COM_STMT_FETCH` — so it is the only one that must refuse to continue once the byte stream position is
+   * unknown.
+   */
+  override protected def checkClosed(): F[Unit] =
+    protocol.transportFailed.flatMap {
+      case true =>
+        ev.raiseError(
+          new SQLTransientConnectionException(
+            "No operations allowed: the connection's transport has failed.",
+            sql    = statement,
+            detail = Some("The byte stream position is unknown, so this session cannot be reused."),
+            hint   = Some("Discard this connection and obtain a new one.")
+          )
+        )
+      case false => super.checkClosed()
+    }
 
   private var isCompleteAllFetch: Boolean                    = false
   private var rows:               Vector[ResultSetRowPacket] = Vector.empty

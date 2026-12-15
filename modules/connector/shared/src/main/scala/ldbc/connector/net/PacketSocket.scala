@@ -40,6 +40,20 @@ trait PacketSocket[F[_]]:
   /** Send the specified request packet. */
   def send(request: RequestPacket): F[Unit]
 
+  /**
+   * Whether the byte stream under this socket is no longer positioned at a packet boundary, because a read or write
+   * escaped by error or by cancellation part-way through one, for example on a read timeout.
+   *
+   * MySQL offers no way to resynchronise, so once this is true the session can only be discarded; it never goes back to
+   * false. As in MySQL Connector/J, which closes a connection after any communications failure, the layers above
+   * report it as "this connection is closed", so the pool evicts the session instead of handing its late responses to
+   * the next borrower.
+   *
+   * A server-reported `ERR_Packet` is not a transport failure: it decodes successfully and is returned as a value, so it
+   * never reaches the recording path.
+   */
+  def transportFailed: F[Boolean]
+
 object PacketSocket:
 
   val DEFAULT_MAX_PACKET_SIZE  = 65535    // 64KB (JDBC Driver default)
@@ -47,11 +61,18 @@ object PacketSocket:
   val MIN_PACKET_SIZE          = 0
 
   def fromBitVectorSocket[F[_]: Concurrent: Console](
-    bvs:              BitVectorSocket[F],
-    debugEnabled:     Boolean,
-    sequenceIdRef:    Ref[F, Byte],
-    maxAllowedPacket: Int
+    bvs:                BitVectorSocket[F],
+    debugEnabled:       Boolean,
+    sequenceIdRef:      Ref[F, Byte],
+    maxAllowedPacket:   Int,
+    transportFailedRef: Ref[F, Boolean]
   ): PacketSocket[F] = new PacketSocket[F]:
+
+    override def transportFailed: F[Boolean] = transportFailedRef.get
+
+    /** Records a transport failure for anything that leaves a packet half-read or half-written. */
+    private def guard[A](fa: F[A]): F[A] =
+      Concurrent[F].onCancel(fa.onError { case _ => transportFailedRef.set(true) }, transportFailedRef.set(true))
 
     private def debug(msg: => String): F[Unit] =
       Concurrent[F].whenA(debugEnabled) {
@@ -59,7 +80,7 @@ object PacketSocket:
       }
 
     override def receive[P <: ResponsePacket](decoder: Decoder[P]): F[P] =
-      (for
+      guard(for
         header <- bvs.read(4)
         payloadSize = parseHeader(header.toByteArray)
         _       <- validatePacketSize(payloadSize)
@@ -97,7 +118,7 @@ object PacketSocket:
           debug(
             s"Client ${ AnsiColor.BLUE }→${ AnsiColor.RESET } Server: ${ AnsiColor.YELLOW }$request${ AnsiColor.RESET }"
           )
-        _ <- bvs.write(bits)
+        _ <- guard(bvs.write(bits))
         _ <- sequenceIdRef.update(sequenceId => ((sequenceId + 1) % 256).toByte)
       yield ()
 
@@ -122,6 +143,7 @@ object PacketSocket:
     capabilitiesFlags: Set[CapabilitiesFlags],
     maxAllowedPacket:  Int
   ): Resource[F, PacketSocket[F]] =
-    BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags).map(
-      fromBitVectorSocket(_, debug, sequenceIdRef, maxAllowedPacket)
-    )
+    for
+      bvs <- BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags)
+      transportFailedRef <- Resource.eval(Ref[F].of(false))
+    yield fromBitVectorSocket(bvs, debug, sequenceIdRef, maxAllowedPacket, transportFailedRef)
