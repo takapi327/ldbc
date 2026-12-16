@@ -40,7 +40,7 @@ private[ldbc] object LoginDeadline:
 
   /** No login timeout: the handshake is bounded only by the read timeout, as with Connector/J's default. */
   def none[F[_]](using F: Applicative[F]): LoginDeadline[F] = new LoginDeadline[F]:
-    override def bound[A](fa: F[A]): F[A] = fa
+    override def bound[A](fa: F[A]): F[A]    = fa
     override def finish:             F[Unit] = F.unit
 
   /**

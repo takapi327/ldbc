@@ -37,7 +37,7 @@ private[ldbc] object LoginDeadline:
 
   /** No login timeout: the handshake is bounded only by the read timeout, as with Connector/J's default. */
   def none[F[_]](using F: Concurrent[F]): LoginDeadline[F] = new LoginDeadline[F]:
-    override def bound[A](fa: F[A]): F[A] = fa
+    override def bound[A](fa: F[A]): F[A]    = fa
     override def finish:             F[Unit] = F.unit
 
   /**
@@ -47,7 +47,7 @@ private[ldbc] object LoginDeadline:
    */
   def start[F[_]](loginTimeout: Duration)(using F: Concurrent[F]): F[LoginDeadline[F]] =
     loginTimeout match
-      case _: Duration.Infinite     => F.pure(none[F])
+      case _: Duration.Infinite  => F.pure(none[F])
       case limit: FiniteDuration =>
         F.monotonic.flatMap { now =>
           Ref.of[F, Option[FiniteDuration]](Some(now + limit)).map { deadline =>

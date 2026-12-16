@@ -8,8 +8,8 @@ package ldbc.tests
 
 import java.io.{ DataInputStream, InputStream }
 import java.net.{ InetAddress, ServerSocket, Socket as JSocket }
-import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ConcurrentLinkedQueue
 
 import scala.concurrent.duration.*
 import scala.jdk.CollectionConverters.*
@@ -93,4 +93,3 @@ object StallingServer:
         else IO.sleep(50.milliseconds) *> loop
       }
     loop.timeoutTo(timeout, IO.pure(false))
-
