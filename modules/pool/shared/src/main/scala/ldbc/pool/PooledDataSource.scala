@@ -741,13 +741,29 @@ object PooledDataSource:
   )(using F: Concurrent[F]): Resource[F, PooledDataSource[F]] =
     fromConfig(
       config,
-      connectionResource(dataSource.withConnectTimeout(config.connectionTimeout)),
+      connectionResource(bounded(dataSource, config)),
       metricsTracker,
       connectionTestQuery,
       poolLogger,
       idGenerator,
       meter
     )
+
+  /**
+   * How much longer than the pool's acquisition timeout the handshake of one connection may take, as HikariCP adds to
+   * the login timeout it hands the driver. The pool has already stopped waiting by then; the margin only keeps the
+   * attempt from failing in the same instant the pool gives up on it.
+   */
+  private val loginTimeoutMargin: FiniteDuration = 500.millis
+
+  /**
+   * Bounds `dataSource` by the pool's acquisition timeout: the TCP connect by the timeout itself, and the handshake by
+   * the timeout plus [[loginTimeoutMargin]], so that an attempt the pool gave up on still ends and releases its socket.
+   */
+  private def bounded[F[_]](dataSource: DataSource[F], config: ConnectionPoolConfig): DataSource[F] =
+    dataSource
+      .withConnectTimeout(config.connectionTimeout)
+      .withLoginTimeout(config.connectionTimeout + loginTimeoutMargin)
 
   /**
    * Builds a pool with acquisition hooks over a [[ldbc.sql.DataSource]], handing it the pool's
@@ -766,7 +782,7 @@ object PooledDataSource:
   )(using F: Concurrent[F]): Resource[F, PooledDataSource[F]] =
     fromConfigWithBeforeAfter(
       config,
-      connectionResource(dataSource.withConnectTimeout(config.connectionTimeout)),
+      connectionResource(bounded(dataSource, config)),
       before,
       after,
       metricsTracker,

@@ -43,13 +43,15 @@ object SSLNegotiation:
    * @param capabilityFlags the negotiated capability flags
    * @param sslOptions      the TLS options
    * @param sequenceIdRef   the MySQL packet sequence id
+   * @param loginDeadline   the time left for the handshake, which bounds the TLS negotiation
    * @return a resource producing the encrypted socket
    */
   def negotiateSSL[F[_]](
     socket:          Socket[F],
     capabilityFlags: Set[CapabilitiesFlags],
     sslOptions:      Options[F],
-    sequenceIdRef:   Ref[F, Byte]
+    sequenceIdRef:   Ref[F, Byte],
+    loginDeadline:   LoginDeadline[F]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Resource[F, Socket[F]] =
     for
       sequenceId <- Resource.eval(sequenceIdRef.get)
@@ -57,7 +59,7 @@ object SSLNegotiation:
              socket.write(SSLRequestPacket(sequenceId, capabilityFlags).encode.bytes.toArray)
            )
       encrypted <- Resource.make(
-                     tls.client(socket, sslOptions.host, sslOptions.port, sslOptions.tlsConfig)
+                     loginDeadline.bound(tls.client(socket, sslOptions.host, sslOptions.port, sslOptions.tlsConfig))
                    )(_.close())
       _ <- Resource.eval(sequenceIdRef.update(id => ((id + 1) % 256).toByte))
     yield encrypted

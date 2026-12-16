@@ -276,6 +276,7 @@ object PacketSocket:
    * @param maxAllowedPacketRef the largest message either side may send, counted across every packet
    *                            it is split into
    * @param transportFailedRef  records whether the byte stream position has been lost
+   * @param loginDeadline       the time left for the handshake
    */
   def apply[F[_]](
     debug:               Boolean,
@@ -286,8 +287,10 @@ object PacketSocket:
     readTimeout:         Duration,
     capabilitiesFlags:   Set[CapabilitiesFlags],
     maxAllowedPacketRef: Ref[F, Int],
-    transportFailedRef:  Ref[F, Boolean]
+    transportFailedRef:  Ref[F, Boolean],
+    loginDeadline:       LoginDeadline[F]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Resource[F, PacketSocket[F]] =
-    BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags).map(
-      fromBitVectorSocket(_, debug, sequenceIdRef, maxAllowedPacketRef, transportFailedRef)
-    )
+    BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags, loginDeadline)
+      .map(
+        fromBitVectorSocket(_, debug, sequenceIdRef, maxAllowedPacketRef, transportFailedRef)
+      )

@@ -88,7 +88,8 @@ class BitVectorSocketWiringTest extends FxSuite:
                  initialRef,
                  ssl,
                  Duration.Inf,
-                 Set.empty[CapabilitiesFlags]
+                 Set.empty[CapabilitiesFlags],
+                 LoginDeadline.none[Fx]
                ).use(socket => interceptFx[SQLException](socket.read(4).void))
     yield error
 
@@ -113,7 +114,8 @@ class BitVectorSocketWiringTest extends FxSuite:
                    initialRef,
                    None,
                    Duration.Inf,
-                   Set.empty[CapabilitiesFlags]
+                   Set.empty[CapabilitiesFlags],
+                   LoginDeadline.none[Fx]
                  ).use(_ => Fx.unit)
                )
     yield assertEquals(error.getSQLState, "08001")

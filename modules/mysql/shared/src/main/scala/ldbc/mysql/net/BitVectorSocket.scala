@@ -45,12 +45,28 @@ object BitVectorSocket:
    */
   def fromSocket[F[_]](socket: Socket[F], readTimeout: Duration, carryRef: Ref[F, ByteVector])(using
     F: Concurrent[F]
-  ): BitVectorSocket[F] =
+  ): BitVectorSocket[F] = fromSocket(socket, readTimeout, carryRef, LoginDeadline.none[F])
+
+  /**
+   * Wraps an existing [[ldbc.net.Socket]] as a [[BitVectorSocket]] whose reads are also bounded by the time left for the
+   * handshake.
+   *
+   * @param socket        the underlying socket
+   * @param readTimeout   the per-read timeout (or `Duration.Inf` for none)
+   * @param carryRef      holds the bytes read past the last request boundary
+   * @param loginDeadline the time left for the handshake, which bounds every read until it is finished
+   */
+  def fromSocket[F[_]](
+    socket:        Socket[F],
+    readTimeout:   Duration,
+    carryRef:      Ref[F, ByteVector],
+    loginDeadline: LoginDeadline[F]
+  )(using F: Concurrent[F]): BitVectorSocket[F] =
     new BitVectorSocket[F]:
 
       private val withTimeout: F[Option[Array[Byte]]] => F[Option[Array[Byte]]] = readTimeout match
-        case _: Duration.Infinite   => identity
-        case finite: FiniteDuration => _.timeout(finite)
+        case _: Duration.Infinite   => loginDeadline.bound
+        case finite: FiniteDuration => read => loginDeadline.bound(read.timeout(finite))
 
       /**
        * Accumulates reads until `nBytes` are available, carrying any surplus over to the next call.
@@ -82,8 +98,10 @@ object BitVectorSocket:
    * @param sequenceIdRef     the MySQL packet sequence id
    * @param initialPacketRef  receives the server's initial packet
    * @param sslOptions        TLS negotiation options, if TLS is requested
-   * @param readTimeout       the per-read timeout
+   * @param readTimeout       the per-read timeout, which also bounds waiting for the greeting
    * @param capabilitiesFlags the negotiated capability flags
+   * @param loginDeadline     the time left for the handshake, which bounds the greeting, the TLS negotiation and every
+   *                          read until it is finished
    */
   def apply[F[_]](
     sockets:           Resource[F, Socket[F]],
@@ -91,16 +109,22 @@ object BitVectorSocket:
     initialPacketRef:  Ref[F, Option[InitialPacket]],
     sslOptions:        Option[SSLNegotiation.Options[F]],
     readTimeout:       Duration,
-    capabilitiesFlags: Set[CapabilitiesFlags]
+    capabilitiesFlags: Set[CapabilitiesFlags],
+    loginDeadline:     LoginDeadline[F]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Resource[F, BitVectorSocket[F]] =
+    val greeting: Socket[F] => F[InitialPacket] = socket =>
+      val start = Initial(socket).start
+      loginDeadline.bound(readTimeout match
+        case _: Duration.Infinite   => start
+        case finite: FiniteDuration => start.timeout(finite))
     for
       raw <- sockets
       phased = TransportErrors.phased(raw)
-      initialPacket <- Resource.eval(Initial(phased.socket).start)
+      initialPacket <- Resource.eval(greeting(phased.socket))
       _             <- Resource.eval(initialPacketRef.set(Some(initialPacket)))
       upgraded      <- sslOptions.fold(Resource.pure(phased.socket))(option =>
-                    SSLNegotiation.negotiateSSL(phased.socket, capabilitiesFlags, option, sequenceIdRef)
+                    SSLNegotiation.negotiateSSL(phased.socket, capabilitiesFlags, option, sequenceIdRef, loginDeadline)
                   )
       _        <- Resource.eval(F.delay(phased.markEstablished()))
       carryRef <- Resource.eval(Ref.of[F, ByteVector](ByteVector.empty))
-    yield fromSocket(upgraded, readTimeout, carryRef)
+    yield fromSocket(upgraded, readTimeout, carryRef, loginDeadline)
