@@ -38,6 +38,8 @@ import ldbc.telemetry.{ DatabaseMetrics, TelemetryConfig }
  * @param socketOptions socket-level options for the TCP connection
  * @param readTimeout the timeout duration for read operations
  * @param connectTimeout how long to wait for the TCP connection to be established
+ * @param loginTimeout how long the handshake may take once connected, from the server's greeting to the end of
+ *                     authentication, or `Duration.Inf` (the default, as in MySQL Connector/J) for no limit
  * @param allowPublicKeyRetrieval whether to allow retrieval of RSA public keys from the server
  * @param databaseTerm the database terminology to use (CATALOG or SCHEMA)
  * @param tracer optional tracer for distributed tracing
@@ -74,6 +76,7 @@ final case class MySQLDataSource[F[_], A](
   socketOptions:               SocketOptions                         = SocketOptions.default,
   readTimeout:                 Duration                              = Duration.Inf,
   connectTimeout:              FiniteDuration                        = Connection.defaultConnectTimeout,
+  loginTimeout:                Duration                              = Duration.Inf,
   allowPublicKeyRetrieval:     Boolean                               = false,
   databaseTerm:                Option[DatabaseMetaData.DatabaseTerm] = Some(DatabaseMetaData.DatabaseTerm.CATALOG),
   tracer:                      Option[Tracer[F]]                     = None,
@@ -169,7 +172,8 @@ final case class MySQLDataSource[F[_], A](
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
         case (Some(b), None) =>
           Connection.withBeforeAfter[F, A](
@@ -193,7 +197,8 @@ final case class MySQLDataSource[F[_], A](
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
         case (None, _) =>
           Connection[F](
@@ -215,7 +220,8 @@ final case class MySQLDataSource[F[_], A](
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
       resource.map(conn => conn: SqlConnection[F])
     }
@@ -288,6 +294,20 @@ final case class MySQLDataSource[F[_], A](
 
   override def withConnectTimeout(timeout: FiniteDuration): DataSource[F] =
     setConnectTimeout(connectTimeout.min(timeout))
+
+  /**
+   * Sets how long the handshake may take once the TCP connection is established: reading the server's greeting, the TLS
+   * negotiation and authentication.
+   *
+   * As in MySQL Connector/J there is no limit by default, and the read timeout, when set, still bounds each wait. A
+   * server that accepts the TCP connection but never finishes the handshake otherwise holds the attempt and its socket
+   * for as long as the connection stays open.
+   */
+  def setLoginTimeout(newLoginTimeout: Duration): MySQLDataSource[F, A] =
+    copy(loginTimeout = newLoginTimeout)
+
+  override def withLoginTimeout(timeout: FiniteDuration): DataSource[F] =
+    setLoginTimeout(loginTimeout.min(timeout))
 
   /** Sets whether to allow retrieval of RSA public keys from the server.
     * This is required for certain authentication plugins when SSL is not used.
@@ -412,6 +432,7 @@ final case class MySQLDataSource[F[_], A](
       socketOptions           = socketOptions,
       readTimeout             = readTimeout,
       connectTimeout          = connectTimeout,
+      loginTimeout            = loginTimeout,
       allowPublicKeyRetrieval = allowPublicKeyRetrieval,
       databaseTerm            = databaseTerm,
       tracer                  = tracer,
@@ -462,6 +483,7 @@ final case class MySQLDataSource[F[_], A](
       socketOptions           = socketOptions,
       readTimeout             = readTimeout,
       connectTimeout          = connectTimeout,
+      loginTimeout            = loginTimeout,
       allowPublicKeyRetrieval = allowPublicKeyRetrieval,
       databaseTerm            = databaseTerm,
       tracer                  = tracer,
@@ -503,6 +525,7 @@ object MySQLDataSource:
       socketOptions           = config.socketOptions,
       readTimeout             = config.readTimeout,
       connectTimeout          = config.connectTimeout,
+      loginTimeout            = config.loginTimeout,
       allowPublicKeyRetrieval = config.allowPublicKeyRetrieval,
       databaseTerm            = config.databaseTerm,
       useCursorFetch          = config.useCursorFetch,
@@ -586,6 +609,7 @@ object MySQLDataSource:
       socketOptions           = config.socketOptions,
       readTimeout             = config.readTimeout,
       connectTimeout          = config.connectTimeout,
+      loginTimeout            = config.loginTimeout,
       allowPublicKeyRetrieval = config.allowPublicKeyRetrieval,
       databaseTerm            = config.databaseTerm,
       tracer                  = Some(tracer),

@@ -801,7 +801,8 @@ object Protocol:
     capabilitiesFlags:           Set[CapabilitiesFlags],
     maxAllowedPacketRef:         Ref[F, Int],
     defaultAuthenticationPlugin: Option[AuthenticationPlugin[F]],
-    plugins:                     Map[String, AuthenticationPlugin[F]]
+    plugins:                     Map[String, AuthenticationPlugin[F]],
+    loginDeadline:               LoginDeadline[F]
   )(using Tracer[F], Exchange[F], Concurrent[F], TlsUpgrade[F]): Resource[F, Protocol[F]] =
     for
       sequenceIdRef      <- Resource.eval(Ref.of[F, Byte](0x01))
@@ -817,7 +818,8 @@ object Protocol:
           readTimeout,
           capabilitiesFlags,
           maxAllowedPacketRef,
-          transportFailedRef
+          transportFailedRef,
+          loginDeadline
         )
       protocol <- Resource.eval(
                     fromPacketSocket(

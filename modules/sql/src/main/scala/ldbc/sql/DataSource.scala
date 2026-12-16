@@ -64,3 +64,19 @@ trait DataSource[F[_]]:
    * @return a data source bounded by `timeout`, or `this` when the implementation cannot bound it
    */
   def withConnectTimeout(timeout: FiniteDuration): DataSource[F] = this
+
+  /**
+   * Returns a data source whose handshake, once connected, takes no longer than `timeout`.
+   *
+   * A connection pool calls this with slightly more than its acquisition timeout, as HikariCP does with
+   * `setLoginTimeout`. The pool stops waiting for a connection attempt when its own timeout expires, but the attempt
+   * itself goes on; bounding the handshake is what makes an attempt against a server that accepted the TCP connection
+   * and then went silent end, and release its socket, instead of running forever.
+   *
+   * As with [[withConnectTimeout]], the budget is an upper bound: a shorter login timeout the owner set is kept.
+   * Implementations that cannot bound the handshake return themselves unchanged, which is the default.
+   *
+   * @param timeout the longest this data source may spend on the handshake of one physical connection
+   * @return a data source bounded by `timeout`, or `this` when the implementation cannot bound it
+   */
+  def withLoginTimeout(timeout: FiniteDuration): DataSource[F] = this

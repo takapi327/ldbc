@@ -83,7 +83,8 @@ object Connection:
     defaultAuthenticationPlugin: Option[AuthenticationPlugin[F]] = None,
     plugins:                     List[AuthenticationPlugin[F]] = List.empty[AuthenticationPlugin[F]],
     telemetryConfig:             TelemetryConfig = TelemetryConfig.default,
-    databaseMetrics:             Option[DatabaseMetrics[F]] = None
+    databaseMetrics:             Option[DatabaseMetrics[F]] = None,
+    loginTimeout:                Duration = Duration.Inf
   )(using Concurrent[F], IoEngine[F], TlsUpgrade[F]): Tracer[F] ?=> Resource[F, LdbcConnection[F]] = default[F, Unit](
     host,
     port,
@@ -104,6 +105,7 @@ object Connection:
     plugins,
     telemetryConfig,
     databaseMetrics,
+    loginTimeout,
     unitBefore[F],
     unitAfter[F]
   )
@@ -129,7 +131,8 @@ object Connection:
     defaultAuthenticationPlugin: Option[AuthenticationPlugin[F]] = None,
     plugins:                     List[AuthenticationPlugin[F]] = List.empty[AuthenticationPlugin[F]],
     telemetryConfig:             TelemetryConfig = TelemetryConfig.default,
-    databaseMetrics:             Option[DatabaseMetrics[F]] = None
+    databaseMetrics:             Option[DatabaseMetrics[F]] = None,
+    loginTimeout:                Duration = Duration.Inf
   )(using Concurrent[F], IoEngine[F], TlsUpgrade[F]): Tracer[F] ?=> Resource[F, LdbcConnection[F]] = default[F, A](
     host,
     port,
@@ -150,6 +153,7 @@ object Connection:
     plugins,
     telemetryConfig,
     databaseMetrics,
+    loginTimeout,
     before,
     after
   )
@@ -174,6 +178,7 @@ object Connection:
     plugins:                     List[AuthenticationPlugin[F]] = List.empty[AuthenticationPlugin[F]],
     telemetryConfig:             TelemetryConfig = TelemetryConfig.default,
     databaseMetrics:             Option[DatabaseMetrics[F]] = None,
+    loginTimeout:                Duration = Duration.Inf,
     before:                      Connection[F] => F[A],
     after:                       (A, Connection[F]) => F[Unit]
   )(using F: Concurrent[F], engine: IoEngine[F], tls: TlsUpgrade[F]): Tracer[F] ?=> Resource[F, LdbcConnection[F]] =
@@ -212,6 +217,7 @@ object Connection:
       plugins,
       telemetryConfig,
       databaseMetrics,
+      loginTimeout,
       before,
       after
     )
@@ -259,6 +265,7 @@ object Connection:
     plugins:                     List[AuthenticationPlugin[F]],
     telemetryConfig:             TelemetryConfig = TelemetryConfig.default,
     databaseMetrics:             Option[DatabaseMetrics[F]] = None,
+    loginTimeout:                Duration = Duration.Inf,
     acquire:                     Connection[F] => F[A],
     release:                     (A, Connection[F]) => F[Unit]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Tracer[F] ?=> Resource[F, LdbcConnection[F]] =
@@ -269,6 +276,7 @@ object Connection:
       (if sslOptions.isDefined then Set(CapabilitiesFlags.CLIENT_SSL) else Set.empty)
     val hostInfo = HostInfo(host, port, user, password, database)
     for
+      loginDeadline       <- Resource.eval(LoginDeadline.start[F](loginTimeout))
       given Exchange[F]   <- Resource.eval(Exchange.apply[F])
       maxAllowedPacketRef <- Resource.eval(validatedPacketLimit[F](maxAllowedPacket))
       protocol            <-
@@ -282,9 +290,11 @@ object Connection:
           capabilityFlags,
           maxAllowedPacketRef,
           defaultAuthenticationPlugin,
-          pluginMap
+          pluginMap,
+          loginDeadline
         )
       _                <- Resource.eval(protocol.startAuthentication(user, password.getOrElse("")))
+      _                <- Resource.eval(loginDeadline.finish)
       serverVariables  <- Resource.eval(F.flatMap(protocol.serverVariables())(protocol.ensureUtf8mb4Session))
       _                <- Resource.eval(protocol.adoptSessionSqlMode(serverVariables))
       _                <- Resource.eval(protocol.adoptServerPacketLimit(serverVariables))
