@@ -69,7 +69,17 @@ private[net] object NodeRawEngine:
  * that `read` drains; `write` copies bytes into a `Uint8Array` and completes on node's write callback.
  */
 private[net] final class NodeRawSocket(sock: js.Dynamic) extends RawSocket:
-  private val buffer = new ReadBuffer
+
+  /**
+   * Pauses the node socket while enough is buffered and nobody is reading, so that unread data stays with TCP.
+   *
+   * Draining the buffer for a TLS upgrade ([[detachForUpgrade]]) resumes a paused socket, so the upgrade always takes
+   * over a flowing socket, as it did before reads were bounded.
+   */
+  private val buffer = new ReadBuffer(
+    pause  = () => { sock.pause(); () },
+    resume = () => { sock.resume(); () }
+  )
 
   private var pendingWrite: Either[Throwable, Unit] => Unit = null
 

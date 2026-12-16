@@ -95,3 +95,41 @@ class ReadBufferTest extends munit.FunSuite:
     assert(got.isEmpty, "read should be parked with no data yet")
     buffer.onClose()
     assert(got.exists(_.isLeft), "a parked reader must be woken when the socket is closed, not left hanging")
+
+  test("the transport is paused once enough is buffered and resumed once reads bring it back below that"):
+    var pauses  = 0
+    var resumes = 0
+    val buffer  = new ReadBuffer(highWaterMark = 8, pause = () => pauses += 1, resume = () => resumes += 1)
+
+    buffer.onData(Array.fill[Byte](4)(1))
+    assertEquals(pauses, 0, "below the limit the transport keeps delivering")
+    buffer.onData(Array.fill[Byte](4)(2))
+    assertEquals(pauses, 1, "reaching the limit pauses the transport")
+    buffer.onData(Array.fill[Byte](4)(3))
+    assertEquals(pauses, 1, "an already paused transport is not paused again")
+
+    buffer.read(2, _ => ())
+    assertEquals(resumes, 0, "still at or above the limit, so the transport stays paused")
+    buffer.read(4, _ => ())
+    assertEquals(resumes, 1, "back below the limit, the transport is resumed")
+
+  test("reads across chunk boundaries return the bytes in order"):
+    val buffer = new ReadBuffer
+    buffer.onData(Array[Byte](1, 2, 3))
+    buffer.onData(Array[Byte](4))
+    buffer.onData(Array[Byte](5, 6, 7))
+    val reads = List(2, 3, 10).map { n =>
+      var got: List[Byte] = Nil
+      buffer.read(n, { case Right(Some(a)) => got = a.toList; case other => fail(s"unexpected $other") })
+      got
+    }
+    assertEquals(reads, List(List[Byte](1, 2), List[Byte](3, 4, 5), List[Byte](6, 7)))
+
+  test("draining for an upgrade returns everything buffered and resumes a paused transport"):
+    var resumed = false
+    val buffer  = new ReadBuffer(highWaterMark = 2, resume = () => resumed = true)
+    buffer.onData(Array[Byte](1, 2))
+    buffer.onData(Array[Byte](3))
+    assertEquals(buffer.drainPending().toList, List[Byte](1, 2, 3))
+    assert(resumed, "a drained buffer must let the transport flow again")
+    assertEquals(buffer.buffered, 0)
