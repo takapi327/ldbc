@@ -748,7 +748,8 @@ object Protocol:
     capabilitiesFlags:           Set[CapabilitiesFlags],
     maxAllowedPacket:            Int,
     defaultAuthenticationPlugin: Option[AuthenticationPlugin[F]],
-    plugins:                     Map[String, AuthenticationPlugin[F]]
+    plugins:                     Map[String, AuthenticationPlugin[F]],
+    loginDeadline:               LoginDeadline[F]
   ): Resource[F, Protocol[F]] =
     for
       sequenceIdRef    <- Resource.eval(Ref[F].of[Byte](0x01))
@@ -762,7 +763,8 @@ object Protocol:
           initialPacketRef,
           readTimeout,
           capabilitiesFlags,
-          maxAllowedPacket
+          maxAllowedPacket,
+          loginDeadline
         )
       protocol <- Resource.eval(
                     fromPacketSocket(

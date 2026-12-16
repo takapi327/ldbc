@@ -141,9 +141,18 @@ object PacketSocket:
     initialPacketRef:  Ref[F, Option[InitialPacket]],
     readTimeout:       Duration,
     capabilitiesFlags: Set[CapabilitiesFlags],
-    maxAllowedPacket:  Int
+    maxAllowedPacket:  Int,
+    loginDeadline:     LoginDeadline[F]
   ): Resource[F, PacketSocket[F]] =
     for
-      bvs <- BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags)
+      bvs <- BitVectorSocket(
+               sockets,
+               sequenceIdRef,
+               initialPacketRef,
+               sslOptions,
+               readTimeout,
+               capabilitiesFlags,
+               loginDeadline
+             )
       transportFailedRef <- Resource.eval(Ref[F].of(false))
     yield fromBitVectorSocket(bvs, debug, sequenceIdRef, maxAllowedPacket, transportFailedRef)

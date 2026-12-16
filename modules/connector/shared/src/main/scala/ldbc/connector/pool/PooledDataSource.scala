@@ -194,6 +194,14 @@ private[pool] final class PoolAtMaximumSizeException extends SQLException("Pool 
 
 object PooledDataSource:
 
+  /**
+   * How much longer than the connection timeout the handshake of one connection may take, as HikariCP adds to the login
+   * timeout it hands the driver. The pool has already stopped waiting by then; the margin only keeps the attempt from
+   * failing in the same instant the pool gives up on it, while still making an attempt against a server that never
+   * finishes the handshake end and release its socket.
+   */
+  private val loginTimeoutMargin: FiniteDuration = 500.millis
+
   private case class Impl[F[_]: Async: Network: Console: Hashing: UUIDGen, A](
     host:                    String,
     port:                    Int,
@@ -204,6 +212,7 @@ object PooledDataSource:
     ssl:                     SSL                                   = SSL.None,
     socketOptions:           List[SocketOption]                    = MySQLConfig.defaultSocketOptions,
     readTimeout:             Duration                              = Duration.Inf,
+    loginTimeout:            Duration                              = Duration.Inf,
     allowPublicKeyRetrieval: Boolean                               = false,
     databaseTerm:            Option[DatabaseMetaData.DatabaseTerm] = Some(DatabaseMetaData.DatabaseTerm.CATALOG),
     useCursorFetch:          Boolean                               = false,
@@ -754,7 +763,8 @@ object PooledDataSource:
             databaseTerm            = databaseTerm,
             plugins                 = plugins,
             telemetryConfig         = telemetryConfig,
-            databaseMetrics         = Some(databaseMetrics)
+            databaseMetrics         = Some(databaseMetrics),
+            loginTimeout            = loginTimeout
           )
         case (Some(b), None) =>
           Connection.withBeforeAfter(
@@ -775,7 +785,8 @@ object PooledDataSource:
             databaseTerm            = databaseTerm,
             plugins                 = plugins,
             telemetryConfig         = telemetryConfig,
-            databaseMetrics         = Some(databaseMetrics)
+            databaseMetrics         = Some(databaseMetrics),
+            loginTimeout            = loginTimeout
           )
         case (None, _) =>
           Connection(
@@ -794,7 +805,8 @@ object PooledDataSource:
             databaseTerm            = databaseTerm,
             plugins                 = plugins,
             telemetryConfig         = telemetryConfig,
-            databaseMetrics         = Some(databaseMetrics)
+            databaseMetrics         = Some(databaseMetrics),
+            loginTimeout            = loginTimeout
           )
 
   /**
@@ -906,6 +918,7 @@ object PooledDataSource:
       ssl                     = config.ssl,
       socketOptions           = config.socketOptions,
       readTimeout             = config.readTimeout,
+      loginTimeout            = config.loginTimeout.min(config.connectionTimeout + loginTimeoutMargin),
       allowPublicKeyRetrieval = config.allowPublicKeyRetrieval,
       databaseTerm            = config.databaseTerm,
       useCursorFetch          = config.useCursorFetch,

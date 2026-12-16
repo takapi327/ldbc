@@ -6,7 +6,7 @@
 
 package ldbc.connector
 
-import scala.concurrent.duration.Duration
+import scala.concurrent.duration.{ Duration, FiniteDuration }
 
 import cats.syntax.all.*
 
@@ -49,6 +49,8 @@ import ldbc.build.Version
  * @param ssl the SSL configuration for secure connections
  * @param socketOptions socket-level options for the TCP connection
  * @param readTimeout the timeout duration for read operations
+ * @param loginTimeout how long the handshake may take once connected, from the server's greeting to the end of
+ *                     authentication, or `Duration.Inf` (the default, as in MySQL Connector/J) for no limit
  * @param allowPublicKeyRetrieval whether to allow retrieval of RSA public keys from the server
  * @param databaseTerm the database terminology to use (CATALOG or SCHEMA)
  * @param tracer optional OpenTelemetry tracer for distributed tracing
@@ -87,6 +89,7 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
   ssl:                         SSL                                   = SSL.None,
   socketOptions:               List[SocketOption]                    = MySQLConfig.defaultSocketOptions,
   readTimeout:                 Duration                              = Duration.Inf,
+  loginTimeout:                Duration                              = Duration.Inf,
   allowPublicKeyRetrieval:     Boolean                               = false,
   databaseTerm:                Option[DatabaseMetaData.DatabaseTerm] = Some(DatabaseMetaData.DatabaseTerm.CATALOG),
   tracer:                      Option[Tracer[F]]                     = None,
@@ -179,7 +182,8 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
         case (Some(b), None) =>
           Connection.withBeforeAfter(
@@ -202,7 +206,8 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
         case (None, _) =>
           Connection(
@@ -223,7 +228,8 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
             defaultAuthenticationPlugin = defaultAuthenticationPlugin,
             plugins                     = plugins,
             telemetryConfig             = telemetryConfig,
-            databaseMetrics             = Some(databaseMetrics)
+            databaseMetrics             = Some(databaseMetrics),
+            loginTimeout                = loginTimeout
           )
     }
 
@@ -282,6 +288,20 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
     */
   def setReadTimeout(newReadTimeout: Duration): MySQLDataSource[F, A] =
     copy(readTimeout = newReadTimeout)
+
+  /**
+   * Sets how long the handshake may take once the TCP connection is established: reading the server's greeting, the TLS
+   * negotiation and authentication.
+   *
+   * As in MySQL Connector/J there is no limit by default, and the read timeout, when set, still bounds each wait. A
+   * server that accepts the TCP connection but never finishes the handshake otherwise holds the attempt and its socket
+   * for as long as the connection stays open.
+   */
+  def setLoginTimeout(newLoginTimeout: Duration): MySQLDataSource[F, A] =
+    copy(loginTimeout = newLoginTimeout)
+
+  override def withLoginTimeout(timeout: FiniteDuration): DataSource[F] =
+    setLoginTimeout(loginTimeout.min(timeout))
 
   /** Sets whether to allow retrieval of RSA public keys from the server.
     * This is required for certain authentication plugins when SSL is not used.
@@ -408,6 +428,7 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
       ssl                     = ssl,
       socketOptions           = socketOptions,
       readTimeout             = readTimeout,
+      loginTimeout            = loginTimeout,
       allowPublicKeyRetrieval = allowPublicKeyRetrieval,
       databaseTerm            = databaseTerm,
       tracer                  = tracer,
@@ -464,6 +485,7 @@ final case class MySQLDataSource[F[_]: Async: Network: Console: Hashing: UUIDGen
       ssl                     = ssl,
       socketOptions           = socketOptions,
       readTimeout             = readTimeout,
+      loginTimeout            = loginTimeout,
       allowPublicKeyRetrieval = allowPublicKeyRetrieval,
       databaseTerm            = databaseTerm,
       tracer                  = tracer,
@@ -501,6 +523,7 @@ object MySQLDataSource:
       ssl                     = config.ssl,
       socketOptions           = config.socketOptions,
       readTimeout             = config.readTimeout,
+      loginTimeout            = config.loginTimeout,
       allowPublicKeyRetrieval = config.allowPublicKeyRetrieval,
       databaseTerm            = config.databaseTerm,
       useCursorFetch          = config.useCursorFetch,
@@ -602,6 +625,7 @@ object MySQLDataSource:
       ssl                     = config.ssl,
       socketOptions           = config.socketOptions,
       readTimeout             = config.readTimeout,
+      loginTimeout            = config.loginTimeout,
       allowPublicKeyRetrieval = config.allowPublicKeyRetrieval,
       databaseTerm            = config.databaseTerm,
       tracer                  = Some(tracer),

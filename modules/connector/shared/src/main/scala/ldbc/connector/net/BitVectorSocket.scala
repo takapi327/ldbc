@@ -51,12 +51,28 @@ object BitVectorSocket:
     socket:      Socket[F],
     readTimeout: Duration,
     carryRef:    Ref[F, Chunk[Byte]]
+  )(using F: Temporal[F]): BitVectorSocket[F] = fromSocket(socket, readTimeout, carryRef, LoginDeadline.none[F])
+
+  /**
+   * Construct a `BitVectorSocket` whose reads and writes are also bounded by the time left for the handshake.
+   *
+   * @param socket        the underlying `Socket`
+   * @param readTimeout   the per-read timeout (or `Duration.Inf` for none)
+   * @param carryRef      holds the bytes read past the last request boundary
+   * @param loginDeadline the time left for the handshake, which bounds every read and write until it is finished
+   * @group Constructors
+   */
+  def fromSocket[F[_]](
+    socket:        Socket[F],
+    readTimeout:   Duration,
+    carryRef:      Ref[F, Chunk[Byte]],
+    loginDeadline: LoginDeadline[F]
   )(using F: Temporal[F]): BitVectorSocket[F] =
     new BitVectorSocket[F]:
 
       private val withTimeout: F[Option[Chunk[Byte]]] => F[Option[Chunk[Byte]]] = readTimeout match
-        case _: Duration.Infinite   => identity
-        case finite: FiniteDuration => _.timeout(finite)
+        case _: Duration.Infinite   => loginDeadline.bound
+        case finite: FiniteDuration => read => loginDeadline.bound(read.timeout(finite))
 
       private def readUntilN(nBytes: Int, carry: Chunk[Byte]): F[BitVector] =
         if carry.size < nBytes then
@@ -69,7 +85,7 @@ object BitVectorSocket:
           carryRef.set(remainder).as(output.toBitVector)
 
       override def write(bits: BitVector): F[Unit] =
-        socket.write(Chunk.byteVector(bits.bytes))
+        loginDeadline.bound(socket.write(Chunk.byteVector(bits.bytes)))
 
       override def read(nBytes: Int): F[BitVector] =
         // nb: unsafe for concurrent reads but protected by protocol mutex
@@ -81,14 +97,20 @@ object BitVectorSocket:
     initialPacketRef:  Ref[F, Option[InitialPacket]],
     sslOptions:        Option[SSLNegotiation.Options[F]],
     readTimeout:       Duration,
-    capabilitiesFlags: Set[CapabilitiesFlags]
+    capabilitiesFlags: Set[CapabilitiesFlags],
+    loginDeadline:     LoginDeadline[F]
   ): Resource[F, BitVectorSocket[F]] =
+    val greeting: Socket[F] => F[InitialPacket] = socket =>
+      val start = Initial[F](socket).start
+      loginDeadline.bound(readTimeout match
+        case _: Duration.Infinite   => start
+        case finite: FiniteDuration => start.timeout(finite))
     for
       socket        <- sockets
-      initialPacket <- Resource.eval(Initial[F](socket).start)
+      initialPacket <- Resource.eval(greeting(socket))
       _             <- Resource.eval(initialPacketRef.set(Some(initialPacket)))
       socket$       <- sslOptions.fold(socket.pure[Resource[F, *]])(option =>
                    SSLNegotiation.negotiateSSL(socket, capabilitiesFlags, option, sequenceIdRef)
                  )
       carryRef <- Resource.eval(Ref[F].of(Chunk.empty[Byte]))
-    yield fromSocket(socket$, readTimeout, carryRef)
+    yield fromSocket(socket$, readTimeout, carryRef, loginDeadline)

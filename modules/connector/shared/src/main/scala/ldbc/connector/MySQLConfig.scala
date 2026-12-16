@@ -111,6 +111,20 @@ trait MySQLConfig:
     */
   def setReadTimeout(readTimeout: Duration): MySQLConfig
 
+  /** How long the handshake may take once the TCP connection is established. */
+  def loginTimeout: Duration
+
+  /** Sets how long the handshake may take once the TCP connection is established: reading the server's greeting, the
+    * TLS negotiation and authentication.
+    *
+    * As in MySQL Connector/J there is no limit by default. The connection pool narrows it to slightly more than its
+    * connection timeout, so that an attempt it gave up on still ends.
+    *
+    * @param loginTimeout the login timeout duration, or Duration.Inf for no timeout
+    * @return a new MySQLConfig with the updated login timeout
+    */
+  def setLoginTimeout(loginTimeout: Duration): MySQLConfig
+
   /** Whether to allow retrieval of RSA public keys from the server. */
   def allowPublicKeyRetrieval: Boolean
 
@@ -488,6 +502,7 @@ object MySQLConfig:
     ssl:                     SSL                                   = SSL.None,
     socketOptions:           List[SocketOption]                    = defaultSocketOptions,
     readTimeout:             Duration                              = Duration.Inf,
+    loginTimeout:            Duration                              = Duration.Inf,
     allowPublicKeyRetrieval: Boolean                               = false,
     databaseTerm:            Option[DatabaseMetaData.DatabaseTerm] = Some(DatabaseMetaData.DatabaseTerm.CATALOG),
     useCursorFetch:          Boolean                               = false,
@@ -536,6 +551,7 @@ object MySQLConfig:
     override def setSSL(ssl:                     SSL):                MySQLConfig = copy(ssl = ssl)
     override def setSocketOptions(socketOptions: List[SocketOption]): MySQLConfig = copy(socketOptions = socketOptions)
     override def setReadTimeout(readTimeout:     Duration):           MySQLConfig = copy(readTimeout = readTimeout)
+    override def setLoginTimeout(loginTimeout:   Duration):           MySQLConfig = copy(loginTimeout = loginTimeout)
     override def setAllowPublicKeyRetrieval(allowPublicKeyRetrieval: Boolean): MySQLConfig =
       copy(allowPublicKeyRetrieval = allowPublicKeyRetrieval)
     override def setDatabaseTerm(databaseTerm: DatabaseMetaData.DatabaseTerm): MySQLConfig =
@@ -585,6 +601,7 @@ object MySQLConfig:
    * - ssl: SSL.None
    * - socketOptions: List(SocketOption.noDelay(true))
    * - readTimeout: Duration.Inf
+   * - loginTimeout: Duration.Inf
    * - allowPublicKeyRetrieval: false
    * - databaseTerm: Some(DatabaseMetaData.DatabaseTerm.CATALOG)
    * - useCursorFetch: false
