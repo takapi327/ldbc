@@ -89,16 +89,18 @@ class NodeReadBackpressureTest extends munit.FunSuite:
       case (port, server) =>
         toFuture(engine.connect("127.0.0.1", port, 5.seconds)).flatMap { socket =>
           val node = nodeSocket(socket)
-          sleep(1000).flatMap { _ =>
-            val takenIn = node.bytesRead.asInstanceOf[Double].toLong
-            assert(
-              takenIn < total / 2,
-              s"the client took in $takenIn of $total bytes nobody asked for; unread data must stay with TCP"
-            )
-            assert(node.isPaused().asInstanceOf[Boolean], "the socket should be paused while nobody reads")
-            toFuture(readAll(socket, 0, total)).map { received =>
-              assertEquals(received, total, "every byte the server sent must still arrive once reading resumes")
+          sleep(1000)
+            .flatMap { _ =>
+              val takenIn = node.bytesRead.asInstanceOf[Double].toLong
+              assert(
+                takenIn < total / 2,
+                s"the client took in $takenIn of $total bytes nobody asked for; unread data must stay with TCP"
+              )
+              assert(node.isPaused().asInstanceOf[Boolean], "the socket should be paused while nobody reads")
+              toFuture(readAll(socket, 0, total)).map { received =>
+                assertEquals(received, total, "every byte the server sent must still arrive once reading resumes")
+              }
             }
-          }.andThen(_ => toFuture(socket.close()).andThen(_ => server.close()))
+            .andThen(_ => toFuture(socket.close()).andThen(_ => server.close()))
         }
     }
