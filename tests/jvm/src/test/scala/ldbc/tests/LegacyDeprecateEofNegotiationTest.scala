@@ -8,12 +8,13 @@ package ldbc.tests
 
 import cats.effect.IO
 
-import munit.CatsEffectSuite
-
 import org.typelevel.otel4s.trace.Tracer
 
-import ldbc.connector.{ MySQLConfig, MySQLDataSource }
+import munit.CatsEffectSuite
+
 import ldbc.sql.Connection
+
+import ldbc.connector.{ MySQLConfig, MySQLDataSource }
 
 /**
  * Tests that the legacy ldbc-connector reads results correctly from a server that does not support `CLIENT_DEPRECATE_EOF`.

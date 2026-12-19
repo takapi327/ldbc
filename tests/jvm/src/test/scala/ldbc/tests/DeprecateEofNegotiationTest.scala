@@ -10,9 +10,10 @@ import cats.effect.IO
 
 import munit.CatsEffectSuite
 
+import ldbc.sql.Connection
+
 import ldbc.catseffect.concurrentIO
 import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
-import ldbc.sql.Connection
 
 /**
  * Tests that ldbc-mysql reads results correctly from a server that does not support `CLIENT_DEPRECATE_EOF`.
