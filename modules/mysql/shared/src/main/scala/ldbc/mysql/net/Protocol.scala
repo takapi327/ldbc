@@ -420,6 +420,20 @@ object Protocol:
           }
       }
 
+    override def withMultiStatements[A](fa: F[A]): F[A] =
+      F.uncancelable(
+        (resetSequenceId *> comSetOption(EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_ON) *> fa).attempt.flatMap {
+          outcome =>
+            (resetSequenceId *> comSetOption(EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_OFF)).attempt.flatMap {
+              switchedOff =>
+                (outcome, switchedOff) match
+                  case (Left(error), _)        => F.raiseError(error)
+                  case (Right(_), Left(error)) => F.raiseError(error)
+                  case (Right(value), _)       => F.pure(value)
+            }
+        }
+      )
+
     override def comSetOption(optionOperation: EnumMySQLSetOption): F[Unit] =
       exchange[F, Unit](TelemetrySpanName.SET_OPTION_MULTI_STATEMENTS(optionOperation.code)) { (span: Span[F]) =>
         span.addAttributes(attributes*) *>
