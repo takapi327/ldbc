@@ -370,6 +370,20 @@ object Protocol:
           }
       }
 
+    override def withMultiStatements[A](fa: F[A]): F[A] =
+      Async[F].uncancelable { _ =>
+        (resetSequenceId *> comSetOption(EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_ON) *> fa).attempt.flatMap {
+          outcome =>
+            (resetSequenceId *> comSetOption(EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_OFF)).attempt.flatMap {
+              switchedOff =>
+                (outcome, switchedOff) match
+                  case (Left(error), _)        => ev.raiseError(error)
+                  case (Right(_), Left(error)) => ev.raiseError(error)
+                  case (Right(value), _)       => ev.pure(value)
+            }
+        }
+      }
+
     override def comSetOption(optionOperation: EnumMySQLSetOption): F[Unit] =
       exchange[F, Unit](TelemetrySpanName.SET_OPTION_MULTI_STATEMENTS(optionOperation.code)) { (span: Span[F]) =>
         span.addAttributes(attributes*) *>
