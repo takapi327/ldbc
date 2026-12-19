@@ -52,3 +52,15 @@ trait UtilityCommands[F[_]]:
    *   the option operation
    */
   def comSetOption(optionOperation: EnumMySQLSetOption): F[Unit]
+
+  /**
+   * Runs `fa` with the execution of several statements per query switched on, and switches it off again afterwards
+   * whatever `fa` did.
+   *
+   * A batch sends its statements joined with `;`, which the server accepts only while `MULTI_STATEMENTS` is on. Leaving
+   * it on after a failed batch would let the connection, and whoever borrows it from a pool next, run several statements
+   * in one query. MySQL Connector/J switches it off in a `finally` block for the same reason. The original failure is
+   * kept when switching off fails as well; a failure to switch off after a successful batch is reported, since the
+   * connection is then left in that state. The whole is uncancelable so that cancellation cannot fall between the two.
+   */
+  def withMultiStatements[A](fa: F[A]): F[A]

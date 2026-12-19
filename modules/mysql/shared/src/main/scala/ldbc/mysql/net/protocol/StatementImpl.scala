@@ -296,54 +296,54 @@ private[ldbc] case class StatementImpl[F[_]](
   override def clearBatch(): F[Unit] = batchedArgs.set(Vector.empty)
 
   override def executeLargeBatch(): F[Array[Long]] =
-    checkClosed() *> protocol.resetSequenceId *>
-      protocol.comSetOption(EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_ON) *>
-      exchange[F, Array[Long]](TelemetrySpanName.STMT_EXECUTE_BATCH) { (span: Span[F]) =>
-        batchedArgs.get.flatMap { args =>
-          val batchAttributes = baseAttributes ++
-            List(DbAttributes.DbOperationName(TelemetryAttribute.SqlOperation.BATCH)) ++
-            TelemetryAttribute.dbOperationBatchSize(args.length).toList
+    checkClosed() *> protocol
+      .withMultiStatements(
+        exchange[F, Array[Long]](TelemetrySpanName.STMT_EXECUTE_BATCH) { (span: Span[F]) =>
+          batchedArgs.get.flatMap { args =>
+            val batchAttributes = baseAttributes ++
+              List(DbAttributes.DbOperationName(TelemetryAttribute.SqlOperation.BATCH)) ++
+              TelemetryAttribute.dbOperationBatchSize(args.length).toList
 
-          if args.isEmpty then F.pure(Array.empty)
-          else
-            withDurationMetrics(
-              span.addAttributes(batchAttributes*) *>
-                protocol.resetSequenceId *>
-                protocol.send(
-                  ComQueryPacket(args.mkString(";"), protocol.initialPacket.capabilityFlags, ListMap.empty)
-                ) *>
-                args
-                  .foldLeft(F.pure(Vector.empty[Long])) { ($acc, _) =>
-                    for
-                      acc    <- $acc
-                      result <-
-                        protocol
-                          .receive(GenericResponsePackets.decoder(protocol.initialPacket.capabilityFlags))
-                          .flatMap {
-                            case result: OKPacket =>
-                              lastInsertId.set(result.lastInsertId) *> F.pure(acc :+ result.affectedRows)
-                            case error: ERRPacket =>
-                              val exception = error.toException("Failed to execute batch", acc)
-                              span.addAttributes(error.attributes*) *>
-                                span.recordException(exception, error.attributes*) *>
-                                span.setStatus(StatusCode.Error, exception.getMessage) *>
-                                F.raiseError(exception)
-                            case eof: EOFPacket =>
-                              val exception = new SQLException("Unexpected EOF packet")
-                              span.addAttribute(ErrorAttributes.ErrorType(exception.getClass.getName)) *>
-                                span.recordException(exception, eof.attribute) *>
-                                span.setStatus(StatusCode.Error, exception.getMessage) *>
-                                F.raiseError(exception)
-                          }
-                    yield result
-                  }
-                  .map(_.toArray),
-              metricsAttributes*
-            )
+            if args.isEmpty then F.pure(Array.empty)
+            else
+              withDurationMetrics(
+                span.addAttributes(batchAttributes*) *>
+                  protocol.resetSequenceId *>
+                  protocol.send(
+                    ComQueryPacket(args.mkString(";"), protocol.initialPacket.capabilityFlags, ListMap.empty)
+                  ) *>
+                  args
+                    .foldLeft(F.pure(Vector.empty[Long])) { ($acc, _) =>
+                      for
+                        acc    <- $acc
+                        result <-
+                          protocol
+                            .receive(GenericResponsePackets.decoder(protocol.initialPacket.capabilityFlags))
+                            .flatMap {
+                              case result: OKPacket =>
+                                lastInsertId.set(result.lastInsertId) *> F.pure(acc :+ result.affectedRows)
+                              case error: ERRPacket =>
+                                val exception = error.toException("Failed to execute batch", acc)
+                                span.addAttributes(error.attributes*) *>
+                                  span.recordException(exception, error.attributes*) *>
+                                  span.setStatus(StatusCode.Error, exception.getMessage) *>
+                                  F.raiseError(exception)
+                              case eof: EOFPacket =>
+                                val exception = new SQLException("Unexpected EOF packet")
+                                span.addAttribute(ErrorAttributes.ErrorType(exception.getClass.getName)) *>
+                                  span.recordException(exception, eof.attribute) *>
+                                  span.setStatus(StatusCode.Error, exception.getMessage) *>
+                                  F.raiseError(exception)
+                            }
+                      yield result
+                    }
+                    .map(_.toArray),
+                metricsAttributes*
+              )
+          }
         }
-      } <* protocol.resetSequenceId <* protocol.comSetOption(
-        EnumMySQLSetOption.MYSQL_OPTION_MULTI_STATEMENTS_OFF
-      ) <* clearBatch()
+      )
+      .guarantee(clearBatch())
 
 object StatementImpl:
 
