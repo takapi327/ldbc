@@ -123,7 +123,13 @@ object BitVectorSocket:
       initialPacket <- Resource.eval(greeting(phased.socket))
       _             <- Resource.eval(initialPacketRef.set(Some(initialPacket)))
       upgraded      <- sslOptions.fold(Resource.pure(phased.socket))(option =>
-                    SSLNegotiation.negotiateSSL(phased.socket, capabilitiesFlags, option, sequenceIdRef, loginDeadline)
+                    SSLNegotiation.negotiateSSL(
+                      phased.socket,
+                      CapabilitiesFlags.negotiate(capabilitiesFlags, initialPacket.capabilityFlags),
+                      option,
+                      sequenceIdRef,
+                      loginDeadline
+                    )
                   )
       _        <- Resource.eval(F.delay(phased.markEstablished()))
       carryRef <- Resource.eval(Ref.of[F, ByteVector](ByteVector.empty))

@@ -434,14 +434,8 @@ private[ldbc] case class ConnectionImpl[F[_]](
                     case error: ERRPacket           => F.raiseError(error.toException(Some(sql), None))
                     case ok: ComStmtPrepareOkPacket => F.pure(ok)
                   }
-      _ <- protocol.repeatProcess(
-             result.numParams,
-             ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-           )
-      _ <- protocol.repeatProcess(
-             result.numColumns,
-             ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-           )
+      _                 <- protocol.readColumnDefinitions(result.numParams)
+      _                 <- protocol.readColumnDefinitions(result.numColumns)
       params            <- Ref.of(SortedMap.empty[Int, Parameter])
       batchedArgs       <- Ref.of(Vector.empty[String])
       statementClosed   <- Ref.of[F, Boolean](false)

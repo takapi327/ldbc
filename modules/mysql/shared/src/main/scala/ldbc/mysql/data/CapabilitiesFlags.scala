@@ -108,6 +108,19 @@ object CapabilitiesFlags:
     pow(2, bitNum.toDouble).toLong
 
   /** Calculate bitset as numeric */
+  /**
+   * The capabilities to request from a server: those the client wants that the server announced in its greeting.
+   *
+   * As in MySQL Connector/J, a capability is used only when both sides support it, and the protocol is read according to
+   * the agreed set rather than the client's wishes. `CLIENT_SSL` and `CLIENT_PLUGIN_AUTH` are kept as the client asked:
+   * whether TLS was refused is decided by the TLS negotiation itself, and Connector/J always sends `CLIENT_PLUGIN_AUTH`.
+   *
+   * @param client the capabilities the client wants
+   * @param server the capabilities the server announced
+   */
+  def negotiate(client: Set[CapabilitiesFlags], server: Set[CapabilitiesFlags]): Set[CapabilitiesFlags] =
+    client.filter(flag => server.contains(flag) || flag == CLIENT_SSL || flag == CLIENT_PLUGIN_AUTH)
+
   def toBitset(bitset: Set[CapabilitiesFlags]): Long =
     bitset.foldLeft(0L)((code, cur) => code | cur)
 

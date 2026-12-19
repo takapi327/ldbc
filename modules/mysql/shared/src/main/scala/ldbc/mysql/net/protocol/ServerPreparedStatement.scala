@@ -139,15 +139,14 @@ case class ServerPreparedStatement[F[_]](
                     F.raiseError(exception)
                 case result: ColumnsNumberPacket => F.pure(result)
               }
-          columnDefinitions <-
-            protocol.repeatProcess(
-              columnCount.size,
-              ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-            )
+          columns <- protocol.readBinaryResultColumns(columnCount.size)
+          columnDefinitions = columns._1
           resultSetRow <-
-            protocol.readUntilEOF[ResultSetRowPacket](
-              binaryResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
-            )
+            if columns._2 then
+              protocol.readUntilEOF[ResultSetRowPacket](
+                binaryResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
+              )
+            else F.pure(Vector.empty[ResultSetRowPacket])
           _ <- protocol.skipRemainingResults
           _ <- columnDefinitions.headOption match {
                  case None         => F.unit

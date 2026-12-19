@@ -11,7 +11,8 @@ import java.nio.charset.StandardCharsets
 import scala.collection.immutable.ListMap
 import scala.concurrent.duration.*
 
-import scodec.Decoder
+import scodec.{ Attempt, Decoder, Err }
+import scodec.bits.BitVector
 
 import cats.*
 import cats.syntax.all.*
@@ -124,6 +125,37 @@ trait Protocol[F[_]] extends UtilityCommands[F], Authentication[F]:
   def repeatProcess[P <: ResponsePacket](times: Int, decoder: Decoder[P]): F[Vector[P]]
 
   /**
+   * Whether `CLIENT_DEPRECATE_EOF` was agreed with the server, which decides whether column definitions are followed by
+   * an EOF packet and whether a result set ends with one.
+   */
+  def eofDeprecated: Boolean
+
+  /**
+   * Reads `count` column definitions, and the EOF packet that follows them unless `CLIENT_DEPRECATE_EOF` was agreed.
+   *
+   * Column definitions are followed by an EOF packet whenever the flag was not agreed — after the definitions of a
+   * result set, and after the parameter and column definitions of a prepared statement, when there are any. Taking that
+   * EOF packet for the end of the rows reports an empty result and leaves the rows to be read as the reply to the next
+   * command. MySQL Connector/J skips it on the same condition (`TextResultsetReader`, `ServerPreparedQuery`).
+   *
+   * @param count the number of column definitions the server announced
+   */
+  def readColumnDefinitions(count: Int): F[Vector[ColumnDefinitionPacket]]
+
+  /**
+   * Reads the column definitions of a binary result set and reports whether rows follow them.
+   *
+   * When a server-side cursor was opened, the server sends no rows with the result: the packet after the column
+   * definitions carries `SERVER_STATUS_CURSOR_EXISTS`, and the rows are fetched later with `COM_STMT_FETCH`. Without
+   * `CLIENT_DEPRECATE_EOF` that packet is the EOF that ends the column definitions, so reading on for rows would wait
+   * for packets that never come. MySQL Connector/J checks the same flag (`BinaryResultsetReader`).
+   *
+   * @param count the number of column definitions the server announced
+   * @return the column definitions, and whether rows follow them in this response
+   */
+  def readBinaryResultColumns(count: Int): F[(Vector[ColumnDefinitionPacket], Boolean)]
+
+  /**
    * Reads until EOF is reached.
    *
    * @param decoder
@@ -200,6 +232,20 @@ object Protocol:
   private val SELECT_SERVER_VARIABLES_QUERY =
     "SELECT @@session.auto_increment_increment AS auto_increment_increment, @@character_set_client AS character_set_client, @@character_set_connection AS character_set_connection, @@character_set_results AS character_set_results, @@character_set_server AS character_set_server, @@collation_server AS collation_server, @@collation_connection AS collation_connection, @@init_connect AS init_connect, @@interactive_timeout AS interactive_timeout, @@license AS license, @@lower_case_table_names AS lower_case_table_names, @@max_allowed_packet AS max_allowed_packet, @@net_write_timeout AS net_write_timeout, @@performance_schema AS performance_schema, @@sql_mode AS sql_mode, @@system_time_zone AS system_time_zone, @@time_zone AS time_zone, @@wait_timeout AS wait_timeout"
 
+  /**
+   * Decodes the EOF packet that ends column definitions when `CLIENT_DEPRECATE_EOF` was not agreed, failing on anything
+   * else rather than consuming a packet that belongs to the rows.
+   */
+  private def columnsEndDecoder(capabilityFlags: Set[CapabilitiesFlags]): Decoder[EOFPacket] =
+    (bits: BitVector) =>
+      if (bits.getByte(0) & 0xff) == EOFPacket.STATUS then EOFPacket.decoder(capabilityFlags).decode(bits.drop(8))
+      else
+        Attempt.failure(
+          Err(
+            f"Expected the EOF packet that ends column definitions, but the packet starts with 0x${ bits.getByte(0) & 0xff }%02X."
+          )
+        )
+
   private[ldbc] case class Impl[F[_]: Async: Tracer](
     initialPacket:               InitialPacket,
     hostInfo:                    HostInfo,
@@ -245,7 +291,7 @@ object Protocol:
                 error.toException("Error in a further result of the statement")
               )
             case columns: ColumnsNumberPacket =>
-              repeatProcess(columns.size, ColumnDefinitionPacket.decoder(initialPacket.capabilityFlags)) *>
+              readColumnDefinitions(columns.size) *>
                 readUntilEOF[ResultSetRowPacket](textResultSetRowDecoder(initialPacket.capabilityFlags)) *>
                 skipRemainingResults
           }
@@ -344,6 +390,25 @@ object Protocol:
     override def setOption(optionOperation: EnumMySQLSetOption): F[Unit] =
       resetSequenceId *> comSetOption(optionOperation)
 
+    override val eofDeprecated: Boolean = capabilityFlags.contains(CapabilitiesFlags.CLIENT_DEPRECATE_EOF)
+
+    override def readColumnDefinitions(count: Int): F[Vector[ColumnDefinitionPacket]] =
+      readColumnsAndEnd(count).map(_._1)
+
+    override def readBinaryResultColumns(count: Int): F[(Vector[ColumnDefinitionPacket], Boolean)] =
+      readColumnsAndEnd(count).map {
+        case (definitions, end) =>
+          (definitions, !end.exists(_.statusFlags.contains(ServerStatusFlags.SERVER_STATUS_CURSOR_EXISTS)))
+      }
+
+    /** Reads the column definitions, and the EOF packet that ends them unless `CLIENT_DEPRECATE_EOF` was agreed. */
+    private def readColumnsAndEnd(count: Int): F[(Vector[ColumnDefinitionPacket], Option[EOFPacket])] =
+      repeatProcess(count, ColumnDefinitionPacket.decoder(initialPacket.capabilityFlags)).flatMap { definitions =>
+        if count > 0 && !eofDeprecated then
+          socket.receive(Protocol.columnsEndDecoder(initialPacket.capabilityFlags)).map(end => (definitions, Some(end)))
+        else ev.pure((definitions, None))
+      }
+
     override def repeatProcess[P <: ResponsePacket](times: Int, decoder: Decoder[P]): F[Vector[P]] =
       val builder = Vector.newBuilder[P]
 
@@ -405,10 +470,7 @@ object Protocol:
           case result: ColumnsNumberPacket =>
             for
               columnDefinitions <-
-                repeatProcess(
-                  result.size,
-                  ColumnDefinitionPacket.decoder(initialPacket.capabilityFlags)
-                )
+                readColumnDefinitions(result.size)
               resultSetRow <- readUntilEOF[ResultSetRowPacket](
                                 textResultSetRowDecoder(initialPacket.capabilityFlags)
                               )
@@ -801,7 +863,7 @@ object Protocol:
             packetSocket,
             sslOptions.isDefined,
             allowPublicKeyRetrieval,
-            capabilitiesFlags,
+            CapabilitiesFlags.negotiate(capabilitiesFlags, initialPacket.capabilityFlags),
             sequenceIdRef,
             defaultAuthenticationPlugin,
             Map(
