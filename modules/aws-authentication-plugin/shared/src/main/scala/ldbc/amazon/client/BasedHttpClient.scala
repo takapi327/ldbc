@@ -55,6 +55,28 @@ private[client] trait BasedHttpClient[F[_]: Async] extends HttpClient[F]:
       )
     else Async[F].unit
 
+  /**
+   * Refuses a request whose path or headers contain a line break.
+   *
+   * The request is written as text, and a line break ends a line of it: a header value carrying CR/LF, such as an
+   * authorization token read from a tampered file, would add headers or a whole request of its own, and a path decoded
+   * from `%0D%0A` would end the request line. The JDK's `HttpURLConnection`, which the AWS SDK sends through, refuses
+   * such headers in the same way.
+   */
+  private def validateNoLineBreaks(path: String, headers: Map[String, String]): F[Unit] =
+    def hasLineBreak(text: String): Boolean = text.exists(c => c == '\r' || c == '\n')
+    headers.find((name, value) => hasLineBreak(name) || hasLineBreak(value)) match
+      case Some((name, _)) =>
+        Async[F].raiseError(
+          new SdkClientException(
+            s"The request header '${ name.takeWhile(c => c != '\r' && c != '\n') }' contains a line break."
+          )
+        )
+      case None =>
+        if hasLineBreak(path) then
+          Async[F].raiseError(new SdkClientException("The request path contains a line break."))
+        else Async[F].unit
+
   def createSocket(address: SocketAddress[Host], isSecure: Boolean, host: String): Resource[F, Socket[F]]
 
   override def get(uri: URI, headers: Map[String, String]): F[HttpResponse] =
@@ -66,6 +88,7 @@ private[client] trait BasedHttpClient[F[_]: Async] extends HttpClient[F]:
       isSecure = isHttps(uri)
       path     = Option(uri.getPath).filter(_.nonEmpty).getOrElse("/") +
                Option(uri.getQuery).map("?" + _).getOrElse("")
+      _        <- validateNoLineBreaks(path, headers)
       address  <- resolveAddress(host, port)
       response <- makeRequest(address, host, port, isSecure, "GET", path, headers, None)
     yield response
@@ -79,6 +102,7 @@ private[client] trait BasedHttpClient[F[_]: Async] extends HttpClient[F]:
       isSecure = isHttps(uri)
       path     = Option(uri.getPath).filter(_.nonEmpty).getOrElse("/") +
                Option(uri.getQuery).map("?" + _).getOrElse("")
+      _        <- validateNoLineBreaks(path, headers)
       address  <- resolveAddress(host, port)
       response <- makeRequest(address, host, port, isSecure, "PUT", path, headers, Some(body))
     yield response
@@ -92,6 +116,7 @@ private[client] trait BasedHttpClient[F[_]: Async] extends HttpClient[F]:
       isSecure = isHttps(uri)
       path     = Option(uri.getPath).filter(_.nonEmpty).getOrElse("/") +
                Option(uri.getQuery).map("?" + _).getOrElse("")
+      _        <- validateNoLineBreaks(path, headers)
       address  <- resolveAddress(host, port)
       response <- makeRequest(address, host, port, isSecure, "POST", path, headers, Some(body))
     yield response

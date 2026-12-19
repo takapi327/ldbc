@@ -112,7 +112,7 @@ final class ContainerCredentialsProvider[F[_]: Files: Env: Concurrent](
       token       <- loadAuthorizationToken(directToken, tokenFile)
       config      <- (relativeUri, fullUri) match {
                   case (Some(relative), _) =>
-                    Concurrent[F].pure(
+                    validateRelativeUri(relative).as(
                       Some(
                         ContainerCredentialsConfig(
                           endpointUri        = s"http://169.254.170.2$relative",
@@ -132,6 +132,26 @@ final class ContainerCredentialsProvider[F[_]: Files: Env: Concurrent](
                   case _ => Concurrent[F].pure(None)
                 }
     yield config
+
+  /**
+   * Validates `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` before it is appended to the ECS endpoint.
+   *
+   * The value must be a path. Anything else changes what the appended text means: a value starting with `@` turns the
+   * ECS address into user information and makes the rest the host, so the authorization token would go to that host.
+   * As the AWS SDK does, the URI built from it is then validated like a full one.
+   *
+   * @param relativeUri The raw value of `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI`
+   * @return F[Unit] Success if the built URI stays on a permitted host, failure otherwise
+   */
+  private def validateRelativeUri(relativeUri: String): F[Unit] =
+    if !relativeUri.startsWith("/") then
+      Concurrent[F].raiseError(
+        new SdkClientException(
+          s"The relative URI ($relativeUri) contained within environment variable " +
+            "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI must be a path starting with '/'."
+        )
+      )
+    else validateFullUri(s"http://169.254.170.2$relativeUri")
 
   /**
    * Validates the `AWS_CONTAINER_CREDENTIALS_FULL_URI` destination before the authorization token is
@@ -166,14 +186,11 @@ final class ContainerCredentialsProvider[F[_]: Files: Env: Concurrent](
    * @return true if the host is permitted for a plain HTTP credential request
    */
   private def isAllowedHost(host: String): Boolean =
-    // A string check is used instead of the AWS SDK's InetAddress-based DNS resolution because there is no
-    // loopback/DNS API that is portable across JVM/JS/Native; this fails closed, rejecting a hostname that
-    // merely resolves to loopback rather than trusting it.
     val normalized = host.toLowerCase.stripPrefix("[").stripSuffix("]")
     normalized == "localhost" ||
     normalized == "::1" ||
     normalized == "0:0:0:0:0:0:0:1" ||
-    normalized.startsWith("127.") ||
+    ContainerCredentialsProvider.isLoopbackIPv4(normalized) ||
     ContainerCredentialsProvider.metadataHosts.contains(normalized)
 
   /**
@@ -491,6 +508,19 @@ object ContainerCredentialsProvider:
    */
   private val metadataHosts: Set[String] =
     Set("169.254.170.2", "169.254.170.23", "fd00:ec2::23")
+
+  /**
+   * Whether `host` is an IPv4 address in `127.0.0.0/8`, written as four decimal numbers from 0 to 255.
+   *
+   * The AWS SDK resolves the host and accepts it when every address is a loopback address. There is no name resolution
+   * that works the same on the JVM, JavaScript and Native, so the host itself has to be the address: a host name that
+   * merely starts with `127.`, such as `127.attacker.example`, is rejected rather than trusted.
+   */
+  private[credentials] def isLoopbackIPv4(host: String): Boolean =
+    val parts = host.split('.')
+    parts.length == 4 &&
+    parts.forall(part => part.nonEmpty && part.length <= 3 && part.forall(_.isDigit) && part.toInt <= 255) &&
+    parts(0).toInt == 127
 
   /**
    * Creates a new Container credentials provider with custom HTTP client.
