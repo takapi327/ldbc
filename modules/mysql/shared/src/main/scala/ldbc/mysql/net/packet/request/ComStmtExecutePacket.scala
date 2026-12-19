@@ -87,7 +87,7 @@ object ComStmtExecutePacket:
     Attempt.successful(
       BitVector(CommandId.COM_STMT_EXECUTE) ++ uint32L.encode(comStmtExecute.statementId).require ++ BitVector(
         comStmtExecute.enumCursorType.code
-      ) ++ uint32L.encode(1L).require ++ BitVector(paramCount) ++ nullBitmap(
+      ) ++ uint32L.encode(1L).require ++ Parameter.lengthEncoded(paramCount) ++ nullBitmap(
         comStmtExecute.params.values.map(_.columnDataType).toList
       ) ++ newParamsBindFlag ++ types ++ values
     )
