@@ -33,7 +33,10 @@ class CredentialRedactionTest extends CatsEffectSuite:
     assert(!text.contains(password), s"$description shows the password: $text")
 
   test("ldbc-mysql: host information does not show the password") {
-    assertRedacted("HostInfo", ldbc.mysql.net.HostInfo("127.0.0.1", 13306, "ldbc_ssl_user", Some(password), None).toString)
+    assertRedacted(
+      "HostInfo",
+      ldbc.mysql.net.HostInfo("127.0.0.1", 13306, "ldbc_ssl_user", Some(password), None).toString
+    )
   }
 
   test("ldbc-mysql: a connection, and the pooled connection that holds it, do not show the password") {
