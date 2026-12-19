@@ -141,8 +141,8 @@ class ResultSetMetaDataTest extends FTestPlatform:
     val columns  = Vector(column1, column2)
     val metaData = ResultSetMetaDataImpl(columns, Map("character_set_client" -> "utf8mb4"), Version(8, 0, 25))
 
-    assertEquals(metaData.getColumnDisplaySize(1), 0)
-    assertEquals(metaData.getColumnDisplaySize(2), 0)
+    assertEquals(metaData.getColumnDisplaySize(1), 10)
+    assertEquals(metaData.getColumnDisplaySize(2), 1000)
   }
 
   test("getColumnLabel and getColumnName should return correct values") {
@@ -175,8 +175,8 @@ class ResultSetMetaDataTest extends FTestPlatform:
     val columns  = Vector(decimalColumn, textColumn)
     val metaData = ResultSetMetaDataImpl(columns, Map("character_set_client" -> "utf8mb4"), Version(8, 0, 25))
 
-    assertEquals(metaData.getPrecision(1), 0)
-    assertEquals(metaData.getPrecision(2), 0)
+    assertEquals(metaData.getPrecision(1), 10)
+    assertEquals(metaData.getPrecision(2), 100)
   }
 
   test("getScale should return correct decimal places") {

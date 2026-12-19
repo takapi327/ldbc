@@ -460,9 +460,9 @@ class ResultSetTest extends FTestPlatform:
                    )
       resultSetMetaData <- resultSet.getMetaData()
     yield
-      assertEquals(resultSetMetaData.getColumnDisplaySize(1), 0)
-      assertEquals(resultSetMetaData.getColumnDisplaySize(2), 0)
-      assertEquals(resultSetMetaData.getColumnDisplaySize(3), 0)
+      assertEquals(resultSetMetaData.getColumnDisplaySize(1), 11)
+      assertEquals(resultSetMetaData.getColumnDisplaySize(2), 11)
+      assertEquals(resultSetMetaData.getColumnDisplaySize(3), 11)
   }
 
   test("The column precision obtained from the meta-information of ResultSet matches the specified value.") {
@@ -478,9 +478,9 @@ class ResultSetTest extends FTestPlatform:
                    )
       resultSetMetaData <- resultSet.getMetaData()
     yield
-      assertEquals(resultSetMetaData.getPrecision(1), 0)
-      assertEquals(resultSetMetaData.getPrecision(2), 0)
-      assertEquals(resultSetMetaData.getPrecision(3), 0)
+      assertEquals(resultSetMetaData.getPrecision(1), 11)
+      assertEquals(resultSetMetaData.getPrecision(2), 11)
+      assertEquals(resultSetMetaData.getPrecision(3), 11)
   }
 
   test("The column scale obtained from the meta-information of ResultSet matches the specified value.") {

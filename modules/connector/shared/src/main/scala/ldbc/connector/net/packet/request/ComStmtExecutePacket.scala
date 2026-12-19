@@ -65,6 +65,16 @@ object ComStmtExecutePacket:
     }
     ComStmtExecutePacket(statementId, params, enumCursorType)
 
+  /**
+   * Writes the parameter count as the length-encoded integer the protocol defines, as MySQL Connector/J does. A single
+   * byte announced a different count from 251 parameters on, and the server rejected the execution.
+   */
+  private def lengthEncoded(count: Int): BitVector =
+    if count < 251 then BitVector.fromByte(count.toByte)
+    else if count <= 65535 then BitVector.fromByte(0xfc.toByte) ++ uint16L.encode(count).require
+    else if count <= 16777215 then BitVector.fromByte(0xfd.toByte) ++ uint24L.encode(count).require
+    else BitVector.fromByte(0xfe.toByte) ++ int64L.encode(count.toLong).require
+
   val encoder: Encoder[ComStmtExecutePacket] = Encoder { comStmtExecute =>
     val types = comStmtExecute.params.values.foldLeft(BitVector.empty) { (acc, param) =>
       acc |+| uint16L.encode(param.columnDataType.code.toInt).require |+|
@@ -91,7 +101,7 @@ object ComStmtExecutePacket:
         uint32L.encode(comStmtExecute.statementId).require |+|
         BitVector(comStmtExecute.enumCursorType.code) |+|
         uint32L.encode(1L).require |+|
-        BitVector(paramCount) |+|
+        lengthEncoded(paramCount) |+|
         nullBitmap(comStmtExecute.params.values.map(_.columnDataType).toList) |+|
         newParamsBindFlag |+|
         types |+|

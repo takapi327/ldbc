@@ -95,52 +95,50 @@ object ColumnDefinition41Packet:
       val bytes  = bits.toByteArray
       var offset = 0
 
-      val catalogSize = bytes(offset) & 0xff
-      offset += 1
-      val catalog = new String(bytes, offset, catalogSize, UTF_8)
+      def lengthEncoded(): Int =
+        val (value, next) = readLengthEncodedInt(bytes, offset)
+        offset = next
+        value.toInt
+
+      val catalogSize = lengthEncoded()
+      val catalog     = new String(bytes, offset, catalogSize, UTF_8)
       offset += catalogSize
 
-      val schemaSize = bytes(offset) & 0xff
-      offset += 1
-      val schema = new String(bytes, offset, schemaSize, UTF_8)
+      val schemaSize = lengthEncoded()
+      val schema     = new String(bytes, offset, schemaSize, UTF_8)
       offset += schemaSize
 
-      val tableSize = bytes(offset) & 0xff
-      offset += 1
-      val table = new String(bytes, offset, tableSize, UTF_8)
+      val tableSize = lengthEncoded()
+      val table     = new String(bytes, offset, tableSize, UTF_8)
       offset += tableSize
 
-      val orgTableSize = bytes(offset) & 0xff
-      offset += 1
-      val orgTable = new String(bytes, offset, orgTableSize, UTF_8)
+      val orgTableSize = lengthEncoded()
+      val orgTable     = new String(bytes, offset, orgTableSize, UTF_8)
       offset += orgTableSize
 
-      val nameSize = bytes(offset) & 0xff
-      offset += 1
-      val name = new String(bytes, offset, nameSize, UTF_8)
+      val nameSize = lengthEncoded()
+      val name     = new String(bytes, offset, nameSize, UTF_8)
       offset += nameSize
 
-      val orgNameSize = bytes(offset) & 0xff
-      offset += 1
-      val orgName = new String(bytes, offset, orgNameSize, UTF_8)
+      val orgNameSize = lengthEncoded()
+      val orgName     = new String(bytes, offset, orgNameSize, UTF_8)
       offset += orgNameSize
 
-      val length = bytes(offset) & 0xff
-      offset += 1
+      val length = lengthEncoded()
 
       val characterSet = (bytes(offset) & 0xff) | ((bytes(offset + 1) & 0xff) << 8)
       offset += 2
 
-      val columnLength = (bytes(offset) & 0xff) |
-        ((bytes(offset + 1) & 0xff) << 8) |
-        ((bytes(offset + 2) & 0xff) << 16) |
-        ((bytes(offset + 3) & 0xff) << 24)
+      val columnLength = (bytes(offset) & 0xffL) |
+        ((bytes(offset + 1) & 0xffL) << 8) |
+        ((bytes(offset + 2) & 0xffL) << 16) |
+        ((bytes(offset + 3) & 0xffL) << 24)
       offset += 4
 
       val columnType = bytes(offset) & 0xff
       offset += 1
 
-      val flags = ColumnDefinitionFlags(bytes(offset) & 0xff)
+      val flags = ColumnDefinitionFlags(((bytes(offset) & 0xff) | ((bytes(offset + 1) & 0xff) << 8)).toLong)
       offset += 2
 
       val decimals = bytes(offset) & 0xff

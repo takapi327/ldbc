@@ -110,8 +110,8 @@ private[ldbc] class ResultSetMetaDataImpl(
   private def clampedGetLength(definition: ColumnDefinitionPacket): Int =
     definition match
       case definition: ColumnDefinition41Packet =>
-        val length = definition.length
-        if length > Int.MaxValue then Int.MaxValue else length
+        val length = definition.columnLength
+        if length > Int.MaxValue then Int.MaxValue else length.toInt
       case _: ColumnDefinition320Packet => Int.MaxValue
 
   private def getMysqlCharsetForJavaEncoding(javaEncoding: String): Int =

@@ -53,10 +53,10 @@ object ComStmtPrepareOkPacket:
         case OKPacket.STATUS  =>
           for
             statementId     <- int32L
-            numColumns      <- int16L
-            numParams       <- int16L
+            numColumns      <- uint16L
+            numParams       <- uint16L
             reserved1       <- int8L
-            warningCount    <- int16L
+            warningCount    <- uint16L
             metadataFollows <-
               (if capabilityFlags.contains(CapabilitiesFlags.CLIENT_OPTIONAL_RESULTSET_METADATA) then provide(None)
                else int8L.map(Some(_)))

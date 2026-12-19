@@ -195,9 +195,8 @@ class ResultSetMetaDataImplTest extends FTestPlatform:
     )
 
     val metaData = ResultSetMetaDataImpl(columns, Map.empty, Version(8, 0, 0))
-    // Note: Implementation returns length field value, not columnLength
-    assertEquals(metaData.getColumnDisplaySize(1), 12)
-    assertEquals(metaData.getColumnDisplaySize(2), 12)
+    assertEquals(metaData.getColumnDisplaySize(1), 100)
+    assertEquals(metaData.getColumnDisplaySize(2), Int.MaxValue)
   }
 
   test("getColumnLabel and getColumnName with ColumnDefinition41Packet") {
@@ -240,8 +239,7 @@ class ResultSetMetaDataImplTest extends FTestPlatform:
     val metaData = ResultSetMetaDataImpl(columns, Map("character_set_client" -> "utf8mb4"), Version(8, 0, 0))
 
     columns.indices.foreach { i =>
-      // Implementation uses length field value for BLOB types
-      assertEquals(metaData.getPrecision(i + 1), 12)
+      assertEquals(metaData.getPrecision(i + 1), 1000)
     }
   }
 
@@ -250,8 +248,7 @@ class ResultSetMetaDataImplTest extends FTestPlatform:
     val metaData      =
       ResultSetMetaDataImpl(Vector(decimalColumn), Map("character_set_client" -> "utf8mb4"), Version(8, 0, 0))
 
-    // Implementation uses length field value for DECIMAL type
-    assertEquals(metaData.getPrecision(1), 12)
+    assertEquals(metaData.getPrecision(1), 10)
   }
 
   test("getPrecision should handle character columns with multi-byte charset") {
