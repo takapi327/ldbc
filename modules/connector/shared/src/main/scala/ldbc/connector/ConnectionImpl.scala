@@ -42,6 +42,12 @@ private[ldbc] case class ConnectionImpl[F[_]: Tracer: Exchange: UUIDGen](
 )(using ev: Sync[F])
   extends LdbcConnection[F]:
 
+  /**
+   * Shows only which server and user the connection belongs to, through the host information that masks the password.
+   * As with MySQL Connector/J's connection, the session's state is not part of it.
+   */
+  override def toString: String = s"Connection(${ protocol.hostInfo })"
+
   override def createStatement(): F[Statement[F]] =
     createStatement(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY)
 

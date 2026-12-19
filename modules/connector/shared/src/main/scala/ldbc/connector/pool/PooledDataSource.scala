@@ -244,6 +244,15 @@ object PooledDataSource:
   )(using Tracer[F])
     extends PooledDataSource[F]:
 
+    /**
+     * Shows where the pool connects and how it is sized, with the password masked as [[ldbc.connector.MySQLConfig]]
+     * masks it. The pool keeps the password to open new connections, so printing the pool must not print it.
+     */
+    override def toString: String =
+      s"PooledDataSource(poolName=$poolName, host=$host, port=$port, user=$user, " +
+        s"password=${ password.fold("None")(_ => "***") }, database=$database, " +
+        s"minConnections=$minConnections, maxConnections=$maxConnections)"
+
     override def getConnection: F[(Connection[F], F[Unit])] =
       Resource.make(acquire)(_.close()).map(proxy => proxy: Connection[F]).allocated
 

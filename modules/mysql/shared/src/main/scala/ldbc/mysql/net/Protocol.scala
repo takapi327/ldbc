@@ -263,6 +263,9 @@ object Protocol:
   )(using tracer: Tracer[F], ex: Exchange[F], F: Concurrent[F])
     extends Protocol[F]:
 
+    /** Shows only which server and user the protocol talks to, through the host information that masks the password. */
+    override def toString: String = s"Protocol($hostInfo, serverVersion=${ initialPacket.serverVersion })"
+
     private val attributes = List(
       DbAttributes.DbSystemName(DbAttributes.DbSystemNameValue.Mysql.value),
       ServerAttributes.ServerAddress(hostInfo.host),

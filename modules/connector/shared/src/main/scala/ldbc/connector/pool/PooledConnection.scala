@@ -38,6 +38,12 @@ case class PooledConnection[F[_]](
   bagState:        Ref[F, Int]
 ) extends BagEntry[F]:
 
+  /**
+   * Shows only the pool's own identification of the connection. The connection is left out: it is supplied by a driver
+   * the pool does not control, and the pool cannot know whether its text carries credentials.
+   */
+  override def toString: String = s"PooledConnection(id=$id, createdAt=$createdAt)"
+
   override def getState: F[Int] = bagState.get
 
   override def setState(state: Int): F[Unit] = bagState.set(state)
