@@ -618,10 +618,7 @@ case class CallableStatementImpl[F[_]: Exchange: Tracer: Sync](
       case result: ColumnsNumberPacket =>
         for
           columnDefinitions <-
-            protocol.repeatProcess(
-              result.size,
-              ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-            )
+            protocol.readColumnDefinitions(result.size)
           resultSetRow <-
             protocol.readUntilEOF[ResultSetRowPacket](
               textResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
@@ -663,10 +660,7 @@ case class CallableStatementImpl[F[_]: Exchange: Tracer: Sync](
       case result: ColumnsNumberPacket =>
         for
           columnDefinitions <-
-            protocol.repeatProcess(
-              result.size,
-              ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-            )
+            protocol.readColumnDefinitions(result.size)
           resultSetRow <- protocol.readUntilEOF[ResultSetRowPacket](
                             textResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
                           )

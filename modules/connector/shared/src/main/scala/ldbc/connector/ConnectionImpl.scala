@@ -447,14 +447,8 @@ private[ldbc] case class ConnectionImpl[F[_]: Tracer: Exchange: UUIDGen](
                     case error: ERRPacket           => ev.raiseError(error.toException(Some(sql), None))
                     case ok: ComStmtPrepareOkPacket => ev.pure(ok)
                   }
-      _ <- protocol.repeatProcess(
-             result.numParams,
-             ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-           )
-      _ <- protocol.repeatProcess(
-             result.numColumns,
-             ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-           )
+      _                 <- protocol.readColumnDefinitions(result.numParams)
+      _                 <- protocol.readColumnDefinitions(result.numColumns)
       params            <- Ref[F].of(SortedMap.empty[Int, Parameter])
       batchedArgs       <- Ref[F].of(Vector.empty[String])
       statementClosed   <- Ref[F].of[Boolean](false)

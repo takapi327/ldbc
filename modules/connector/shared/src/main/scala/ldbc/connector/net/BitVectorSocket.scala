@@ -110,7 +110,12 @@ object BitVectorSocket:
       initialPacket <- Resource.eval(greeting(socket))
       _             <- Resource.eval(initialPacketRef.set(Some(initialPacket)))
       socket$       <- sslOptions.fold(socket.pure[Resource[F, *]])(option =>
-                   SSLNegotiation.negotiateSSL(socket, capabilitiesFlags, option, sequenceIdRef)
+                   SSLNegotiation.negotiateSSL(
+                     socket,
+                     CapabilitiesFlags.negotiate(capabilitiesFlags, initialPacket.capabilityFlags),
+                     option,
+                     sequenceIdRef
+                   )
                  )
       carryRef <- Resource.eval(Ref[F].of(Chunk.empty[Byte]))
     yield fromSocket(socket$, readTimeout, carryRef, loginDeadline)

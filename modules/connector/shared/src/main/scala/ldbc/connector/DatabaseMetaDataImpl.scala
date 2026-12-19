@@ -76,10 +76,7 @@ private[ldbc] case class DatabaseMetaDataImpl[F[_]: Exchange: Tracer](
         case result: ColumnsNumberPacket =>
           for
             columnDefinitions <-
-              protocol.repeatProcess(
-                result.size,
-                ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-              )
+              protocol.readColumnDefinitions(result.size)
             resultSetRow <-
               protocol.readUntilEOF[ResultSetRowPacket](
                 textResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
@@ -134,10 +131,7 @@ private[ldbc] case class DatabaseMetaDataImpl[F[_]: Exchange: Tracer](
         case result: ColumnsNumberPacket =>
           for
             columnDefinitions <-
-              protocol.repeatProcess(
-                result.size,
-                ColumnDefinitionPacket.decoder(protocol.initialPacket.capabilityFlags)
-              )
+              protocol.readColumnDefinitions(result.size)
             resultSetRow <-
               protocol.readUntilEOF[ResultSetRowPacket](
                 textResultSetRowDecoder(protocol.initialPacket.capabilityFlags)
