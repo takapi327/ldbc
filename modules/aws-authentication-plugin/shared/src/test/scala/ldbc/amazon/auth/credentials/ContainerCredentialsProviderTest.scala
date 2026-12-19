@@ -653,3 +653,74 @@ class ContainerCredentialsProviderTest extends CatsEffectSuite:
       assert(result.isRight, s"Expected EKS metadata FULL_URI to be accepted, got $result")
       assertEquals(captured.map(_.uri.toString), Some(eksEndpoint))
   }
+
+  /**
+   * Regression guard for the finding that the loopback check took any host starting with `127.` for a loopback
+   * address, so a host name such as `127.attacker.example` received the authorization token over plain HTTP. As in the
+   * AWS SDK, which accepts a plain HTTP host only when it is a loopback address, the host must be an IP address in
+   * `127.0.0.0/8` itself; a host name is not resolved here, so one that merely looks like such an address is rejected.
+   */
+  test("reject FULL_URI whose host name only starts like a loopback address") {
+    val envVars = Map(
+      "AWS_CONTAINER_CREDENTIALS_FULL_URI" -> "http://127.attacker.example/creds",
+      "AWS_CONTAINER_AUTHORIZATION_TOKEN"  -> authToken
+    )
+
+    given Env[IO] = mockEnv(envVars)
+
+    val requestCapture = Ref.unsafe[IO, Option[MockRequest]](None)
+    val httpClient     = mockHttpClient(validJsonResponse, captureRequest = Some(requestCapture))
+    val provider       = ContainerCredentialsProvider.create[IO](httpClient)
+
+    for
+      result   <- provider.resolveCredentials().attempt
+      captured <- requestCapture.get
+    yield
+      assert(result.isLeft, "Expected rejection of a host name that is not a loopback address")
+      assertEquals(captured, None, "Authorization token must not be sent to a rejected host")
+  }
+
+  test("accept FULL_URI to a loopback IP address over plain HTTP") {
+    val envVars = Map(
+      "AWS_CONTAINER_CREDENTIALS_FULL_URI" -> "http://127.0.0.1:8080/creds",
+      "AWS_CONTAINER_AUTHORIZATION_TOKEN"  -> authToken
+    )
+
+    given Env[IO] = mockEnv(envVars)
+
+    val requestCapture = Ref.unsafe[IO, Option[MockRequest]](None)
+    val httpClient     = mockHttpClient(validJsonResponse, captureRequest = Some(requestCapture))
+    val provider       = ContainerCredentialsProvider.create[IO](httpClient)
+
+    for
+      result   <- provider.resolveCredentials().attempt
+      captured <- requestCapture.get
+    yield
+      assert(result.isRight, s"Expected a loopback IP address to be accepted, got $result")
+      assertEquals(captured.map(_.uri.getHost), Some("127.0.0.1"))
+  }
+
+  /**
+   * Regression guard for the finding that the relative URI was appended to the ECS endpoint without validation, so a
+   * value starting with `@` turned the endpoint into user information and sent the token to another host. As in the AWS
+   * SDK, the URI built from the relative URI is validated like a full one, and the relative URI must be a path.
+   */
+  test("reject a RELATIVE_URI that would move the request to another host") {
+    val envVars = Map(
+      "AWS_CONTAINER_CREDENTIALS_RELATIVE_URI" -> "@attacker.example/creds",
+      "AWS_CONTAINER_AUTHORIZATION_TOKEN"      -> authToken
+    )
+
+    given Env[IO] = mockEnv(envVars)
+
+    val requestCapture = Ref.unsafe[IO, Option[MockRequest]](None)
+    val httpClient     = mockHttpClient(validJsonResponse, captureRequest = Some(requestCapture))
+    val provider       = ContainerCredentialsProvider.create[IO](httpClient)
+
+    for
+      result   <- provider.resolveCredentials().attempt
+      captured <- requestCapture.get
+    yield
+      assert(result.isLeft, "Expected rejection of a relative URI that is not a path")
+      assertEquals(captured, None, "Authorization token must not be sent to another host")
+  }

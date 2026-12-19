@@ -16,6 +16,8 @@ import fs2.io.net.Network
 
 import munit.CatsEffectSuite
 
+import ldbc.amazon.exception.SdkClientException
+
 class SimpleHttpClientSecurityTest extends CatsEffectSuite:
 
   val client = new SimpleHttpClient[IO](connectTimeout = 5.seconds, readTimeout = 10.seconds)
@@ -123,5 +125,29 @@ class SimpleHttpClientSecurityTest extends CatsEffectSuite:
     client.put(insecureAWSEndpoint, Map.empty, "test body").attempt.map { result =>
       assert(result.isLeft)
       assert(result.left.toOption.get.getMessage.contains("AWS endpoints require HTTPS"))
+    }
+  }
+
+  /**
+   * Regression guard for the finding that header values were written into the request without checking for line
+   * breaks, so a value carrying CR/LF, such as an authorization token read from a tampered file, added headers or a
+   * whole request of its own. The JDK's `HttpURLConnection`, which the AWS SDK sends through, refuses such a value; this
+   * client must refuse it before connecting.
+   */
+  test("reject a header value containing a line break before connecting") {
+    val uri = URI.create("http://127.0.0.1:1/creds")
+
+    client.get(uri, Map("Authorization" -> "token\r\nX-Injected: 1")).attempt.map {
+      case Left(error: SdkClientException) => assert(error.getMessage.contains("line break"), error.getMessage)
+      case other                           => fail(s"Expected the header value to be refused, got $other")
+    }
+  }
+
+  test("reject a header name containing a line break before connecting") {
+    val uri = URI.create("http://127.0.0.1:1/creds")
+
+    client.get(uri, Map("X-Name\r\nX-Injected" -> "1")).attempt.map {
+      case Left(error: SdkClientException) => assert(error.getMessage.contains("line break"), error.getMessage)
+      case other                           => fail(s"Expected the header name to be refused, got $other")
     }
   }
