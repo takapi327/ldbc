@@ -72,7 +72,7 @@ class PoolConfigValidatorTest extends CatsEffectSuite:
 
   test("negative connectionTimeout should fail validation") {
     val config = MySQLConfig.default
-      .setConnectionTimeout(-1.seconds)
+      .setConnectionTimeout((-1).seconds)
 
     interceptIO[IllegalArgumentException] {
       PoolConfigValidator.validate[IO](config)
@@ -108,7 +108,7 @@ class PoolConfigValidatorTest extends CatsEffectSuite:
 
   test("negative idleTimeout should fail validation") {
     val config = MySQLConfig.default
-      .setIdleTimeout(-1.seconds)
+      .setIdleTimeout((-1).seconds)
 
     interceptIO[IllegalArgumentException] {
       PoolConfigValidator.validate[IO](config)
@@ -263,7 +263,7 @@ class PoolConfigValidatorTest extends CatsEffectSuite:
     val config = MySQLConfig.default
       .setMinConnections(-1)                 // This will fail
       .setMaxConnections(0)                  // This will also fail
-      .setConnectionTimeout(-1.seconds)      // This will also fail
+      .setConnectionTimeout((-1).seconds)    // This will also fail
       .setValidationTimeout(50.milliseconds) // This will also fail
       .setPort(0)                            // This will also fail
 

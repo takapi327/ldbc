@@ -698,7 +698,7 @@ class SharedResultSetTest extends FTestPlatform:
     yield {
       assertEquals(numericByte, 65.toByte)
       assertEquals(charByte, 65.toByte) // 'A' as byte
-      assertEquals(minByte, -128.toByte)
+      assertEquals(minByte, (-128).toByte)
       assertEquals(maxByte, 127.toByte)
     }
   }
