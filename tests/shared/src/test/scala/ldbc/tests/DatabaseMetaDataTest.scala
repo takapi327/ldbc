@@ -2054,6 +2054,21 @@ trait DatabaseMetaDataTest[F[_]] extends DatabaseSuite[F]:
     )
   }
 
+  /**
+   * Regression guard for the finding that ldbc reported updatable result sets as supported although its `ResultSet` has
+   * no `updateXxx`, `insertRow` or `updateRow`. MySQL Connector/J implements them and so answers `true`; ldbc must
+   * answer `false`.
+   */
+  test(s"$prefix: supportsResultSetConcurrency reports updatable result sets only where they exist") {
+    assertF(
+      datasource.use { conn =>
+        for metaData <- conn.getMetaData()
+        yield metaData.supportsResultSetConcurrency(ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_UPDATABLE)
+      },
+      prefix == "jdbc"
+    )
+  }
+
   test(s"$prefix: ownUpdatesAreVisible") {
     assertF(
       datasource.use { conn =>

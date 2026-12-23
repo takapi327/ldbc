@@ -2529,9 +2529,14 @@ private[ldbc] object DatabaseMetaDataImpl:
     override def supportsResultSetType(`type`: Int):       Boolean       =
       `type` == ResultSet.TYPE_FORWARD_ONLY || `type` == ResultSet.TYPE_SCROLL_INSENSITIVE
 
+    /**
+     * Only read-only result sets are supported. Unlike MySQL Connector/J, the `ResultSet` here has no `updateXxx`,
+     * `insertRow` or `updateRow`, so answering `true` for `CONCUR_UPDATABLE` would promise something that does not
+     * exist.
+     */
     override def supportsResultSetConcurrency(`type`: Int, concurrency: Int): Boolean =
       if (`type` == ResultSet.TYPE_FORWARD_ONLY || `type` == ResultSet.TYPE_SCROLL_INSENSITIVE) && (concurrency == ResultSet.CONCUR_READ_ONLY || concurrency == ResultSet.CONCUR_UPDATABLE)
-      then true
+      then concurrency == ResultSet.CONCUR_READ_ONLY
       else if `type` == ResultSet.TYPE_SCROLL_SENSITIVE then false
       else throw new SQLException("Illegal arguments to supportsResultSetConcurrency()")
 
