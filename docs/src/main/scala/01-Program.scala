@@ -9,7 +9,10 @@ import cats.effect.unsafe.implicits.global
 
 import ldbc.dsl.*
 
-import ldbc.connector.*
+import ldbc.catseffect.*
+import ldbc.catseffect.given
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
 
 @main def program1(): Unit =
 
@@ -21,6 +24,7 @@ import ldbc.connector.*
   val dataSource = MySQLDataSource
     .build[IO]("127.0.0.1", 13306, "ldbc")
     .setPassword("password")
+    .setDatabase("sandbox_db")
     .setSSL(SSL.Trusted)
 
   def connector = Connector.fromDataSource(dataSource)

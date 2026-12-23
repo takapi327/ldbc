@@ -11,8 +11,9 @@ import cats.effect.unsafe.implicits.global
 
 import ldbc.dsl.*
 
-import ldbc.connector.*
-import ldbc.connector.syntax.*
+import ldbc.catseffect.*
+import ldbc.catseffect.given
+import ldbc.mysql.MySQLDataSource
 
 @main def setup(): Unit =
 
@@ -116,11 +117,7 @@ import ldbc.connector.syntax.*
 
   // #run
   (createDatabase.commit(connector) *>
-    datasource.use { connection =>
-      connection.setCatalog("sandbox_db")
-    } *>
-    (setUpTables *> insertData)
-      .transaction(connector)
-      .as(println("Database setup completed")))
+    (setUpTables *> insertData).transaction(Connector.fromDataSource(datasource.setDatabase("sandbox_db"))) *>
+    IO.println("Database setup completed"))
     .unsafeRunSync()
   // #run
