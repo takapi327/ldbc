@@ -68,11 +68,12 @@ class ShareStatementMetricsTest extends FxSuite:
     override val connectionClosed:  Ref[Fx, Boolean]               = Ref.unsafe[Fx, Boolean](false)
     override val currentResultSet:  Ref[Fx, Option[ResultSet[Fx]]] = Ref.unsafe[Fx, Option[ResultSet[Fx]]](None)
     override val lastInsertId:      Ref[Fx, Long]                  = Ref.unsafe[Fx, Long](0L)
-    override val moreResults:       Ref[Fx, Boolean]               = Ref.unsafe[Fx, Boolean](false)
-    override val resultSetClosed:   Ref[Fx, Boolean]               = Ref.unsafe[Fx, Boolean](false)
-    override val statementClosed:   Ref[Fx, Boolean]               = Ref.unsafe[Fx, Boolean](false)
-    override val updateCount:       Ref[Fx, Long]                  = Ref.unsafe[Fx, Long](0L)
-    override val fetchSize:         Ref[Fx, Int]                   = Ref.unsafe[Fx, Int](0)
+    override val remainingResults: Ref[Fx, List[Either[Long, ResultSet[Fx]]]] =
+      Ref.unsafe[Fx, List[Either[Long, ResultSet[Fx]]]](Nil)
+    override val resultSetClosed: Ref[Fx, Boolean] = Ref.unsafe[Fx, Boolean](false)
+    override val statementClosed: Ref[Fx, Boolean] = Ref.unsafe[Fx, Boolean](false)
+    override val updateCount:     Ref[Fx, Long]    = Ref.unsafe[Fx, Long](0L)
+    override val fetchSize:       Ref[Fx, Int]     = Ref.unsafe[Fx, Int](0)
 
     override def protocol:           Protocol[Fx]        = null.asInstanceOf[Protocol[Fx]]
     override def serverVariables:    Map[String, String] = Map.empty

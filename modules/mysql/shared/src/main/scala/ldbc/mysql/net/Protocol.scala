@@ -175,6 +175,19 @@ sealed trait Protocol[F[_]] extends UtilityCommands[F], Authentication[F]:
   def skipRemainingResults: F[Unit]
 
   /**
+   * Reads the results the server still has for the last command, so that they can be handed out one by one.
+   *
+   * As in MySQL Connector/J, every result after the first is kept rather than discarded: a `CALL` of a procedure that
+   * returns result sets answers with each of them and then with the OK packet of the call itself, and JDBC hands them
+   * out through `getMoreResults` / `getResultSet` / `getUpdateCount`. Results are read until the server reports no
+   * more, so the next command still finds the stream at its own reply.
+   *
+   * @param binary whether rows are in the binary format of a server-side prepared statement rather than in text
+   * @return the further results, in the order the server sent them
+   */
+  def readRemainingResults(binary: Boolean): F[Vector[Protocol.FurtherResult]]
+
+  /**
    * Returns the server variables.
    */
   def serverVariables(): F[Map[String, String]]
@@ -295,6 +308,15 @@ object Protocol:
           )
         )
 
+  /** A result the server sent after the first one of a command. */
+  enum FurtherResult:
+
+    /** A result set, with the column definitions and rows the server sent. */
+    case Rows(columns: Vector[ColumnDefinitionPacket], rows: Vector[ResultSetRowPacket])
+
+    /** An update count, from the OK packet that ended a statement or the call itself. */
+    case UpdateCount(affectedRows: Long)
+
   private[ldbc] case class Impl[F[_]] private[Protocol] (
     initialPacket:               InitialPacket,
     hostInfo:                    HostInfo,
@@ -333,20 +355,31 @@ object Protocol:
     private def moreResultsIn(statusFlags: Set[ServerStatusFlags]): F[Unit] =
       moreResultsRef.set(statusFlags.contains(ServerStatusFlags.SERVER_MORE_RESULTS_EXISTS))
 
-    override def skipRemainingResults: F[Unit] =
-      moreResultsRef.get.flatMap {
-        case false => F.unit
-        case true  =>
-          receive(ColumnsNumberPacket.decoder(initialPacket.capabilityFlags)).flatMap {
-            case _: OKPacket      => skipRemainingResults
-            case error: ERRPacket =>
-              moreResultsRef.set(false) *> F.raiseError(error.toException("Error in a further result of the statement"))
-            case columns: ColumnsNumberPacket =>
-              readColumnDefinitions(columns.size) *>
-                readUntilEOF[ResultSetRowPacket](textResultSetRowDecoder(initialPacket.capabilityFlags)) *>
-                skipRemainingResults
-          }
-      }
+    override def skipRemainingResults: F[Unit] = readRemainingResults(binary = false).map(_ => ())
+
+    override def readRemainingResults(binary: Boolean): F[Vector[Protocol.FurtherResult]] =
+      val rowDecoder =
+        if binary then binaryResultSetRowDecoder(initialPacket.capabilityFlags)
+        else textResultSetRowDecoder(initialPacket.capabilityFlags)
+      def loop(acc: Vector[Protocol.FurtherResult]): F[Vector[Protocol.FurtherResult]] =
+        moreResultsRef.get.flatMap {
+          case false => F.pure(acc)
+          case true  =>
+            receive(ColumnsNumberPacket.decoder(initialPacket.capabilityFlags)).flatMap {
+              case ok: OKPacket     => loop(acc :+ Protocol.FurtherResult.UpdateCount(ok.affectedRows))
+              case error: ERRPacket =>
+                moreResultsRef.set(false) *> F.raiseError(
+                  error.toException("Error in a further result of the statement")
+                )
+              case columns: ColumnsNumberPacket =>
+                for
+                  definitions <- readColumnDefinitions(columns.size)
+                  rows        <- readUntilEOF[ResultSetRowPacket](rowDecoder)
+                  results     <- loop(acc :+ Protocol.FurtherResult.Rows(definitions, rows))
+                yield results
+            }
+        }
+      loop(Vector.empty)
 
     override def transportFailed: F[Boolean] = socket.transportFailed
 
