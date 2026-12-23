@@ -36,7 +36,7 @@ Let's use this method to actually insert data and check the result:
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)

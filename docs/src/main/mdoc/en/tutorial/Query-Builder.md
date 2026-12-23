@@ -566,7 +566,7 @@ Execute the constructed queries as follows:
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)

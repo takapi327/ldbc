@@ -41,7 +41,7 @@ The Scala connector manages database connections leveraging type safety and func
 import cats.effect.IO
 import ldbc.mysql.*
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.dsl.DBIO
 
 // Example of creating a connection using ldbc-mysql (JVM, Scala.js, Scala Native compatible)

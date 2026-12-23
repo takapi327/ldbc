@@ -37,7 +37,7 @@ When we execute the query using a connection, it works without issues.
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)

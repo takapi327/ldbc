@@ -41,7 +41,7 @@ Scalaのコネクタは、型安全性と関数型プログラミングを活か
 import cats.effect.IO
 import ldbc.mysql.*
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.dsl.DBIO
 
 // ldbc-mysqlを利用してデータソースを作成する例（JVM, Scala.js, Scala Native対応）

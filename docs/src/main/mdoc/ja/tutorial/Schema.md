@@ -402,7 +402,7 @@ val schema = users.schema ++ profiles.schema ++ orders.schema
 // Connectorを作成
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 val connector = Connector.fromDataSource(datasource)
 
 // スキーマを適用

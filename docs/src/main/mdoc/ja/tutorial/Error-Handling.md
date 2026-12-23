@@ -251,7 +251,7 @@ def transferMoney(fromAccount: Int, toAccount: Int, amount: BigDecimal): DBIO[St
 // 使用例
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val fromAccount: Int = ???
 val toAccount: Int = ???

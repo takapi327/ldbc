@@ -63,7 +63,7 @@ To connect to MySQL using the ldbc connector, use `MySQLDataSource`.
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO](
@@ -96,7 +96,7 @@ Create a `Connector` from `MySQLDataSource` to perform database operations. The 
 
 ```scala 3
 import ldbc.mysql.*
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create a Connector
 val connector = Connector.fromDataSource(datasource)
@@ -158,7 +158,7 @@ In the following examples, we obtain the MySQL-specific `LdbcConnection` (which 
 import cats.effect.IO
 import ldbc.mysql.Connection
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
 ```
@@ -559,7 +559,7 @@ These utility commands are provided by the MySQL-specific `LdbcConnection`. Beca
 import cats.effect.IO
 import ldbc.mysql.Connection
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
 ```

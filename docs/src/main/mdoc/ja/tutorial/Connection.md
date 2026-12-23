@@ -133,7 +133,7 @@ ldbcコネクタはldbcが独自に開発した最適化されたコネクタで
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // 基本的な設定でデータソースを作成
 val datasource = MySQLDataSource
@@ -159,7 +159,7 @@ val program = datasource.use { conn =>
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -199,7 +199,7 @@ import cats.effect.IO
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.{ SocketOptions, SSL }
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -226,7 +226,7 @@ val program = sql"SELECT 1".query[Int].to[Option].readOnly(connector)
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.mysql.syntax.*
 
 val datasource = MySQLDataSource
@@ -340,7 +340,7 @@ import scala.concurrent.duration.*
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 // 接続情報
@@ -403,7 +403,7 @@ import scala.concurrent.duration.*
 
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource, PoolLogger }
 
 // 接続情報
@@ -530,7 +530,7 @@ import scala.concurrent.duration.*
 
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource, PoolLogger }
 
 // 接続情報

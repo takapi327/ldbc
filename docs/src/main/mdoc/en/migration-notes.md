@@ -229,7 +229,7 @@ When you use `ldbc-connector`, **you cannot import both `ldbc.connector.*` and `
 
 #### Using `ldbc-mysql` (the effect-agnostic driver)
 
-You need to add `ldbc-cats-effect` and `import ldbc.catseffect.*`.
+You need to add `ldbc-cats-effect` and `import ldbc.catseffect.{ *, given }`. The `given` brings in the `Concurrent[IO]` instance the driver runs on; Scala 3 does not include givens in a wildcard import.
 
 ```scala
 libraryDependencies += "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.0"
@@ -247,7 +247,7 @@ sql"SELECT name FROM city".query[String].stream(100)
 
 ```scala
 import ldbc.dsl.*
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 sql"SELECT name FROM city".query[String].stream(100)
 ```

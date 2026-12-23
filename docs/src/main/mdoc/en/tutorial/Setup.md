@@ -134,7 +134,7 @@ import cats.syntax.all.*
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 object FirstSteps extends IOApp.Simple:
 

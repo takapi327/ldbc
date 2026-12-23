@@ -133,7 +133,7 @@ Let's start with the simplest configuration:
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create a datasource with basic configuration
 val datasource = MySQLDataSource
@@ -159,7 +159,7 @@ You can add SSL configuration to establish a secure connection:
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -199,7 +199,7 @@ import cats.effect.IO
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.{ SocketOptions, SSL }
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -226,7 +226,7 @@ If you want to execute specific processing after establishing a connection or be
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.mysql.syntax.*
 
 val datasource = MySQLDataSource
@@ -340,7 +340,7 @@ import scala.concurrent.duration.*
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 // Connection information
@@ -403,7 +403,7 @@ import scala.concurrent.duration.*
 
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource, PoolLogger }
 
 // Connection information
@@ -530,7 +530,7 @@ import scala.concurrent.duration.*
 
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource, PoolLogger }
 
 // Connection information

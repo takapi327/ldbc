@@ -139,7 +139,7 @@ val connector = Connector.fromDataSource[IO](ds, ExecutionContexts.synchronous)
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource =
   MySQLDataSource

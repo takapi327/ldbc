@@ -16,7 +16,7 @@
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Connectorを作成
 val connector = Connector.fromDataSource(datasource)

@@ -26,7 +26,7 @@ ldbcでは、`DBIO`モナドを使って一連のデータベース操作を表�
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // SQLクエリを作成し、返り値の型を指定
 val program: DBIO[Option[Int]] = sql"SELECT 2".query[Int].to[Option]

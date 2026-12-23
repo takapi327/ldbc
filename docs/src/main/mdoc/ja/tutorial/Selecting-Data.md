@@ -14,7 +14,7 @@ ldbcの最も強力な機能の1つは、データベースの結果をScalaの�
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Connectorを作成
 val connector = Connector.fromDataSource(datasource)

@@ -24,7 +24,7 @@ ldbcでは、デフォルトで提供されているMySQL認証プラグイン�
 ```scala
 import ldbc.mysql.*
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.authentication.plugin.*
 
 val datasource = MySQLDataSource
@@ -49,7 +49,7 @@ AWS Aurora でIAM認証を使用する場合：
 import ldbc.amazon.plugin.AwsIamAuthenticationPlugin
 import ldbc.mysql.*
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 val hostname = "aurora-cluster.cluster-xxx.ap-northeast-1.rds.amazonaws.com"

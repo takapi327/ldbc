@@ -14,7 +14,7 @@ One of ldbc's most powerful features is its ability to easily map database resul
 ```scala
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)

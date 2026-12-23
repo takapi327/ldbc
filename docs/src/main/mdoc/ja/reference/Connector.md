@@ -63,7 +63,7 @@ ldbcコネクタを使用してMySQLへの接続を行うためには、`MySQLDa
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO](
@@ -96,7 +96,7 @@ val datasource = MySQLDataSource
 
 ```scala 3
 import ldbc.mysql.*
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Connectorを作成
 val connector = Connector.fromDataSource(datasource)
@@ -158,7 +158,7 @@ CREATE TABLE users (
 import cats.effect.IO
 import ldbc.mysql.Connection
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
 ```
@@ -559,7 +559,7 @@ ldbcではこれらのコマンドを使用するためのAPIを提供してい�
 import cats.effect.IO
 import ldbc.mysql.Connection
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
 ```

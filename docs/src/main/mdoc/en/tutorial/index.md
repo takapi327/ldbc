@@ -24,7 +24,7 @@ import cats.effect.*
 import cats.syntax.all.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.dsl.*
 
 // Database connection configuration

@@ -61,7 +61,7 @@ import io.opentelemetry.api.GlobalOpenTelemetry
 import org.typelevel.otel4s.oteljava.OtelJava
 import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
 import ldbc.mysql.syntax.*
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.otel4s.Otel4sTelemetry
 
 object Main extends IOApp.Simple:

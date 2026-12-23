@@ -12,7 +12,7 @@ When handling multiple databases, create separate `DataSource` instances for eac
 ```scala 3
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.mysql.syntax.*
 
 val datasource1 = MySQLDataSource

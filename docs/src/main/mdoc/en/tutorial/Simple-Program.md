@@ -24,7 +24,7 @@ First, we use the `sql string interpolator` to create a query to the database. T
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 // Create an SQL query and specify the return type
 val program: DBIO[Option[Int]] = sql"SELECT 2".query[Int].to[Option]

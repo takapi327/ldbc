@@ -22,7 +22,7 @@ import scala.concurrent.duration.*
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 object ConnectionPoolExample extends IOApp.Simple:

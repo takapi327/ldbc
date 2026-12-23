@@ -229,7 +229,7 @@ sql"SELECT name FROM city".query[String].stream(100)
 
 #### `ldbc-mysql`（エフェクト非依存ドライバ）を使う場合
 
-`ldbc-cats-effect` の追加と `import ldbc.catseffect.*` が必要です。
+`ldbc-cats-effect` の追加と `import ldbc.catseffect.{ *, given }` が必要です。`given` は、ドライバーが動くための `Concurrent[IO]` を読み込みます。Scala 3 では、ワイルドカードの import に `given` は含まれません。
 
 ```scala
 libraryDependencies += "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.0"
@@ -247,7 +247,7 @@ sql"SELECT name FROM city".query[String].stream(100)
 
 ```scala
 import ldbc.dsl.*
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 sql"SELECT name FROM city".query[String].stream(100)
 ```

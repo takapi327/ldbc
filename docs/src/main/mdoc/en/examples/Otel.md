@@ -44,7 +44,7 @@ import org.typelevel.otel4s.oteljava.OtelJava
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.otel4s.Otel4sTelemetry
 
 val serviceName = "my-ldbc-app"
@@ -89,7 +89,7 @@ Pass a `MySQLDataSource` configured with a tracer and meter to `PooledDataSource
 The `Meter` goes in two places because `ldbc-pool` is a standalone module that does not depend on any particular driver, so it cannot read the `MySQLDataSource` configuration.
 
 ```scala
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
@@ -179,7 +179,7 @@ import org.typelevel.otel4s.oteljava.OtelJava
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.otel4s.Otel4sTelemetry
 
 object Main extends IOApp.Simple:

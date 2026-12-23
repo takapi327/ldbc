@@ -60,7 +60,7 @@ The created `LogHandler` can be passed as the second argument when creating a `C
 import ldbc.logging.LogHandler
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource =
   MySQLDataSource

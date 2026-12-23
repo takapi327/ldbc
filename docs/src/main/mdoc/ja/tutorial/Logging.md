@@ -66,7 +66,7 @@ def console[F[_]: Console: Sync]: LogHandler[F] =
 import ldbc.logging.LogHandler
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 
 val datasource =
   MySQLDataSource

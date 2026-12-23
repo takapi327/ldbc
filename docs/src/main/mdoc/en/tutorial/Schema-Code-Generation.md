@@ -379,7 +379,7 @@ Generated code can be used like any other ldbc code.
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.*
+import ldbc.catseffect.{ *, given }
 import ldbc.generated.shop.Product
 
 val datasource = MySQLDataSource
