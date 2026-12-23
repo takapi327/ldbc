@@ -66,7 +66,7 @@ abstract class MultipleResultsTestBase extends CatsEffectSuite:
     while !done do
       if hasResultSet then
         val resultSet = statement.getResultSet
-        val rows      = Iterator.continually(resultSet.next()).takeWhile(identity).map(_ => resultSet.getString(1)).toList
+        val rows = Iterator.continually(resultSet.next()).takeWhile(identity).map(_ => resultSet.getString(1)).toList
         acc += s"rows${ rows.mkString("[", ",", "]") }"
       else
         val count = statement.getUpdateCount
