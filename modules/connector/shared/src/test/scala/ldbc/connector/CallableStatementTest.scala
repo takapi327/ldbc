@@ -152,16 +152,13 @@ class CallableStatementTest extends FTestPlatform:
           callableStatement <- conn.prepareCall("CALL demoSp(?, ?)")
           hasResult <- callableStatement.setString(1, "abcdefg") *> callableStatement.setInt(2, 1) *> callableStatement
                          .execute()
-          values <- Monad[IO].whileM[List, Option[String]](callableStatement.getMoreResults()) {
-                      for
-                        resultSet <- callableStatement.getResultSet().flatMap {
-                                       case Some(rs) => IO.pure(rs)
-                                       case None     => IO.raiseError(new Exception("No result set"))
-                                     }
-                        value <- resultSet.getString(1)
-                      yield Option(value)
-                    }
-        yield values
+          readCurrent = callableStatement.getResultSet().flatMap {
+                          case Some(rs) => rs.next() *> rs.getString(1).map(Option(_))
+                          case None     => IO.raiseError(new Exception("No result set"))
+                        }
+          first  <- readCurrent
+          others <- Monad[IO].whileM[List, Option[String]](callableStatement.getMoreResults())(readCurrent)
+        yield first :: others
       },
       List(Some("abcdefg"), Some("zyxwabcdefg"))
     )
