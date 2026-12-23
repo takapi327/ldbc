@@ -40,7 +40,7 @@ class TlsTest extends munit.FunSuite:
     if !latch.await(timeoutMs, TimeUnit.MILLISECONDS) then Left(new RuntimeException("timeout")) else ref.get()
 
   /** Generates a PKCS12 keystore + PEM cert via keytool once for the suite. */
-  private lazy val (keystorePath, certPem): (Path, String) =
+  private lazy val generated: (Path, String) =
     val dir      = Files.createTempDirectory("ldbc-tls-test")
     val keystore = dir.resolve("server.p12")
     val certFile = dir.resolve("server.pem")
@@ -85,6 +85,8 @@ class TlsTest extends munit.FunSuite:
       certFile.toString
     )
     (keystore, new String(Files.readAllBytes(certFile), StandardCharsets.US_ASCII))
+
+  private lazy val (keystorePath, certPem) = generated
 
   /** Starts a TLS echo server backed by the generated keystore; returns its port. */
   private lazy val port: Int =

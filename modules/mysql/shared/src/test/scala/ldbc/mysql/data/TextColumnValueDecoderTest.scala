@@ -75,7 +75,7 @@ class TextColumnValueDecoderTest extends FTestPlatform:
   }
 
   test("decodeByte for TINYINT parses negative value") {
-    assertEquals(TextColumnValueDecoder.decodeByte(bytes("-1"), charset, MYSQL_TYPE_TINY, false), -1.toByte)
+    assertEquals(TextColumnValueDecoder.decodeByte(bytes("-1"), charset, MYSQL_TYPE_TINY, false), (-1).toByte)
   }
 
   test("decodeByte for TINYINT parses max byte value") {
@@ -83,7 +83,7 @@ class TextColumnValueDecoderTest extends FTestPlatform:
   }
 
   test("decodeByte for TINYINT parses min byte value") {
-    assertEquals(TextColumnValueDecoder.decodeByte(bytes("-128"), charset, MYSQL_TYPE_TINY, false), -128.toByte)
+    assertEquals(TextColumnValueDecoder.decodeByte(bytes("-128"), charset, MYSQL_TYPE_TINY, false), (-128).toByte)
   }
 
   test("decodeByte for TINYINT throws for overflow value") {
@@ -119,7 +119,7 @@ class TextColumnValueDecoderTest extends FTestPlatform:
   }
 
   test("decodeShort parses negative value") {
-    assertEquals(TextColumnValueDecoder.decodeShort(bytes("-1"), charset, MYSQL_TYPE_SHORT, false), -1.toShort)
+    assertEquals(TextColumnValueDecoder.decodeShort(bytes("-1"), charset, MYSQL_TYPE_SHORT, false), (-1).toShort)
   }
 
   test("decodeShort parses max short value") {

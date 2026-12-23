@@ -54,7 +54,7 @@ class PoolConfigValidatorTest extends FxSuite:
   }
 
   test("negative connectionTimeout should fail validation") {
-    expectInvalid(valid.copy(connectionTimeout = -1.seconds)) { error =>
+    expectInvalid(valid.copy(connectionTimeout = (-1).seconds)) { error =>
       assert(error.getMessage.contains("Configuration validation failed:"))
       assert(error.getMessage.contains("connectionTimeout cannot be less than 250ms"))
     }
@@ -75,7 +75,7 @@ class PoolConfigValidatorTest extends FxSuite:
   }
 
   test("negative idleTimeout should fail validation") {
-    expectInvalid(valid.copy(idleTimeout = -1.seconds)) { error =>
+    expectInvalid(valid.copy(idleTimeout = (-1).seconds)) { error =>
       assert(error.getMessage.contains("Configuration validation failed:"))
       assert(error.getMessage.contains("idleTimeout cannot be negative"))
     }
@@ -124,7 +124,7 @@ class PoolConfigValidatorTest extends FxSuite:
     val config = valid.copy(
       minConnections    = -1,
       maxConnections    = 0,
-      connectionTimeout = -1.seconds,
+      connectionTimeout = (-1).seconds,
       validationTimeout = 50.milliseconds
     )
     expectInvalid(config) { error =>
