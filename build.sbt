@@ -249,10 +249,10 @@ lazy val zioInterop = crossProject(JVMPlatform, JSPlatform)
   .module("zio-interop", "Projects that provide a way to connect to the database for ZIO")
   .settings(
     libraryDependencies ++= Seq(
-      "dev.zio" %%% "zio"              % "2.1.27",
+      "dev.zio" %%% "zio"              % "2.1.28",
       "dev.zio" %%% "zio-interop-cats" % "23.1.0.13",
-      "dev.zio" %%% "zio-test"         % "2.1.27" % Test,
-      "dev.zio" %%% "zio-test-sbt"     % "2.1.27" % Test
+      "dev.zio" %%% "zio-test"         % "2.1.28" % Test,
+      "dev.zio" %%% "zio-test-sbt"     % "2.1.28" % Test
     )
   )
   .jsSettings(
@@ -322,7 +322,7 @@ lazy val http4sExample = crossProject(JVMPlatform)
       "org.http4s"    %% "http4s-dsl"          % "0.23.39",
       "org.http4s"    %% "http4s-ember-server" % "0.23.39",
       "org.http4s"    %% "http4s-circe"        % "0.23.39",
-      "ch.qos.logback" % "logback-classic"     % "1.6.8",
+      "ch.qos.logback" % "logback-classic"     % "1.6.10",
       "io.circe"      %% "circe-generic"       % "0.14.10"
     )
   )

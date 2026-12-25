@@ -179,7 +179,10 @@ class BinaryColumnValueDecoderTest extends FTestPlatform:
 
   test("decodeByte for MYSQL_TYPE_TINY") {
     assertEquals(BinaryColumnValueDecoder.decodeByte(Array(127.toByte), charset, MYSQL_TYPE_TINY, false), 127.toByte)
-    assertEquals(BinaryColumnValueDecoder.decodeByte(Array(-128.toByte), charset, MYSQL_TYPE_TINY, false), -128.toByte)
+    assertEquals(
+      BinaryColumnValueDecoder.decodeByte(Array((-128).toByte), charset, MYSQL_TYPE_TINY, false),
+      (-128).toByte
+    )
   }
 
   test("decodeByte for MYSQL_TYPE_BIT") {
@@ -206,12 +209,15 @@ class BinaryColumnValueDecoderTest extends FTestPlatform:
 
   test("decodeShort for SIGNED MYSQL_TYPE_TINY") {
     // 0xFF as signed byte = -1
-    assertEquals(BinaryColumnValueDecoder.decodeShort(Array(0xff.toByte), charset, MYSQL_TYPE_TINY, false), -1.toShort)
+    assertEquals(
+      BinaryColumnValueDecoder.decodeShort(Array(0xff.toByte), charset, MYSQL_TYPE_TINY, false),
+      (-1).toShort
+    )
   }
 
   test("decodeShort for MYSQL_TYPE_SHORT") {
     assertEquals(BinaryColumnValueDecoder.decodeShort(leShort(32000), charset, MYSQL_TYPE_SHORT, false), 32000.toShort)
-    assertEquals(BinaryColumnValueDecoder.decodeShort(leShort(-1), charset, MYSQL_TYPE_SHORT, false), -1.toShort)
+    assertEquals(BinaryColumnValueDecoder.decodeShort(leShort(-1), charset, MYSQL_TYPE_SHORT, false), (-1).toShort)
   }
 
   test("decodeShort for MYSQL_TYPE_YEAR") {
