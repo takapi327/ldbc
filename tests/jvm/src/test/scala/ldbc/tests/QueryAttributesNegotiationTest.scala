@@ -8,7 +8,6 @@ package ldbc.tests
 
 import cats.effect.IO
 
-
 import ldbc.sql.Connection
 
 import ldbc.catseffect.concurrentIO
