@@ -106,19 +106,21 @@ abstract class CallableBatchTestBase extends CatsEffectSuite:
 
   test("a batch on a CallableStatement with registered output parameters is refused") {
     procedures.use { _ =>
-      connect.flatMap {
-        case (connection, release) =>
-          (for
-            statement <- connection.prepareCall("CALL add_row_out(?, ?)")
-            _         <- statement.setInt(1, 1)
-            _         <- statement.setInt(2, 0)
-            _         <- statement.registerOutParameter(2, java.sql.Types.INTEGER)
-            _         <- statement.addBatch()
-            result    <- statement.executeLargeBatch().attempt
-          yield result).guarantee(release)
-      }.map {
-        case Left(error) => assert(error.getMessage.contains("OUTPUT parameters"), error.getMessage)
-        case other       => fail(s"expected the batch to be refused, got $other")
-      }
+      connect
+        .flatMap {
+          case (connection, release) =>
+            (for
+              statement <- connection.prepareCall("CALL add_row_out(?, ?)")
+              _         <- statement.setInt(1, 1)
+              _         <- statement.setInt(2, 0)
+              _         <- statement.registerOutParameter(2, java.sql.Types.INTEGER)
+              _         <- statement.addBatch()
+              result    <- statement.executeLargeBatch().attempt
+            yield result).guarantee(release)
+        }
+        .map {
+          case Left(error) => assert(error.getMessage.contains("OUTPUT parameters"), error.getMessage)
+          case other       => fail(s"expected the batch to be refused, got $other")
+        }
     }
   }
