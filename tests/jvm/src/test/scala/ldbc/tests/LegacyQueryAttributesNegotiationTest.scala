@@ -18,7 +18,7 @@ import ldbc.connector.{ MySQLConfig, MySQLDataSource }
 class LegacyQueryAttributesNegotiationTest extends QueryAttributesNegotiationTestBase:
 
   given Tracer[IO] = Tracer.noop[IO]
-  override def connect(port: Int): IO[(Connection[IO], IO[Unit])] =
+  override def connect(port: Int, useCursorFetch: Boolean): IO[(Connection[IO], IO[Unit])] =
     MySQLDataSource
       .fromConfig[IO](
         MySQLConfig.default
@@ -29,5 +29,6 @@ class LegacyQueryAttributesNegotiationTest extends QueryAttributesNegotiationTes
           .setDatabase("connector_test")
           .setAllowPublicKeyRetrieval(true)
           .setUseServerPrepStmts(true)
+          .setUseCursorFetch(useCursorFetch)
       )
       .getConnection

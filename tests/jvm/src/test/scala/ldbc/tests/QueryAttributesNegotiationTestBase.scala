@@ -23,13 +23,15 @@ import ldbc.sql.Connection
 abstract class QueryAttributesNegotiationTestBase extends CatsEffectSuite:
 
   /** Opens a connection through the relay listening on `port`, with server-side prepared statements. */
-  def connect(port: Int): IO[(Connection[IO], IO[Unit])]
+  def connect(port: Int, useCursorFetch: Boolean): IO[(Connection[IO], IO[Unit])]
 
   private val withoutQueryAttributes = EofDowngradingProxy(13306, EofDowngradingProxy.QueryAttributes)
 
-  private def withConnection[A](f: Connection[IO] => IO[A]): IO[A] =
+  private def withConnection[A](f: Connection[IO] => IO[A]): IO[A] = withConnection(useCursorFetch = false)(f)
+
+  private def withConnection[A](useCursorFetch: Boolean)(f: Connection[IO] => IO[A]): IO[A] =
     withoutQueryAttributes.use { port =>
-      connect(port).flatMap {
+      connect(port, useCursorFetch).flatMap {
         case (connection, release) => f(connection).guarantee(release)
       }
     }
@@ -84,5 +86,20 @@ abstract class QueryAttributesNegotiationTestBase extends CatsEffectSuite:
         value     <- resultSet.getInt(1)
         _         <- nextIsThree(connection)
       yield assertEquals(value, 1)
+    }
+  }
+
+  test("rows of a statement without parameters are fetched through a server-side cursor") {
+    withConnection(useCursorFetch = true) { connection =>
+      for
+        statement <- connection.prepareStatement("SELECT 1 UNION ALL SELECT 2")
+        _         <- statement.setFetchSize(1)
+        resultSet <- statement.executeQuery()
+        first     <- resultSet.next()
+        second    <- resultSet.next()
+        more      <- resultSet.next()
+        _         <- statement.close()
+        _         <- nextIsThree(connection)
+      yield assertEquals((first, second, more), (true, true, false))
     }
   }

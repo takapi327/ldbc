@@ -16,7 +16,7 @@ import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
 /** [[QueryAttributesNegotiationTestBase]] for `ldbc-mysql`. */
 class QueryAttributesNegotiationTest extends QueryAttributesNegotiationTestBase:
 
-  override def connect(port: Int): IO[(Connection[IO], IO[Unit])] =
+  override def connect(port: Int, useCursorFetch: Boolean): IO[(Connection[IO], IO[Unit])] =
     MySQLDataSource
       .fromConfig[IO](
         MySQLConfig.default
@@ -27,5 +27,6 @@ class QueryAttributesNegotiationTest extends QueryAttributesNegotiationTestBase:
           .setDatabase("connector_test")
           .setAllowPublicKeyRetrieval(true)
           .setUseServerPrepStmts(true)
+          .setUseCursorFetch(useCursorFetch)
       )
       .getConnection
