@@ -32,9 +32,10 @@ import ldbc.connector.data.*
  *   The parameters to bind to the prepared statement
  */
 case class ComStmtExecutePacket(
-  statementId:    Long,
-  params:         SortedMap[Int, Parameter],
-  enumCursorType: ComStmtExecutePacket.EnumCursorType
+  statementId:     Long,
+  params:          SortedMap[Int, Parameter],
+  enumCursorType:  ComStmtExecutePacket.EnumCursorType,
+  queryAttributes: Boolean = true
 ) extends RequestPacket:
 
   override protected def encodeBody: Attempt[BitVector] =
@@ -51,7 +52,8 @@ object ComStmtExecutePacket:
     params:               SortedMap[Int, Parameter],
     resultSetType:        Int,
     resultSetConcurrency: Int,
-    useCursorFetch:       Boolean
+    useCursorFetch:       Boolean,
+    queryAttributes:      Boolean
   ): ComStmtExecutePacket =
     val enumCursorType = (resultSetType, resultSetConcurrency, useCursorFetch) match {
       case (ResultSet.TYPE_FORWARD_ONLY, ResultSet.CONCUR_READ_ONLY, false) => EnumCursorType.CURSOR_TYPE_NO_CURSOR
@@ -63,7 +65,7 @@ object ComStmtExecutePacket:
         EnumCursorType.CURSOR_TYPE_NO_CURSOR
       case _ => EnumCursorType.PARAMETER_COUNT_AVAILABLE
     }
-    ComStmtExecutePacket(statementId, params, enumCursorType)
+    ComStmtExecutePacket(statementId, params, enumCursorType, queryAttributes)
 
   /**
    * Writes the parameter count as the length-encoded integer the protocol defines, as MySQL Connector/J does. A single
@@ -75,10 +77,19 @@ object ComStmtExecutePacket:
     else if count <= 16777215 then BitVector.fromByte(0xfd.toByte) ++ uint24L.encode(count).require
     else BitVector.fromByte(0xfe.toByte) ++ int64L.encode(count.toLong).require
 
+  /**
+   * Encodes the command as MySQL Connector/J does.
+   *
+   * The parameter count, and an empty name after each parameter type, are part of the command only when
+   * `CLIENT_QUERY_ATTRIBUTES` was agreed (MySQL 8.0.23 and later). A server without query attributes reads whatever
+   * follows the iteration count as the parameters themselves, so sending them there shifted every value. Without
+   * parameters nothing follows the iteration count, which is also what the 8.0.23 to 8.0.25 servers expect.
+   */
   val encoder: Encoder[ComStmtExecutePacket] = Encoder { comStmtExecute =>
-    val types = comStmtExecute.params.values.foldLeft(BitVector.empty) { (acc, param) =>
-      acc |+| uint16L.encode(param.columnDataType.code.toInt).require |+|
-        uint8L.encode(0x00).require // unsigned flag: 0x80 for unsigned, 0x00 for signed
+    val withNames = comStmtExecute.queryAttributes
+    val types     = comStmtExecute.params.values.foldLeft(BitVector.empty) { (acc, param) =>
+      val typeAndFlag = uint16L.encode(param.columnDataType.code.toInt).require
+      acc |+| typeAndFlag |+| (if withNames then BitVector.fromByte(0) else BitVector.empty)
     }
 
     val values = comStmtExecute.params.values.foldLeft(BitVector.empty) { (acc, param) =>
@@ -87,7 +98,6 @@ object ComStmtExecutePacket:
 
     val paramCount = comStmtExecute.params.size
 
-    // Flag if parameters must be re-bound
     val newParamsBindFlag =
       if paramCount == 1 && comStmtExecute.params.values
           .map(_.columnDataType)
@@ -96,17 +106,17 @@ object ComStmtExecutePacket:
       then BitVector(0)
       else BitVector(1)
 
-    Attempt.successful(
-      BitVector(CommandId.COM_STMT_EXECUTE) |+|
-        uint32L.encode(comStmtExecute.statementId).require |+|
-        BitVector(comStmtExecute.enumCursorType.code) |+|
-        uint32L.encode(1L).require |+|
-        lengthEncoded(paramCount) |+|
-        nullBitmap(comStmtExecute.params.values.map(_.columnDataType).toList) |+|
-        newParamsBindFlag |+|
-        types |+|
-        values
-    )
+    val header = BitVector(CommandId.COM_STMT_EXECUTE) |+| uint32L.encode(comStmtExecute.statementId).require |+|
+      BitVector(comStmtExecute.enumCursorType.code) |+| uint32L.encode(1L).require
+
+    val parameters =
+      if paramCount == 0 then BitVector.empty
+      else
+        (if withNames then lengthEncoded(paramCount) else BitVector.empty) |+|
+          nullBitmap(comStmtExecute.params.values.map(_.columnDataType).toList) |+|
+          newParamsBindFlag |+| types |+| values
+
+    Attempt.successful(header |+| parameters)
   }
 
   // @see https://dev.mysql.com/doc/dev/mysql-server/latest/mysql__com_8h.html
