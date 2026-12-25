@@ -160,7 +160,9 @@ libraryDependencies ++= Seq(
 )
 ```
 
-`ldbc-testkit-munit` provides `LdbcSuite`, a base trait that extends MUnit's `CatsEffectSuite` and offers `ephemeralTest` (auto-rollback after each test) and `persistentTest` (actual commits, for DDL).
+Add the driver you test against (`ldbc-mysql` or `ldbc-connector`) as well; the test kit works with either, through `ldbc.sql.DataSource`.
+
+`ldbc-testkit-munit` provides `LdbcSuite`, a base trait that extends MUnit's `CatsEffectSuite` and offers `ephemeralTest` (auto-rollback after each test) and `persistentTest` (actual commits, for DDL). For an effect other than Cats Effect's `IO`, such as ZIO's `Task`, extend `LdbcFunSuite[F]` and implement `unsafeToFuture`, which tells MUnit how to run an `F` value.
 
 ### Code Generation from SQL Files
 

@@ -157,6 +157,7 @@ On the other hand, **the query-building APIs are the same as in 0.8.x**: the `sq
 | 7 | Server-sent `08xxx` errors are no longer transient | Code catching `SQLTransientConnectionException` for errors the server reports (`ldbc-mysql`) |
 | 8 | `execute` reports whether the first result is a result set | Code relying on `execute()` returning whether rows were found |
 | 9 | Failed writes are reported on Scala.js | Scala.js code that relied on a failed write looking successful (`ldbc-net`) |
+| 10 | `ldbc-testkit` works with any `DataSource` and effect | Code calling `RollbackHandler` directly / builds relying on `ldbc-testkit` bringing in `ldbc-connector` |
 
 ### 1. `DataSource` moved to `ldbc.sql`, and `getConnection`'s return type changed
 
@@ -310,6 +311,15 @@ Errors the server sends with an SQLSTATE of class `08` (connection exception) ar
 ### 9. Failed writes are reported on Scala.js
 
 On Scala.js, a write that Node.js reported as failed used to be treated as successful. `ldbc-net` now raises the error, so the failure surfaces at the write instead of at a later read.
+
+### 10. `ldbc-testkit` works with any `DataSource` and effect
+
+`ldbc-testkit` and `ldbc-testkit-munit` no longer depend on `ldbc-connector`. They take any `ldbc.sql.DataSource[F]`, so they test both `ldbc-mysql` and `ldbc-connector`, with any effect that has an `ldbc.effect.Async` instance.
+
+- **Add the driver yourself.** `ldbc-testkit` used to bring in `ldbc-connector`. Add `ldbc-mysql` (or `ldbc-connector`) to the test dependencies.
+- **`LdbcSuite#dataSource` is a `DataSource[IO]`.** Overriding it with a `MySQLDataSource[IO, Unit]` of either driver still compiles.
+- **`RollbackHandler.resource` returns an `ldbc.effect.Resource`** instead of a `cats.effect.Resource`, and requires an `ldbc.effect.Async[F]` instance (for `IO`, `import ldbc.catseffect.given`). Call `.use` on it as before, or convert it with `ldbc.catseffect.toIOResource`. An effect other than `IO`, `Task` or `Fx` (an arbitrary `F[_]: cats.effect.Async`) is no longer supported.
+- **For effects other than `IO`**, extend the new `LdbcFunSuite[F]` and implement `unsafeToFuture`, which tells MUnit how to run an `F` value. `RollbackHandler.connection` gives the rolled-back connection itself, for building the connector of a bridge such as `ldbc.future.Connector.fromConnection`.
 
 ### `ldbc-mysql`'s `Parameter` is a new implementation for the effect-agnostic driver
 

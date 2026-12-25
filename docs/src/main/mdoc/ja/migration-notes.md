@@ -157,6 +157,7 @@ val connector = Connector.fromDataSource(datasource)
 | 7 | サーバーが返す `08xxx` のエラーは一時的なエラーではなくなった | サーバーが返したエラーを `SQLTransientConnectionException` で受けていたコード（`ldbc-mysql`） |
 | 8 | `execute` は最初の結果が結果セットかどうかを返す | `execute()` の戻り値を「行があったか」として使っていたコード |
 | 9 | Scala.js で書き込みの失敗を報告する | 書き込みの失敗が成功に見えることに頼っていた Scala.js のコード（`ldbc-net`） |
+| 10 | `ldbc-testkit` があらゆる `DataSource` とエフェクトに対応 | `RollbackHandler` を直接呼ぶコード／`ldbc-testkit` が `ldbc-connector` を持ち込むことに頼っていたビルド |
 
 ### 1. `DataSource` が `ldbc.sql` へ移動し、`getConnection` の戻り値が変わりました
 
@@ -310,6 +311,15 @@ ZIO で `ZStream` を使う場合は `ldbc-zio` を追加し、`query.stream(con
 ### 9. Scala.js で書き込みの失敗を報告するようになりました
 
 Scala.js では、Node.js が失敗として報告した書き込みを、成功として扱っていました。`ldbc-net` はこのエラーを投げるようになったので、失敗は後の読み取りではなく、書き込みの時点で表に出ます。
+
+### 10. `ldbc-testkit` があらゆる `DataSource` とエフェクトに対応しました
+
+`ldbc-testkit` と `ldbc-testkit-munit` は `ldbc-connector` に依存しなくなりました。任意の `ldbc.sql.DataSource[F]` を受け取るので、`ldbc-mysql` と `ldbc-connector` のどちらもテストでき、`ldbc.effect.Async` のインスタンスがあるどのエフェクトでも使えます。
+
+- **ドライバは自分で追加してください。** これまでは `ldbc-testkit` が `ldbc-connector` を持ち込んでいました。テストの依存に `ldbc-mysql`（または `ldbc-connector`）を追加してください。
+- **`LdbcSuite#dataSource` は `DataSource[IO]` になりました。** どちらのドライバの `MySQLDataSource[IO, Unit]` で override しても、そのままコンパイルできます。
+- **`RollbackHandler.resource` は `cats.effect.Resource` ではなく `ldbc.effect.Resource` を返し**、`ldbc.effect.Async[F]` のインスタンスを必要とします（`IO` なら `import ldbc.catseffect.given`）。これまでどおり `.use` で使うか、`ldbc.catseffect.toIOResource` で変換してください。`IO`・`Task`・`Fx` 以外のエフェクト（任意の `F[_]: cats.effect.Async`）には対応しなくなりました。
+- **`IO` 以外のエフェクトでは**、新しい `LdbcFunSuite[F]` を継承し、MUnit に `F` の値の実行方法を教える `unsafeToFuture` を実装します。`RollbackHandler.connection` はロールバックされる接続そのものを返すので、`ldbc.future.Connector.fromConnection` のようなブリッジのコネクタを自分で組み立てられます。
 
 ### `ldbc-mysql` の `Parameter` はエフェクト非依存ドライバ向けの新実装
 
