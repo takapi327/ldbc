@@ -120,7 +120,7 @@ import ldbc.dsl.*
 // Retry implementation example - combining IO and DBIO
 def retryWithBackoff[F[_]: Sync, A](
   dbioOperation: DBIO[A], 
-  connector: Connector[F],
+  connector: ldbc.Connector[F],
   maxRetries: Int = 3, 
   initialDelay: FiniteDuration = 100.millis,
   maxDelay: FiniteDuration = 2.seconds
@@ -142,7 +142,7 @@ def retryWithBackoff[F[_]: Sync, A](
 // Example with concrete IO type
 def retryDatabaseOperation[A](
   operation: DBIO[A],
-  connector: Connector[IO],
+  connector: ldbc.Connector[IO],
   maxRetries: Int = 3
 ): IO[A] =
   retryWithBackoff(operation, connector, maxRetries)

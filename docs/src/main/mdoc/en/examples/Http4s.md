@@ -90,7 +90,7 @@ Main options available in connection configuration:
 Define Http4s routes and incorporate ldbc queries:
 
 ```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     for
       cities <- cityTable.selectAll.query.to[List].readOnly(connector)
@@ -123,7 +123,7 @@ object Main extends ResourceApp.Forever:
 Example of implementing searches with specific conditions or complex queries:
 
 ```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" / "search" / name =>
     for
       cities <- cityTable.filter(_.name === name).query.to[List].readOnly(connector)
@@ -150,7 +150,7 @@ private def handleDatabaseError[A](action: IO[A]): IO[Response[IO]] =
       InternalServerError(s"Database error: ${error.getMessage}")
   }
 
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     handleDatabaseError {
       cityTable.selectAll.query.to[List].readOnly(connector)

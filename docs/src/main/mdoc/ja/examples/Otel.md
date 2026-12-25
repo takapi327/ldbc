@@ -49,7 +49,7 @@ import ldbc.otel4s.Otel4sTelemetry
 
 val serviceName = "my-ldbc-app"
 
-val resource: Resource[IO, Connector[IO]] =
+val resource: Resource[IO, ldbc.Connector[IO]] =
   for
     otel   <- Resource
                 .eval(IO.delay(GlobalOpenTelemetry.get))
@@ -186,7 +186,7 @@ object Main extends IOApp.Simple:
 
   private val serviceName = "ldbc-otel-example"
 
-  private def setupObservability: Resource[IO, Connector[IO]] =
+  private def setupObservability: Resource[IO, ldbc.Connector[IO]] =
     for
       otel   <- Resource
                   .eval(IO.delay(GlobalOpenTelemetry.get))

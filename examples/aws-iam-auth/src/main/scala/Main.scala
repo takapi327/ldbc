@@ -12,15 +12,14 @@ import cats.effect.std.{ Console, Env }
 import io.circe.*
 import io.circe.syntax.*
 
-import org.typelevel.otel4s.metrics.MeterProvider
-import org.typelevel.otel4s.trace.TracerProvider
-
 import ldbc.dsl.*
 
-import ldbc.connector.*
-
 import ldbc.amazon.plugin.AwsIamAuthenticationPlugin
+import ldbc.catseffect.{ *, given }
 import ldbc.logging.*
+import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
+import ldbc.net.SSL
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 import org.http4s.*
 import org.http4s.circe.CirceEntityEncoder.*
@@ -68,7 +67,7 @@ object Main extends ResourceApp.Forever:
       ) >> Console[IO].printStackTrace(failure)
   }
 
-  private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+  private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
     case GET -> Root / "healthcheck" => Ok("Healthcheck")
     case GET -> Root / "cities"      =>
       for
@@ -87,12 +86,14 @@ object Main extends ResourceApp.Forever:
                     case Some(v) => IO.pure(v)
                     case None    => IO.raiseError(new RuntimeException("AURORA_USER is not set"))
                   })
-      config = MySQLConfig.default.setHost(hostname).setUser(username).setDatabase("world").setSSL(SSL.Trusted)
-      plugin = AwsIamAuthenticationPlugin.default[IO]("ap-northeast-1", hostname, username)
-      given TracerProvider[IO] = TracerProvider.noop[IO]
-      given MeterProvider[IO]  = MeterProvider.noop[IO]
-      datasource <- MySQLDataSource.pooling[IO](config, plugins = List(plugin))
-      connector = Connector.fromDataSource(datasource, Some(logHandler))
+      config     = MySQLConfig.default.setHost(hostname).setUser(username).setDatabase("world").setSSL(SSL.System)
+      plugin     = AwsIamAuthenticationPlugin.default[IO]("ap-northeast-1", hostname, username)
+      datasource = MySQLDataSource.fromConfig[IO](config).setPlugins(plugin)
+      pool <-
+        toIOResource(
+          PooledDataSource.fromDataSource[IO](ConnectionPoolConfig(minConnections = 2, maxConnections = 10), datasource)
+        )
+      connector = Connector.fromDataSource(pool, logHandler)
       _ <- EmberServerBuilder
              .default[IO]
              .withHost(host"0.0.0.0")

@@ -479,7 +479,7 @@ lazy val http4sExample = crossProject(JVMPlatform)
       "io.circe"      %% "circe-generic"       % "0.14.10"
     )
   )
-  .dependsOn(connector, schema)
+  .dependsOn(mysql, catsEffect, schema)
 
 lazy val hikariCPExample = crossProject(JVMPlatform)
   .crossType(CrossType.Pure)
@@ -511,7 +511,7 @@ lazy val otelExample = crossProject(JVMPlatform)
       "-Dotel.metrics.exporter=none"
     )
   )
-  .dependsOn(connector, dsl)
+  .dependsOn(mysql, catsEffect, otel4s, dsl)
 
 lazy val zioExample = crossProject(JVMPlatform)
   .crossType(CrossType.Pure)
@@ -522,7 +522,7 @@ lazy val zioExample = crossProject(JVMPlatform)
       "dev.zio" %% "zio-http" % "3.11.6"
     )
   )
-  .dependsOn(connector, dsl, zioInterop)
+  .dependsOn(mysql, pool, zio, dsl)
 
 lazy val awsIamAuthExample = crossProject(JVMPlatform)
   .crossType(CrossType.Pure)
@@ -536,7 +536,7 @@ lazy val awsIamAuthExample = crossProject(JVMPlatform)
       "io.circe"   %% "circe-generic"       % "0.14.10"
     )
   )
-  .dependsOn(connector, awsAuthenticationPlugin, dsl)
+  .dependsOn(mysql, catsEffect, pool, awsAuthenticationPlugin, dsl)
 
 lazy val testkitExample = crossProject(JVMPlatform)
   .crossType(CrossType.Pure)

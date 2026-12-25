@@ -15,7 +15,7 @@ import cats.effect.syntax.all.*
 import ldbc.Connector
 import ldbc.dsl.*
 
-def limitedConcurrency[A](program: DBIO[A], connector: Connector[IO], maxConcurrent: Int): IO[A] =
+def limitedConcurrency[A](program: DBIO[A], connector: ldbc.Connector[IO], maxConcurrent: Int): IO[A] =
   Semaphore[IO](maxConcurrent).flatMap { sem =>
     sem.permit.use(_ => program.readOnly(connector))
   }

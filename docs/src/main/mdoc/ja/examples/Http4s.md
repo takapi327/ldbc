@@ -90,7 +90,7 @@ private def datasource =
 Http4sのルートを定義し、ldbcのクエリを組み込みます：
 
 ```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     for
       cities <- cityTable.selectAll.query.to[List].readOnly(connector)
@@ -123,7 +123,7 @@ object Main extends ResourceApp.Forever:
 特定の条件での検索や、複雑なクエリを実装する例：
 
 ```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" / "search" / name =>
     for
       cities <- cityTable.filter(_.name === name).query.to[List].readOnly(connector)
@@ -150,7 +150,7 @@ private def handleDatabaseError[A](action: IO[A]): IO[Response[IO]] =
       InternalServerError(s"Database error: ${error.getMessage}")
   }
 
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     handleDatabaseError {
       cityTable.selectAll.query.to[List].readOnly(connector)
