@@ -107,7 +107,7 @@ private[ldbc] object QueryRenderer:
    * When the statement is an INSERT that [[multiValuesTemplate]] can rewrite, only the bound
    * `( ... )` rows of its `VALUES` clause are returned, so that the caller can join the rows with `,`
    * between [[MultiValuesTemplate.head]] and [[MultiValuesTemplate.tail]]. Every other INSERT, and
-   * every UPDATE/DELETE, is returned as a fully bound statement for the caller to join with `;`.
+   * every UPDATE/DELETE/CALL, is returned as a fully bound statement for the caller to join with `;`.
    *
    * Placeholders are located by scanning the unbound statement while skipping quoted text and
    * comments, so a bound value can never move a placeholder or the boundary of the `VALUES` row.
@@ -124,9 +124,10 @@ private[ldbc] object QueryRenderer:
         multiValuesTemplate(original) match
           case Some(template) => renderAt(template.row, template.rowPlaceholders, params, noBackslashEscapes)
           case None           => renderAt(original, placeholders, params, noBackslashEscapes)
-      case q if q.startsWith("update") || q.startsWith("delete") =>
+      case q if q.startsWith("update") || q.startsWith("delete") || q.startsWith("call") =>
         renderAt(original, placeholders, params, noBackslashEscapes)
-      case _ => throw new IllegalArgumentException("The batch query must be an INSERT, UPDATE, or DELETE statement.")
+      case _ =>
+        throw new IllegalArgumentException("The batch query must be an INSERT, UPDATE, DELETE or CALL statement.")
 
   /**
    * An INSERT statement split around the `( ... )` rows of its `VALUES` clause, so that a batch can be

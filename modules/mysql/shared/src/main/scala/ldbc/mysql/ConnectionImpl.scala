@@ -249,14 +249,14 @@ private[ldbc] case class ConnectionImpl[F[_]](
           resultSet.asInstanceOf[ResultSetImpl[F]],
           isFunctionCall = false
         )
-      params                  <- Ref.of(SortedMap.empty[Int, Parameter])
-      batchedArgs             <- Ref.of(Vector.empty[String])
-      statementClosed         <- Ref.of[F, Boolean](false)
-      resultSetClosed         <- Ref.of[F, Boolean](false)
-      currentResultSet        <- Ref.of[F, Option[ResultSet[F]]](None)
-      outputParameterResult   <- Ref.of[F, Option[ResultSetImpl[F]]](None)
-      resultSets              <- Ref.of(List.empty[ResultSetImpl[F]])
-      parameterIndexToRsIndex <-
+      params                     <- Ref.of(SortedMap.empty[Int, Parameter])
+      batchedArgs                <- Ref.of(Vector.empty[String])
+      statementClosed            <- Ref.of[F, Boolean](false)
+      resultSetClosed            <- Ref.of[F, Boolean](false)
+      currentResultSet           <- Ref.of[F, Option[ResultSet[F]]](None)
+      outputParameterResult      <- Ref.of[F, Option[ResultSetImpl[F]]](None)
+      outputParametersRegistered <- Ref.of(false)
+      parameterIndexToRsIndex    <-
         Ref.of(
           List
             .fill(paramInfo.numParameters)(CallableStatementImpl.NOT_OUTPUT_PARAMETER_INDICATOR)
@@ -281,7 +281,7 @@ private[ldbc] case class ConnectionImpl[F[_]](
       resultSetClosed,
       currentResultSet,
       outputParameterResult,
-      resultSets,
+      outputParametersRegistered,
       parameterIndexToRsIndex,
       updateCount,
       remainingResults,
