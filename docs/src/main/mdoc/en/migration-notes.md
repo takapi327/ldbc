@@ -153,6 +153,10 @@ On the other hand, **the query-building APIs are the same as in 0.8.x**: the `sq
 | 3 | `Sync[DBIO]` became `MonadError[DBIO, Throwable]` | Code requiring `Sync` for `DBIO` |
 | 4 | cats-effect-derived operations removed from the Free algebra | Code implementing its own interpreter (`Visitor`) |
 | 5 | Transitive dependency changes | Code relying on fs2 / cats-effect coming in via `ldbc-dsl` / `ldbc-core` |
+| 6 | A connection closed mid-read is reported as `EofException` | Code catching `SQLTimeoutException` to detect a closed connection (`ldbc-mysql`) |
+| 7 | Server-sent `08xxx` errors are no longer transient | Code catching `SQLTransientConnectionException` for errors the server reports (`ldbc-mysql`) |
+| 8 | `execute` reports whether the first result is a result set | Code relying on `execute()` returning whether rows were found |
+| 9 | Failed writes are reported on Scala.js | Scala.js code that relied on a failed write looking successful (`ldbc-net`) |
 
 ### 1. `DataSource` moved to `ldbc.sql`, and `getConnection`'s return type changed
 
@@ -291,6 +295,22 @@ In addition, `drainRows` was added to `ResultSetOp.Visitor` (an operation that d
 
 If you relied on cats-effect or fs2 reaching your classpath via `ldbc-dsl` / `ldbc-core`, add those dependencies explicitly, or add `ldbc-cats-effect`. `ldbc-connector` still depends on cats-effect / fs2, and in 0.9.x it additionally depends on `ldbc-cats-effect`, so nothing is missing from your classpath if you use `ldbc-connector`.
 
+### 6. A connection closed mid-read is reported as `EofException`
+
+When the server closes the connection before a whole packet has been read, `ldbc-mysql` raises `ldbc.mysql.exception.EofException` (a `ldbc.sql.SQLException`), so that it can be told apart from a timeout. `ldbc-connector` reported the same situation as `SQLTimeoutException`. Code that caught `SQLTimeoutException` to detect a closed connection should catch `EofException` (or `SQLException`) instead.
+
+### 7. Server-sent `08xxx` errors are no longer transient
+
+Errors the server sends with an SQLSTATE of class `08` (connection exception) are now `SQLNonTransientConnectionException`, as in JDBC and MySQL Connector/J; `08000` used to be `SQLTransientConnectionException`. Failures of the connection detected on the client side, such as a broken socket, are still `SQLTransientConnectionException`, so "may succeed on retry with another connection" stays on the transient side.
+
+### 8. `execute` reports whether the first result is a result set
+
+`Statement.execute(sql)` and `PreparedStatement.execute()` now return `true` exactly when the first result is a result set, as JDBC defines it. They used to return whether the result set had any rows, and chose how to read the reply from the first word of the SQL, so a `CALL` was read as an update. The kind of result is now taken from the server's reply, in both `ldbc-mysql` and `ldbc-connector`.
+
+### 9. Failed writes are reported on Scala.js
+
+On Scala.js, a write that Node.js reported as failed used to be treated as successful. `ldbc-net` now raises the error, so the failure surfaces at the write instead of at a later read.
+
 ### `ldbc-mysql`'s `Parameter` is a new implementation for the effect-agnostic driver
 
 `ldbc.mysql.data.Parameter` follows the same design as `ldbc-connector`'s `Parameter` (which became a `sealed trait` with `sql` removed in 0.8.0). Turning a string into a SQL literal is done only through `ldbc.mysql.data.QueryRenderer`, and `Parameter` itself only exposes a sql_mode-independent `toString` (for diagnostics). This is an internal API of the new `ldbc-mysql` module and does not affect typical user code.
@@ -309,7 +329,31 @@ When using the `ldbc-mysql` effect bridges, the following are additionally requi
 | | 0.8.x | 0.9.0 |
 |---|---|---|
 | Java versions | 17, 21, 25 | unchanged |
-| Scala versions | 3.3.x / 3.8.x | unchanged |
+| Scala versions | 3.3.x / 3.8.x | 3.3.x / 3.9.x |
+
+## Behaviour Changes and New Settings
+
+These do not require code changes, but they change what you observe or add settings.
+
+**Connections**
+
+- **Login timeout**: `MySQLConfig` / `MySQLDataSource` / `Connection` gain `loginTimeout` (`setLoginTimeout`), which bounds the handshake once the TCP connection is established (the server's greeting, TLS and authentication). As in MySQL Connector/J there is no limit by default. `readTimeout` now also bounds waiting for the greeting. `ldbc-connector` has the same setting.
+- **`DataSource#withLoginTimeout`**: the `ldbc.sql.DataSource` SPI gains `withLoginTimeout`, next to `withConnectTimeout`. A pool calls it so that a connection attempt it has given up on still ends; implementations that cannot bound the handshake keep the default, which returns the data source unchanged.
+- **Older servers and proxies**: the client now requests only the capabilities the server announces, so servers or proxies without `CLIENT_DEPRECATE_EOF` (MySQL before 5.7.5) or `CLIENT_QUERY_ATTRIBUTES` (MySQL before 8.0.23) are read correctly, including server-side prepared statements.
+
+**Statements and results**
+
+- **Multiple results**: results after the first one, such as the result sets of a `CALL`, are kept and handed out through `getMoreResults` / `getResultSet` / `getUpdateCount`, as in MySQL Connector/J. A `CallableStatement` no longer returns its first result set twice.
+- **`CallableStatement` batches**: `addBatch` / `executeBatch` now work for `CALL`. As in Connector/J, a batch is refused when output parameters are registered.
+- **Metadata**: `supportsResultSetConcurrency` answers `false` for `CONCUR_UPDATABLE`, since updatable result sets are not implemented. `getColumnDisplaySize` / `getPrecision` now report the column length (they used to report a fixed field of the protocol), and column flags such as `AUTO_INCREMENT` are read in full.
+
+**Cats Effect imports**
+
+- With `ldbc-mysql`, write `import ldbc.catseffect.{ *, given }`: the `Concurrent[IO]` instance the driver runs on is a `given`, which a wildcard import does not bring in.
+
+**Connection pool**
+
+- See [Connection Pooling](/en/reference/Pooling.md) for how `connectionTimeout` now also bounds establishing a connection, the new `PoolStatus.creating`, retries within the acquisition window, and the circuit breaker counting consecutive failures.
 
 ## Migration Guide
 

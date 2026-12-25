@@ -153,6 +153,10 @@ val connector = Connector.fromDataSource(datasource)
 | 3 | `Sync[DBIO]` が `MonadError[DBIO, Throwable]` に | `DBIO` に `Sync` を要求しているコード |
 | 4 | Free 代数から cats-effect 由来の操作を削除 | 独自の解釈器（`Visitor`）を実装しているコード |
 | 5 | 推移的依存の変更 | `ldbc-dsl` / `ldbc-core` 経由で fs2 / cats-effect を得ていたコード |
+| 6 | 読み取り中に閉じられた接続は `EofException` になる | 接続が閉じたことを `SQLTimeoutException` で見分けていたコード（`ldbc-mysql`） |
+| 7 | サーバーが返す `08xxx` のエラーは一時的なエラーではなくなった | サーバーが返したエラーを `SQLTransientConnectionException` で受けていたコード（`ldbc-mysql`） |
+| 8 | `execute` は最初の結果が結果セットかどうかを返す | `execute()` の戻り値を「行があったか」として使っていたコード |
+| 9 | Scala.js で書き込みの失敗を報告する | 書き込みの失敗が成功に見えることに頼っていた Scala.js のコード（`ldbc-net`） |
 
 ### 1. `DataSource` が `ldbc.sql` へ移動し、`getConnection` の戻り値が変わりました
 
@@ -291,6 +295,22 @@ ZIO で `ZStream` を使う場合は `ldbc-zio` を追加し、`query.stream(con
 
 `ldbc-dsl` / `ldbc-core` 経由で cats-effect や fs2 がクラスパスに入ることを当てにしていた場合は、明示的に依存を追加するか、`ldbc-cats-effect` を追加してください。`ldbc-connector` は従来どおり cats-effect / fs2 に依存しており、0.9.x では新たに `ldbc-cats-effect` にも依存します。そのため `ldbc-connector` を使っている場合、クラスパス上で不足するものはありません。
 
+### 6. 読み取り中に閉じられた接続は `EofException` になりました
+
+パケットを読み終える前にサーバーが接続を閉じると、`ldbc-mysql` は `ldbc.mysql.exception.EofException`（`ldbc.sql.SQLException` の一種）を投げます。タイムアウトと見分けられるようにするためです。`ldbc-connector` は、同じ状況を `SQLTimeoutException` として報告していました。接続が閉じたことを `SQLTimeoutException` で見分けていたコードは、`EofException`（または `SQLException`）で受けるように変えてください。
+
+### 7. サーバーが返す `08xxx` のエラーは一時的なエラーではなくなりました
+
+サーバーが SQLSTATE のクラス `08`（接続の例外）で返すエラーは、JDBC と MySQL Connector/J と同じく `SQLNonTransientConnectionException` になりました。以前は `08000` が `SQLTransientConnectionException` になっていました。ソケットの切断など、クライアント側で検出した接続の失敗は、引き続き `SQLTransientConnectionException` です。「別の接続で再試行すれば成功しうる」失敗は、一時的なエラーの側に残ります。
+
+### 8. `execute` は最初の結果が結果セットかどうかを返すようになりました
+
+`Statement.execute(sql)` と `PreparedStatement.execute()` は、JDBC の定義どおり、最初の結果が結果セットのときにだけ `true` を返すようになりました。以前は結果セットに行があるかどうかを返していて、応答の読み方も SQL の先頭の語で決めていたため、`CALL` を更新として読んでいました。結果の種類は、`ldbc-mysql` と `ldbc-connector` のどちらでも、サーバーの応答から判断するようになりました。
+
+### 9. Scala.js で書き込みの失敗を報告するようになりました
+
+Scala.js では、Node.js が失敗として報告した書き込みを、成功として扱っていました。`ldbc-net` はこのエラーを投げるようになったので、失敗は後の読み取りではなく、書き込みの時点で表に出ます。
+
 ### `ldbc-mysql` の `Parameter` はエフェクト非依存ドライバ向けの新実装
 
 `ldbc.mysql.data.Parameter` は、`ldbc-connector` の `Parameter`（0.8.0 で `sealed trait` 化・`sql` 削除済み）と同じ設計です。文字列の SQL リテラル化は `ldbc.mysql.data.QueryRenderer` を通してのみ行われ、`Parameter` 自身は sql_mode 非依存の `toString`（診断用）しか公開しません。これは新モジュール `ldbc-mysql` の内部 API であり、通常のユーザーコードには影響しません。
@@ -309,7 +329,31 @@ ZIO で `ZStream` を使う場合は `ldbc-zio` を追加し、`query.stream(con
 | | 0.8.x | 0.9.0 |
 |---|---|---|
 | Java バージョン | 17、21、25 | 変更なし |
-| Scala バージョン | 3.3.x / 3.8.x | 変更なし |
+| Scala バージョン | 3.3.x / 3.8.x | 3.3.x / 3.9.x |
+
+## 振る舞いの変更と新しい設定
+
+コードの書き換えは要りませんが、見える振る舞いが変わるものや、新しく加わった設定です。
+
+**接続**
+
+- **ログインタイムアウト**: `MySQLConfig` / `MySQLDataSource` / `Connection` に `loginTimeout`（`setLoginTimeout`）を追加しました。TCP の接続ができたあとのハンドシェイク（サーバーの greeting、TLS、認証）にかかる時間を区切ります。MySQL Connector/J と同じく、既定では無制限です。`readTimeout` は、greeting を待つ時間にも効くようになりました。`ldbc-connector` にも同じ設定があります。
+- **`DataSource#withLoginTimeout`**: `ldbc.sql.DataSource` の SPI に、`withConnectTimeout` と並んで `withLoginTimeout` を追加しました。プールはこれを呼んで、自分が待つのをあきらめた接続の試行も、きちんと終わるようにします。ハンドシェイクを区切れない実装は、何もせずそのまま返す既定の実装のままでかまいません。
+- **古いサーバーやプロキシ**: サーバーが示した能力だけを要求するようになりました。そのため、`CLIENT_DEPRECATE_EOF` に対応しないサーバーやプロキシ（MySQL 5.7.5 より前）や、`CLIENT_QUERY_ATTRIBUTES` に対応しないもの（MySQL 8.0.23 より前）でも、サーバー側プリペアドを含めて正しく読めます。
+
+**ステートメントと結果**
+
+- **複数の結果**: `CALL` が返す結果セットのように、2 つ目以降の結果を保持し、MySQL Connector/J と同じく `getMoreResults` / `getResultSet` / `getUpdateCount` で取り出せるようになりました。`CallableStatement` が最初の結果セットを 2 回返すこともなくなりました。
+- **`CallableStatement` のバッチ**: `CALL` で `addBatch` / `executeBatch` が使えるようになりました。Connector/J と同じく、OUT パラメーターを登録しているときはバッチを拒否します。
+- **メタデータ**: 更新できる結果セットは実装していないので、`supportsResultSetConcurrency` は `CONCUR_UPDATABLE` に `false` を返します。`getColumnDisplaySize` / `getPrecision` は列の長さを返すようになりました（以前はプロトコルの固定の値を返していました）。`AUTO_INCREMENT` などの列のフラグも、すべて読み取るようになりました。
+
+**Cats Effect の import**
+
+- `ldbc-mysql` では `import ldbc.catseffect.{ *, given }` と書いてください。ドライバが動くための `Concurrent[IO]` は `given` で定義されていて、ワイルドカードの import では読み込まれません。
+
+**コネクションプール**
+
+- `connectionTimeout` が接続の確立にも効くようになったこと、新しい `PoolStatus.creating`、取得を待つ時間の中での再試行、連続した失敗を数えるサーキットブレーカーについては、[コネクションプール](/ja/reference/Pooling.md)を参照してください。
 
 ## 移行ガイド
 

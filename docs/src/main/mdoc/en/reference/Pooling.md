@@ -71,7 +71,7 @@ trait CircuitBreaker[F[_]]:
 ```
 
 Configuration parameters:
-- `maxFailures`: Number of failures before transitioning to Open state (default: 5)
+- `maxFailures`: Number of **consecutive** failures before transitioning to Open state; a success while Closed resets the count (default: 5)
 - `resetTimeout`: Time before transitioning from Open to Half-Open state (default: 60 seconds)
 - `exponentialBackoffFactor`: Timeout increase factor on failure (default: 2.0)
 - `maxResetTimeout`: Maximum reset timeout (default: 5 minutes)
@@ -211,6 +211,18 @@ Control transactions through the `Connection` API (`setAutoCommit`, `commit`, `r
 
 Session state outside the `Connection` API, such as user variables, temporary tables and named locks taken with `GET_LOCK`, is not reset either.
 
+## Establishing Connections
+
+`connectionTimeout` is the longest `getConnection` waits for a connection. When the pool is built with `PooledDataSource.fromDataSource`, it also bounds how long establishing one physical connection may take:
+
+- **TCP connect**: the pool passes `connectionTimeout` to `DataSource#withConnectTimeout`. A shorter `connectTimeout` set on the data source is kept, so a data source behaves the same whether it is pooled or used directly.
+- **Handshake**: the pool passes `connectionTimeout` plus 500 ms to `DataSource#withLoginTimeout`, as HikariCP hands the driver its login timeout. The pool has stopped waiting by then; the timeout is what makes an attempt against a server that accepted the TCP connection but never answers end and release its socket, instead of running on.
+- **Retries**: a failed attempt to create a connection is retried while the caller is still within its `connectionTimeout`, rather than failing the acquisition at the first error.
+
+`PoolStatus` reports the connections being established in `creating`, next to `total`, `active`, `idle` and `waiting`. `committed` (`total + creating`) is the number of connections the pool holds or has committed to establishing.
+
+The circuit breaker protects connection creation: it opens after `maxFailures` **consecutive** failures, and a success in between resets the count.
+
 ## Background Tasks
 
 ldbc-pool runs multiple background tasks to maintain pool health:
@@ -338,7 +350,7 @@ val poolWithHooks = PooledDataSource.fromDataSourceWithBeforeAfter[IO, SessionCo
 
 CircuitBreaker is configured automatically internally, with the following default values in the current implementation:
 
-- `maxFailures`: 5 (threshold for transitioning to Open state)
+- `maxFailures`: 5 consecutive failures (threshold for transitioning to Open state)
 - `resetTimeout`: 30 seconds (time before transitioning to Half-Open state)
 - `exponentialBackoffFactor`: 2.0 (backoff factor)
 - `maxResetTimeout`: 5 minutes (maximum reset timeout)

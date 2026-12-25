@@ -71,7 +71,7 @@ trait CircuitBreaker[F[_]]:
 ```
 
 設定パラメータ：
-- `maxFailures`: Open状態に移行するまでの失敗回数（デフォルト: 5）
+- `maxFailures`: Open状態に移行するまでの**連続した**失敗の回数。Closed のあいだに成功すると数え直します（デフォルト: 5）
 - `resetTimeout`: Open状態から Half-Open状態への移行までの時間（デフォルト: 60秒）
 - `exponentialBackoffFactor`: 失敗時のタイムアウト増加係数（デフォルト: 2.0）
 - `maxResetTimeout`: 最大リセットタイムアウト（デフォルト: 5分）
@@ -211,6 +211,18 @@ trait CircuitBreaker[F[_]]:
 
 ユーザー変数、一時テーブル、`GET_LOCK` で取得した名前付きロックなど、`Connection` の API の外にあるセッションの状態も元に戻しません。
 
+## 接続の確立
+
+`connectionTimeout` は、`getConnection` が接続を待つ最長の時間です。`PooledDataSource.fromDataSource` でプールを作った場合は、物理的な接続を 1 つ確立するのにかけてよい時間の上限にもなります。
+
+- **TCP の接続**: プールは `connectionTimeout` を `DataSource#withConnectTimeout` に渡します。DataSource に設定した `connectTimeout` のほうが短ければ、そちらを使います。そのため、DataSource はプールに渡しても単体で使っても同じように振る舞います。
+- **ハンドシェイク**: プールは `connectionTimeout` に 500 ms を足した値を `DataSource#withLoginTimeout` に渡します。HikariCP がドライバにログインタイムアウトを渡すのと同じです。この時点でプールはもう待つのをやめていますが、このタイムアウトがあることで、TCP の接続は受け付けたのに応答しないサーバーへの試行も、続き続けることなく終わり、ソケットを解放します。
+- **再試行**: 接続の作成に失敗しても、最初のエラーで取得を失敗にはせず、呼び出し側の `connectionTimeout` の範囲内で作り直します。
+
+`PoolStatus` は、`total`・`active`・`idle`・`waiting` に加えて、確立している途中の接続の数を `creating` で返します。`committed`（`total + creating`）は、プールが持っている接続と、確立すると決めた接続の合計です。
+
+サーキットブレーカーは接続の作成を守ります。`maxFailures` 回**連続して**失敗すると開き、その間に 1 回でも成功すれば数え直します。
+
 ## バックグラウンドタスク
 
 ldbc-poolは、プールの健全性を維持するために複数のバックグラウンドタスクを実行します：
@@ -338,7 +350,7 @@ val poolWithHooks = PooledDataSource.fromDataSourceWithBeforeAfter[IO, SessionCo
 
 CircuitBreakerは内部で自動的に設定されますが、現在の実装では以下のデフォルト値が使用されます：
 
-- `maxFailures`: 5回（Open状態への移行閾値）
+- `maxFailures`: 連続 5 回（Open状態への移行閾値）
 - `resetTimeout`: 30秒（Half-Open状態への移行時間）
 - `exponentialBackoffFactor`: 2.0（バックオフ係数）
 - `maxResetTimeout`: 5分（最大リセットタイムアウト）
