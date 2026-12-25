@@ -8,9 +8,9 @@ package ldbc.tests
 
 import cats.effect.IO
 
-import org.typelevel.otel4s.trace.Tracer
-
 import fs2.io.file.Path
+
+import org.typelevel.otel4s.trace.Tracer
 
 import ldbc.connector.{ MySQLConfig, MySQLDataSource, SSL }
 

@@ -39,11 +39,11 @@ trait ClientCertificateTestBase extends CatsEffectSuite:
 
   /** Runs `program` while the JVM's system key store is [[keyStore]]. */
   protected def withSystemKeyStore[A](program: IO[A]): IO[A] =
-    val keys     = List("javax.net.ssl.keyStore", "javax.net.ssl.keyStorePassword", "javax.net.ssl.keyStoreType")
-    val values   = List(keyStore.toString, keyStorePassword, "PKCS12")
-    val set      = IO(keys.map(key => key -> Option(System.getProperty(key))))
+    val keys   = List("javax.net.ssl.keyStore", "javax.net.ssl.keyStorePassword", "javax.net.ssl.keyStoreType")
+    val values = List(keyStore.toString, keyStorePassword, "PKCS12")
+    val set    = IO(keys.map(key => key -> Option(System.getProperty(key))))
       .flatTap(_ => IO(keys.zip(values).foreach((key, value) => System.setProperty(key, value))))
-    val restore  = (saved: List[(String, Option[String])]) =>
+    val restore = (saved: List[(String, Option[String])]) =>
       IO(saved.foreach {
         case (key, Some(value)) => System.setProperty(key, value)
         case (key, None)        => System.clearProperty(key)
