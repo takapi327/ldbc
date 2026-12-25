@@ -303,7 +303,7 @@ class SharedPreparedStatementTest extends SharedPreparedStatement[IO], FTestPlat
       _ <- IO(
              assert(
                result.isLeft && result.left.exists(
-                 _.getMessage == "The batch query must be an INSERT, UPDATE, or DELETE statement."
+                 _.getMessage == "The batch query must be an INSERT, UPDATE, DELETE or CALL statement."
                )
              )
            )

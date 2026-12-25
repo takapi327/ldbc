@@ -309,7 +309,7 @@ class SharedPreparedStatementTest extends SharedPreparedStatement[Fx], FTestPlat
       _ <- Fx.delay(
              assert(
                result.isLeft && result.left.exists(
-                 _.getMessage == "The batch query must be an INSERT, UPDATE, or DELETE statement."
+                 _.getMessage == "The batch query must be an INSERT, UPDATE, DELETE or CALL statement."
                )
              )
            )

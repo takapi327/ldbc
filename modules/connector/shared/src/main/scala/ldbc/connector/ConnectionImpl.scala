@@ -262,14 +262,14 @@ private[ldbc] case class ConnectionImpl[F[_]: Tracer: Exchange: UUIDGen](
           resultSet.asInstanceOf[ResultSetImpl[F]],
           isFunctionCall = false
         )
-      params                  <- Ref[F].of(SortedMap.empty[Int, Parameter])
-      batchedArgs             <- Ref[F].of(Vector.empty[String])
-      statementClosed         <- Ref[F].of[Boolean](false)
-      resultSetClosed         <- Ref[F].of[Boolean](false)
-      currentResultSet        <- Ref[F].of[Option[ResultSet[F]]](None)
-      outputParameterResult   <- Ref[F].of[Option[ResultSetImpl[F]]](None)
-      resultSets              <- Ref[F].of(List.empty[ResultSetImpl[F]])
-      parameterIndexToRsIndex <-
+      params                     <- Ref[F].of(SortedMap.empty[Int, Parameter])
+      batchedArgs                <- Ref[F].of(Vector.empty[String])
+      statementClosed            <- Ref[F].of[Boolean](false)
+      resultSetClosed            <- Ref[F].of[Boolean](false)
+      currentResultSet           <- Ref[F].of[Option[ResultSet[F]]](None)
+      outputParameterResult      <- Ref[F].of[Option[ResultSetImpl[F]]](None)
+      outputParametersRegistered <- Ref[F].of(false)
+      parameterIndexToRsIndex    <-
         Ref[F].of(
           List
             .fill(paramInfo.numParameters)(CallableStatementImpl.NOT_OUTPUT_PARAMETER_INDICATOR)
@@ -294,7 +294,7 @@ private[ldbc] case class ConnectionImpl[F[_]: Tracer: Exchange: UUIDGen](
       resultSetClosed,
       currentResultSet,
       outputParameterResult,
-      resultSets,
+      outputParametersRegistered,
       parameterIndexToRsIndex,
       updateCount,
       remainingResults,
