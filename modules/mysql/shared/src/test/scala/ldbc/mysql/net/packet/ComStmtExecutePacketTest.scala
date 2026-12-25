@@ -56,29 +56,54 @@ class ComStmtExecutePacketTest extends FTestPlatform:
     )
   }
 
-  test("Bug #714: type descriptor should be uint16L type code followed by uint8L unsigned flag") {
-    // Per MySQL binary protocol, each parameter descriptor in the type list is:
-    //   bytes 0-1: type code    (uint16L, little-endian)
-    //   byte  2  : unsigned flag (0x80 = unsigned, 0x00 = signed)
-    //
-    // For 2 signed INT parameters the type section should be exactly 48 bits (2 × 24 bits).
+  /**
+   * With `CLIENT_QUERY_ATTRIBUTES` each parameter descriptor in the type list is the type code, its flag (0x80 for
+   * unsigned) and the parameter name as a length-encoded string, empty here. A packet with parameters also carries the
+   * parameter count and the new-params-bound flag, one byte each for two parameters, which a packet without parameters
+   * leaves out. For two signed INT parameters the type section is then exactly 48 bits.
+   */
+  test("Bug #714: with query attributes each type descriptor is the type, its flag and an empty name") {
     val params = SortedMap(1 -> Parameter.int(1), 2 -> Parameter.int(2))
     val packet = ComStmtExecutePacket(1L, params, ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR)
 
     val emptyParams = SortedMap.empty[Int, Parameter]
     val packetEmpty = ComStmtExecutePacket(1L, emptyParams, ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR)
 
-    // packet.size = emptyPacket.size
-    //             + 8  (null bitmap for 2 params)
-    //             + typeSizeBits
-    //             + 64 (2 × INT value)
+    val countBits      = 8L
     val nullBitmapBits = 8L
+    val bindFlagBits   = 8L
     val valueBits      = 64L
-    val typeSizeBits   = packet.encode.size - packetEmpty.encode.size - nullBitmapBits - valueBits
+    val typeSizeBits   =
+      packet.encode.size - packetEmpty.encode.size - countBits - nullBitmapBits - bindFlagBits - valueBits
 
     assertEquals(
       typeSizeBits,
       48L,
-      s"Type section for 2 parameters should be 48 bits (2 × 24 bits: uint16L type + uint8L flag), but got $typeSizeBits bits."
+      s"Type section for 2 parameters should be 48 bits (2 × 24 bits: type, flag and an empty name), but got $typeSizeBits bits."
     )
+  }
+
+  /**
+   * A server without `CLIENT_QUERY_ATTRIBUTES` (MySQL before 8.0.23) reads the null bitmap right after the iteration
+   * count, and each type descriptor is only the type and its flag. With two INT parameters the packet grows by the null
+   * bitmap (8), the new-params-bound flag (8), two descriptors (32) and two values (64); without parameters it is the
+   * command (8), the statement id (32), the flags (8) and the iteration count (32).
+   */
+  test("without query attributes neither the parameter count nor the parameter names are sent") {
+    val params = SortedMap(1 -> Parameter.int(1), 2 -> Parameter.int(2))
+    val packet = ComStmtExecutePacket(
+      1L,
+      params,
+      ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR,
+      queryAttributes = false
+    )
+    val packetEmpty = ComStmtExecutePacket(
+      1L,
+      SortedMap.empty[Int, Parameter],
+      ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR,
+      queryAttributes = false
+    )
+
+    assertEquals(packet.encode.size - packetEmpty.encode.size, 112L)
+    assertEquals(packetEmpty.encode.size, 80L)
   }

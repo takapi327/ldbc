@@ -127,7 +127,14 @@ case class ServerPreparedStatement[F[_]](
           first     <-
             protocol.resetSequenceId *>
               protocol.send(
-                ComStmtExecutePacket(statementId, parameter, resultSetType, resultSetConcurrency, useCursorFetch)
+                ComStmtExecutePacket(
+                  statementId,
+                  parameter,
+                  resultSetType,
+                  resultSetConcurrency,
+                  useCursorFetch,
+                  protocol.initialPacket.capabilityFlags.contains(CapabilitiesFlags.CLIENT_QUERY_ATTRIBUTES)
+                )
               ) *>
               protocol.receive(ColumnsNumberPacket.decoder(protocol.initialPacket.capabilityFlags)).flatMap {
                 case ok: OKPacket     => F.pure(Left(ok))
@@ -191,7 +198,14 @@ case class ServerPreparedStatement[F[_]](
           span.addAttributes(queryAttributes*) *>
             protocol.resetSequenceId *>
             protocol.send(
-              ComStmtExecutePacket(statementId, params, resultSetType, resultSetConcurrency, useCursorFetch)
+              ComStmtExecutePacket(
+                statementId,
+                params,
+                resultSetType,
+                resultSetConcurrency,
+                useCursorFetch,
+                protocol.initialPacket.capabilityFlags.contains(CapabilitiesFlags.CLIENT_QUERY_ATTRIBUTES)
+              )
             ) *>
             protocol.receive(GenericResponsePackets.decoder(protocol.initialPacket.capabilityFlags)).flatMap {
               case result: OKPacket => lastInsertId.set(result.lastInsertId) *> F.pure(result.affectedRows)

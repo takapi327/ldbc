@@ -12,10 +12,12 @@ import java.net.{ InetAddress, ServerSocket, Socket as JSocket }
 import cats.effect.{ IO, Resource }
 
 /**
- * A relay to the MySQL server under test that hides `CLIENT_DEPRECATE_EOF` from both sides, so the session behaves as
- * it would against a server or proxy that does not support it, such as MySQL before 5.7.5: the flag is cleared from the
- * capabilities the server announces in its greeting and from the capabilities the client sends back, and the server
- * then ends column definitions and result sets with EOF packets.
+ * A relay to the MySQL server under test that hides capabilities from both sides, so the session behaves as it would
+ * against a server or proxy that does not support them: the flags are cleared from the capabilities the server
+ * announces in its greeting and from the capabilities the client sends back.
+ *
+ * By default it hides `CLIENT_DEPRECATE_EOF`, as MySQL before 5.7.5 lacks it, and the server then ends column
+ * definitions and result sets with EOF packets. [[QueryAttributes]] stands in for MySQL before 8.0.23.
  *
  * Only plaintext sessions can be relayed this way, because the client's capabilities travel inside the TLS session
  * otherwise.
@@ -23,10 +25,17 @@ import cats.effect.{ IO, Resource }
 object EofDowngradingProxy:
 
   /** `CLIENT_DEPRECATE_EOF`, bit 24 of the capability flags. */
-  private val DeprecateEof = 1 << 24
+  val DeprecateEof: Int = 1 << 24
 
-  /** Starts the relay in front of `127.0.0.1:upstreamPort` and returns the port it listens on. */
-  def apply(upstreamPort: Int): Resource[IO, Int] =
+  /** `CLIENT_QUERY_ATTRIBUTES`, bit 27 of the capability flags. */
+  val QueryAttributes: Int = 1 << 27
+
+  /**
+   * Starts the relay in front of `127.0.0.1:upstreamPort` and returns the port it listens on.
+   *
+   * @param hidden the capability flags to hide from both sides
+   */
+  def apply(upstreamPort: Int, hidden: Int = DeprecateEof): Resource[IO, Int] =
     Resource
       .make(IO.blocking(new ServerSocket(0, 50, InetAddress.getLoopbackAddress)))(s => IO.blocking(s.close()))
       .flatMap { listener =>
@@ -34,7 +43,7 @@ object EofDowngradingProxy:
           while !listener.isClosed do
             try
               val client = listener.accept()
-              daemon(() => relay(client, new JSocket("127.0.0.1", upstreamPort)))
+              daemon(() => relay(client, new JSocket("127.0.0.1", upstreamPort), hidden))
             catch case _: Throwable => ()
         }
         Resource
@@ -50,28 +59,32 @@ object EofDowngradingProxy:
     thread.setDaemon(true)
     thread.start()
 
-  private def relay(client: JSocket, upstream: JSocket): Unit =
+  private def relay(client: JSocket, upstream: JSocket, hidden: Int): Unit =
     daemon { () =>
       val (header, greeting) = readPacket(upstream.getInputStream)
-      clearInGreeting(greeting)
+      clearInGreeting(greeting, hidden)
       client.getOutputStream.write(header ++ greeting)
       pipe(upstream.getInputStream, client.getOutputStream)
       client.close()
     }
     val (header, response) = readPacket(client.getInputStream)
-    response(3) = (response(3) & ~(DeprecateEof >>> 24)).toByte
+    (0 until 4).foreach(i => response(i) = (response(i) & ~(hidden >>> (8 * i))).toByte)
     upstream.getOutputStream.write(header ++ response)
     pipe(client.getInputStream, upstream.getOutputStream)
     upstream.close()
 
   /**
-   * Clears the flag in the upper half of the greeting's capability flags, which follows the NUL-terminated server
-   * version, the 4-byte thread id, 8 bytes of scramble, a filler byte, the lower half, the character set and the status.
+   * Clears the flags in the greeting's capability flags. The lower half follows the NUL-terminated server version, the
+   * 4-byte thread id, 8 bytes of scramble and a filler byte; the upper half follows the character set and the status.
    */
-  private def clearInGreeting(greeting: Array[Byte]): Unit =
+  private def clearInGreeting(greeting: Array[Byte], hidden: Int): Unit =
     val versionEnd = greeting.indexOf(0.toByte, 1)
-    val upperFlags = versionEnd + 1 + 4 + 8 + 1 + 2 + 1 + 2
-    greeting(upperFlags + 1) = (greeting(upperFlags + 1) & ~(DeprecateEof >>> 24)).toByte
+    val lowerFlags = versionEnd + 1 + 4 + 8 + 1
+    val upperFlags = lowerFlags + 2 + 1 + 2
+    greeting(lowerFlags)     = (greeting(lowerFlags) & ~hidden).toByte
+    greeting(lowerFlags + 1) = (greeting(lowerFlags + 1) & ~(hidden >>> 8)).toByte
+    greeting(upperFlags)     = (greeting(upperFlags) & ~(hidden >>> 16)).toByte
+    greeting(upperFlags + 1) = (greeting(upperFlags + 1) & ~(hidden >>> 24)).toByte
 
   private def readPacket(in: InputStream): (Array[Byte], Array[Byte]) =
     val data   = new DataInputStream(in)
