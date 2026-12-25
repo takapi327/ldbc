@@ -353,7 +353,7 @@ These do not require code changes, but they change what you observe or add setti
 
 **Connection pool**
 
-- See [Connection Pooling](/en/reference/Pooling.md) for how `connectionTimeout` now also bounds establishing a connection, the new `PoolStatus.creating`, retries within the acquisition window, and the circuit breaker counting consecutive failures.
+- See [Connection Pooling](reference/Pooling.md) for how `connectionTimeout` now also bounds establishing a connection, the new `PoolStatus.creating`, retries within the acquisition window, and the circuit breaker counting consecutive failures.
 
 ## Migration Guide
 
@@ -406,6 +406,65 @@ libraryDependencies += "io.github.takapi327" %%% "ldbc-future" % "0.9.0"
 ```
 
 On the code side, replace `import ldbc.connector.*` with the corresponding bridge (`ldbc.catseffect.Connector` / `ldbc.zio.Connector` / `ldbc.future.Connector`) and `ldbc.mysql.MySQLDataSource`. Query building (`sql"..."` / `query` / `readOnly` / `commit`, etc.) is shared and needs no changes.
+
+#### API mapping from `ldbc-connector`
+
+Most of `MySQLDataSource` / `MySQLConfig` keeps the same names (`build`, `fromConfig`, `setHost` … `setUseServerPrepStmts`, `setPlugins`, `withBefore` / `withAfter`, and so on). The following differ.
+
+**Pooling** moved out of the driver into the separate module `ldbc-pool` (`"io.github.takapi327" %%% "ldbc-pool" % "0.9.0"`). The pool settings are no longer part of `MySQLConfig`; they are fields of `ldbc.pool.ConnectionPoolConfig`, and the pool is built over a `MySQLDataSource`.
+
+| `ldbc-connector` | `ldbc-mysql` + `ldbc-pool` |
+|---|---|
+| `MySQLDataSource.pooling[F](config, metricsTracker, plugins)` | `PooledDataSource.fromDataSource[F](poolConfig, MySQLDataSource.fromConfig[F](config).setPlugins(...), metricsTracker)` |
+| `MySQLDataSource.poolingWithBeforeAfter[F](config, ..., before, after)` | `PooledDataSource.fromDataSourceWithBeforeAfter[F](poolConfig, dataSource, before, after)` |
+| `config.setMinConnections(n)` / `setMaxConnections(n)` | `ConnectionPoolConfig(minConnections = n, maxConnections = m)` (both required) |
+| `setConnectionTimeout` / `setIdleTimeout` / `setMaxLifetime` / `setValidationTimeout` | `connectionTimeout` / `idleTimeout` / `maxLifetime` / `validationTimeout` |
+| `setLeakDetectionThreshold` / `setKeepaliveTime` | `leakDetectionThreshold` / `keepaliveTime` (`Option[FiniteDuration]`) |
+| `setMaintenanceInterval` / `setAdaptiveSizing` / `setAdaptiveInterval` / `setAliveBypassWindow` / `setPoolName` | `maintenanceInterval` / `adaptiveSizing` / `adaptiveInterval` / `aliveBypassWindow` / `poolName` |
+| `setConnectionTestQuery(query)` | The `connectionTestQuery = Some(query)` argument of `PooledDataSource.fromDataSource` |
+| `setLogPoolState(true)` / `setPoolStateLogInterval(d)` | `debug = true`; the pool state is logged every `maintenanceInterval` |
+
+`PooledDataSource.fromDataSource` returns an `ldbc.effect.Resource`. With Cats Effect, turn it into a `cats.effect.Resource` with `ldbc.catseffect.toIOResource`:
+
+```scala
+import ldbc.catseffect.{ *, given }
+import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
+
+val dataSource = MySQLDataSource.fromConfig[IO](config)
+val poolConfig = ConnectionPoolConfig(minConnections = 5, maxConnections = 10)
+
+toIOResource(PooledDataSource.fromDataSource[IO](poolConfig, dataSource)).use { pool =>
+  val connector = Connector.fromDataSource(pool)
+  ...
+}
+```
+
+See [Connection Pooling](reference/Pooling.md) for the settings themselves.
+
+**Network settings** moved from fs2 to `ldbc-net`, so these are not source-compatible.
+
+| `ldbc-connector` | `ldbc-mysql` |
+|---|---|
+| `ldbc.connector.SSL` | `ldbc.net.SSL` (`None` / `Trusted` / `System`, plus `SSL.Custom(...)`) |
+| `SSL.fromKeyStoreFile` / `fromKeyStoreResource` / `fromKeyStore` / `fromSSLContext` (JVM) | The same names on `ldbc.net.SSL` (JVM only) |
+| `SSL.fromSecureContext` (Scala.js) | No counterpart; use `SSL.Custom(TrustSource.FromPemCerts(...))` for a custom CA |
+| `ssl.withTLSParameters(TLSParameters(...))` | No counterpart. The TLS versions can be chosen with `SSL.Custom(trust, tlsVersions = List("TLSv1.3"))` (not on Scala Native); other fs2 `TLSParameters` settings cannot be set |
+| `ssl.withFallback(true)` | No counterpart. When TLS is requested and the server does not support it, the connection fails |
+| `setSocketOptions(List(SocketOption.noDelay(true), ...))` (fs2 `SocketOption`) | `setSocketOptions(SocketOptions(noDelay = true, keepAlive = ..., sendBufferSize = ..., receiveBufferSize = ...))` (`ldbc.net.SocketOptions`) |
+| (no TCP connect timeout) | `setConnectTimeout(d)` (new) |
+
+The supported TLS settings differ by platform; see [Platform Support](reference/Platforms.md).
+
+**Telemetry and logging**
+
+| `ldbc-connector` | `ldbc-mysql` |
+|---|---|
+| `given TracerProvider[F]` / `given MeterProvider[F]` (otel4s) required by `pooling` | Not required. Pass the tracer and meter to the data source and the pool explicitly |
+| `setTracer(tracer)` with an otel4s `Tracer` | `setTracer(tracer)` with an `ldbc.telemetry.Tracer`; from otel4s: `Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(name).get` (`ldbc-otel4s`) |
+| `Connector.fromDataSource(dataSource, Some(logHandler))` | `Connector.fromDataSource(dataSource, logHandler)` (not wrapped in `Option`) |
+
+See [Telemetry](reference/Telemetry.md) for the details.
 
 ### Enable telemetry
 

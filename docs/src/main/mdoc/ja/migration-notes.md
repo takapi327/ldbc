@@ -353,7 +353,7 @@ Scala.js では、Node.js が失敗として報告した書き込みを、成功
 
 **コネクションプール**
 
-- `connectionTimeout` が接続の確立にも効くようになったこと、新しい `PoolStatus.creating`、取得を待つ時間の中での再試行、連続した失敗を数えるサーキットブレーカーについては、[コネクションプール](/ja/reference/Pooling.md)を参照してください。
+- `connectionTimeout` が接続の確立にも効くようになったこと、新しい `PoolStatus.creating`、取得を待つ時間の中での再試行、連続した失敗を数えるサーキットブレーカーについては、[コネクションプール](reference/Pooling.md)を参照してください。
 
 ## 移行ガイド
 
@@ -406,6 +406,65 @@ libraryDependencies += "io.github.takapi327" %%% "ldbc-future" % "0.9.0"
 ```
 
 コード側は、`import ldbc.connector.*` を対応するブリッジ（`ldbc.catseffect.Connector` / `ldbc.zio.Connector` / `ldbc.future.Connector`）と `ldbc.mysql.MySQLDataSource` に置き換えます。クエリの組み立て（`sql"..."` / `query` / `readOnly` / `commit` など）は共通のため変更不要です。
+
+#### `ldbc-connector` からの API の対応
+
+`MySQLDataSource` / `MySQLConfig` の大半は同じ名前のまま使えます（`build`、`fromConfig`、`setHost` 〜 `setUseServerPrepStmts`、`setPlugins`、`withBefore` / `withAfter` など）。違うのは次のものです。
+
+**プーリング**は、ドライバから独立したモジュール `ldbc-pool`（`"io.github.takapi327" %%% "ldbc-pool" % "0.9.0"`）に移りました。プールの設定は `MySQLConfig` には含まれず、`ldbc.pool.ConnectionPoolConfig` のフィールドになります。プールは `MySQLDataSource` の上に組み立てます。
+
+| `ldbc-connector` | `ldbc-mysql` + `ldbc-pool` |
+|---|---|
+| `MySQLDataSource.pooling[F](config, metricsTracker, plugins)` | `PooledDataSource.fromDataSource[F](poolConfig, MySQLDataSource.fromConfig[F](config).setPlugins(...), metricsTracker)` |
+| `MySQLDataSource.poolingWithBeforeAfter[F](config, ..., before, after)` | `PooledDataSource.fromDataSourceWithBeforeAfter[F](poolConfig, dataSource, before, after)` |
+| `config.setMinConnections(n)` / `setMaxConnections(n)` | `ConnectionPoolConfig(minConnections = n, maxConnections = m)`（どちらも必須） |
+| `setConnectionTimeout` / `setIdleTimeout` / `setMaxLifetime` / `setValidationTimeout` | `connectionTimeout` / `idleTimeout` / `maxLifetime` / `validationTimeout` |
+| `setLeakDetectionThreshold` / `setKeepaliveTime` | `leakDetectionThreshold` / `keepaliveTime`（`Option[FiniteDuration]`） |
+| `setMaintenanceInterval` / `setAdaptiveSizing` / `setAdaptiveInterval` / `setAliveBypassWindow` / `setPoolName` | `maintenanceInterval` / `adaptiveSizing` / `adaptiveInterval` / `aliveBypassWindow` / `poolName` |
+| `setConnectionTestQuery(query)` | `PooledDataSource.fromDataSource` の引数 `connectionTestQuery = Some(query)` |
+| `setLogPoolState(true)` / `setPoolStateLogInterval(d)` | `debug = true`。プールの状態は `maintenanceInterval` ごとに出力されます |
+
+`PooledDataSource.fromDataSource` は `ldbc.effect.Resource` を返します。Cats Effect では、`ldbc.catseffect.toIOResource` で `cats.effect.Resource` に変換します。
+
+```scala
+import ldbc.catseffect.{ *, given }
+import ldbc.mysql.{ MySQLConfig, MySQLDataSource }
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
+
+val dataSource = MySQLDataSource.fromConfig[IO](config)
+val poolConfig = ConnectionPoolConfig(minConnections = 5, maxConnections = 10)
+
+toIOResource(PooledDataSource.fromDataSource[IO](poolConfig, dataSource)).use { pool =>
+  val connector = Connector.fromDataSource(pool)
+  ...
+}
+```
+
+各設定の意味は[コネクションプーリング](reference/Pooling.md)を参照してください。
+
+**ネットワークの設定**は fs2 から `ldbc-net` に移ったため、ソースの互換性はありません。
+
+| `ldbc-connector` | `ldbc-mysql` |
+|---|---|
+| `ldbc.connector.SSL` | `ldbc.net.SSL`（`None` / `Trusted` / `System` と `SSL.Custom(...)`） |
+| `SSL.fromKeyStoreFile` / `fromKeyStoreResource` / `fromKeyStore` / `fromSSLContext`（JVM） | `ldbc.net.SSL` に同じ名前のものがあります（JVM のみ） |
+| `SSL.fromSecureContext`（Scala.js） | 対応するものはありません。独自の CA は `SSL.Custom(TrustSource.FromPemCerts(...))` で指定します |
+| `ssl.withTLSParameters(TLSParameters(...))` | 対応するものはありません。TLS のバージョンは `SSL.Custom(trust, tlsVersions = List("TLSv1.3"))` で選べます（Scala Native を除く）。fs2 の `TLSParameters` のほかの設定はできません |
+| `ssl.withFallback(true)` | 対応するものはありません。TLS を求めたのにサーバーが対応していない場合、接続は失敗します |
+| `setSocketOptions(List(SocketOption.noDelay(true), ...))`（fs2 の `SocketOption`） | `setSocketOptions(SocketOptions(noDelay = true, keepAlive = ..., sendBufferSize = ..., receiveBufferSize = ...))`（`ldbc.net.SocketOptions`） |
+| （TCP 接続のタイムアウトなし） | `setConnectTimeout(d)`（新設） |
+
+使える TLS の設定はプラットフォームによって違います。[プラットフォーム対応](reference/Platforms.md)を参照してください。
+
+**テレメトリとログ**
+
+| `ldbc-connector` | `ldbc-mysql` |
+|---|---|
+| `pooling` に必要だった `given TracerProvider[F]` / `given MeterProvider[F]`（otel4s） | 不要です。tracer と meter はデータソースやプールに明示的に渡します |
+| otel4s の `Tracer` を渡す `setTracer(tracer)` | `ldbc.telemetry.Tracer` を渡す `setTracer(tracer)`。otel4s からは `Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(name).get`（`ldbc-otel4s`）で作ります |
+| `Connector.fromDataSource(dataSource, Some(logHandler))` | `Connector.fromDataSource(dataSource, logHandler)`（`Option` で包まない） |
+
+詳しくは[テレメトリ](reference/Telemetry.md)を参照してください。
 
 ### テレメトリを有効にする
 
