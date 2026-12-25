@@ -62,7 +62,8 @@ trait GreetingFramingTestBase extends CatsEffectSuite:
   test("an ERR packet sent in place of the greeting: MySQL Connector/J reports the server's error") {
     GreetingServer.rejecting(1040, "Too many connections").use { port =>
       IO.blocking(
-        java.sql.DriverManager.getConnection(s"jdbc:mysql://127.0.0.1:$port/connector_test?sslMode=DISABLED", "ldbc", "password")
+        java.sql.DriverManager
+          .getConnection(s"jdbc:mysql://127.0.0.1:$port/connector_test?sslMode=DISABLED", "ldbc", "password")
       ).attempt
         .map {
           case Left(error: java.sql.SQLException) =>
