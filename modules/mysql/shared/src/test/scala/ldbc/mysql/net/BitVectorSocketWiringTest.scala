@@ -18,6 +18,7 @@ import ldbc.fx.concurrentFx
 import ldbc.fx.syntax.*
 import ldbc.mysql.data.CapabilitiesFlags
 import ldbc.mysql.net.packet.response.InitialPacket
+import ldbc.mysql.MySQLConfig
 import ldbc.net.{ Socket, TlsUpgrade }
 
 class BitVectorSocketWiringTest extends FxSuite:
@@ -89,6 +90,7 @@ class BitVectorSocketWiringTest extends FxSuite:
                  ssl,
                  Duration.Inf,
                  Set.empty[CapabilitiesFlags],
+                 MySQLConfig.DEFAULT_PACKET_SIZE,
                  LoginDeadline.none[Fx]
                ).use(socket => interceptFx[SQLException](socket.read(4).void))
     yield error
@@ -115,6 +117,7 @@ class BitVectorSocketWiringTest extends FxSuite:
                    None,
                    Duration.Inf,
                    Set.empty[CapabilitiesFlags],
+                   MySQLConfig.DEFAULT_PACKET_SIZE,
                    LoginDeadline.none[Fx]
                  ).use(_ => Fx.unit)
                )

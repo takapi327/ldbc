@@ -98,10 +98,11 @@ object BitVectorSocket:
     sslOptions:        Option[SSLNegotiation.Options[F]],
     readTimeout:       Duration,
     capabilitiesFlags: Set[CapabilitiesFlags],
+    maxAllowedPacket:  Int,
     loginDeadline:     LoginDeadline[F]
   ): Resource[F, BitVectorSocket[F]] =
     val greeting: Socket[F] => F[InitialPacket] = socket =>
-      val start = Initial[F](socket).start
+      val start = Initial[F](socket, maxAllowedPacket).start
       loginDeadline.bound(readTimeout match
         case _: Duration.Infinite   => start
         case finite: FiniteDuration => start.timeout(finite))

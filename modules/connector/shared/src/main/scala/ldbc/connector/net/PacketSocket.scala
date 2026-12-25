@@ -152,6 +152,7 @@ object PacketSocket:
                sslOptions,
                readTimeout,
                capabilitiesFlags,
+               maxAllowedPacket,
                loginDeadline
              )
       transportFailedRef <- Resource.eval(Ref[F].of(false))
