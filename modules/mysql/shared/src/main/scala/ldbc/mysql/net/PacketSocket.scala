@@ -290,7 +290,20 @@ object PacketSocket:
     transportFailedRef:  Ref[F, Boolean],
     loginDeadline:       LoginDeadline[F]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Resource[F, PacketSocket[F]] =
-    BitVectorSocket(sockets, sequenceIdRef, initialPacketRef, sslOptions, readTimeout, capabilitiesFlags, loginDeadline)
+    Resource
+      .eval(maxAllowedPacketRef.get)
+      .flatMap(maxAllowedPacket =>
+        BitVectorSocket(
+          sockets,
+          sequenceIdRef,
+          initialPacketRef,
+          sslOptions,
+          readTimeout,
+          capabilitiesFlags,
+          maxAllowedPacket,
+          loginDeadline
+        )
+      )
       .map(
         fromBitVectorSocket(_, debug, sequenceIdRef, maxAllowedPacketRef, transportFailedRef)
       )

@@ -100,6 +100,7 @@ object BitVectorSocket:
    * @param sslOptions        TLS negotiation options, if TLS is requested
    * @param readTimeout       the per-read timeout, which also bounds waiting for the greeting
    * @param capabilitiesFlags the negotiated capability flags
+   * @param maxAllowedPacket  the largest packet the client accepts, which bounds the greeting as every later packet
    * @param loginDeadline     the time left for the handshake, which bounds the greeting, the TLS negotiation and every
    *                          read until it is finished
    */
@@ -110,10 +111,11 @@ object BitVectorSocket:
     sslOptions:        Option[SSLNegotiation.Options[F]],
     readTimeout:       Duration,
     capabilitiesFlags: Set[CapabilitiesFlags],
+    maxAllowedPacket:  Int,
     loginDeadline:     LoginDeadline[F]
   )(using F: Concurrent[F], tls: TlsUpgrade[F]): Resource[F, BitVectorSocket[F]] =
     val greeting: Socket[F] => F[InitialPacket] = socket =>
-      val start = Initial(socket).start
+      val start = Initial(socket, maxAllowedPacket).start
       loginDeadline.bound(readTimeout match
         case _: Duration.Infinite   => start
         case finite: FiniteDuration => start.timeout(finite))

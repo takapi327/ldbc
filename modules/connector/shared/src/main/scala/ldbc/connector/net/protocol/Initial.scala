@@ -6,21 +6,21 @@
 
 package ldbc.connector.net.protocol
 
+import scodec.bits.BitVector
+
 import cats.syntax.all.*
 import cats.MonadThrow
 
 import fs2.io.net.Socket
+import fs2.Chunk
 
-import ldbc.connector.exception.SQLException
-import ldbc.connector.net.packet.response.InitialPacket
+import ldbc.connector.exception.{ EofException, PacketTooBigException }
+import ldbc.connector.net.packet.response.{ ERRPacket, InitialPacket }
 
 /**
- * Initial packet is the first packet sent by the server to the client.
- * It contains the server version, connection id, and authentication plugin data.
- * The client uses this information to determine the authentication method to use.
- *
- * @tparam F
- *   the effect type
+ * Initial packet is the first packet sent by the server to the client. It contains the server version,
+ * connection id, and authentication plugin data. The client uses this information to determine the
+ * authentication method to use.
  */
 trait Initial[F[_]]:
 
@@ -28,17 +28,53 @@ trait Initial[F[_]]:
 
 object Initial:
 
-  def apply[F[_]](socket: Socket[F])(using F: MonadThrow[F]): Initial[F] =
+  /**
+   * Reads the server's initial handshake packet from `socket`.
+   *
+   * As MySQL Connector/J reads it through the same packet reader as every later packet, the header and
+   * the payload are each read until all their bytes have arrived, a length above `maxAllowedPacket` is
+   * refused before the payload is read, and an ERR packet sent in place of the greeting, as when the
+   * server refuses the connection, is reported as the server's error.
+   *
+   * @param socket           the freshly connected socket
+   * @param maxAllowedPacket the largest packet the client accepts
+   */
+  def apply[F[_]](socket: Socket[F], maxAllowedPacket: Int)(using F: MonadThrow[F]): Initial[F] =
     new Initial[F]:
       override def start: F[InitialPacket] =
         for
-          header <- socket.read(4).flatMap {
-                      case Some(chunk) => F.pure(chunk)
-                      case None        => F.raiseError(new SQLException("Failed to read header"))
-                    }
-          payloadSize = parseHeader(header.toArray)
-          payload <- socket.read(payloadSize).flatMap {
-                       case Some(chunk) => F.pure(chunk)
-                       case None        => F.raiseError(new SQLException("Failed to read payload"))
-                     }
-        yield InitialPacket.decode(payload.toArray)
+          header <- readFully(4)
+          payloadSize = parseHeader(header)
+          _       <- F.raiseWhen(payloadSize > maxAllowedPacket)(PacketTooBigException(payloadSize, maxAllowedPacket))
+          payload <- readFully(payloadSize)
+          _       <- F.raiseWhen(payload.nonEmpty && (payload(0) & 0xff) == ERRPacket.STATUS)(rejected(payload))
+        yield InitialPacket.decode(payload)
+
+      /**
+       * Reads exactly `length` bytes, issuing as many reads as it takes. Each read asks only for the
+       * bytes still missing, so nothing past the packet is consumed.
+       */
+      private def readFully(length: Int): F[Array[Byte]] =
+        def loop(acc: Chunk[Byte]): F[Array[Byte]] =
+          if acc.size >= length then F.pure(acc.toArray)
+          else
+            socket.read(length - acc.size).flatMap {
+              case Some(chunk) => loop(acc ++ chunk)
+              case None        => F.raiseError(EofException(length, acc.size))
+            }
+        loop(Chunk.empty)
+
+  /**
+   * The SQL state MySQL Connector/J gives the errors a server sends in place of the greeting, where the
+   * ERR packet carries no SQL state of its own. Other errors fall back to `HY000`, as in Connector/J.
+   */
+  private val greetingSqlStates: Map[Int, String] = Map(
+    1040 -> "08004",
+    1043 -> "08S01",
+    1053 -> "08S01"
+  )
+
+  /** Decodes an ERR packet sent in place of the greeting into the server's error. */
+  private def rejected(payload: Array[Byte]): Throwable =
+    val packet = ERRPacket.decoder(Set.empty).decodeValue(BitVector(payload.drop(1))).require
+    packet.copy(sqlState = Some(greetingSqlStates.getOrElse(packet.errorCode, "HY000"))).toException
