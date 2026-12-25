@@ -6,7 +6,8 @@
 
 package ldbc.net
 
-import java.io.ByteArrayInputStream
+import java.io.{ ByteArrayInputStream, FileInputStream, InputStream }
+import java.net.{ MalformedURLException, URL }
 import java.nio.charset.StandardCharsets
 import java.nio.ByteBuffer
 import java.security.cert.CertificateFactory
@@ -14,6 +15,8 @@ import java.security.cert.X509Certificate
 import java.security.KeyStore
 
 import javax.net.ssl.{
+  KeyManager,
+  KeyManagerFactory,
   SNIHostName,
   SSLContext,
   SSLEngine,
@@ -232,7 +235,7 @@ private[net] object PlatformTls:
       case SSL.Platform(ctx, _) => ctx
       case _                    =>
         val c = SSLContext.getInstance("TLS")
-        c.init(null, trustManagers(ssl), null)
+        c.init(systemKeyManagers(), trustManagers(ssl), null)
         c
     val engine = context.createSSLEngine(host, port)
     engine.setUseClientMode(true)
@@ -259,6 +262,38 @@ private[net] object PlatformTls:
           case TrustSource.FromPemCerts(pem) => fromPemCerts(pem)
       case SSL.None | SSL.Platform(_, _) =>
         throw new IllegalStateException("unreachable: None is handled by TlsUpgrade and Platform by createEngine")
+
+  /**
+   * The key managers of the JVM's system key store, so that a client certificate is presented when the
+   * connection names no key store of its own, as MySQL Connector/J does (`fallbackToSystemKeyStore`).
+   *
+   * The key store is `javax.net.ssl.keyStore`, a URL or a file path, protected by
+   * `javax.net.ssl.keyStorePassword`, of the type `javax.net.ssl.keyStoreType` (the JDK's default type if
+   * unset). As in Connector/J, the properties are read for every connection, and the store password also
+   * protects the key. `null`, when no system key store is set, selects no client certificate.
+   */
+  private def systemKeyManagers(): Array[KeyManager] =
+    Option(java.lang.System.getProperty("javax.net.ssl.keyStore")).filter(_.nonEmpty) match
+      case None           => null
+      case Some(location) =>
+        val password = Option(java.lang.System.getProperty("javax.net.ssl.keyStorePassword"))
+          .fold(Array.emptyCharArray)(_.toCharArray)
+        val storeType =
+          Option(java.lang.System.getProperty("javax.net.ssl.keyStoreType"))
+            .filter(_.nonEmpty)
+            .getOrElse(KeyStore.getDefaultType)
+        val keyStore = KeyStore.getInstance(storeType)
+        val in       = openKeyStore(location)
+        try keyStore.load(in, password)
+        finally in.close()
+        val kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm)
+        kmf.init(keyStore, password)
+        kmf.getKeyManagers
+
+  /** Opens `location` as a URL, or, as Connector/J does when it is not one, as a file path. */
+  private def openKeyStore(location: String): InputStream =
+    try new URL(location).openStream()
+    catch case _: MalformedURLException => new FileInputStream(location)
 
   /** A trust manager that accepts every certificate (development / self-signed use only). */
   private val trustAll: X509TrustManager = new X509TrustManager:

@@ -25,3 +25,7 @@ private[ldbc] trait SSLPlatform:
           config
         )
       )
+
+  /** The context of [[SSL.Trusted]]: it trusts every server certificate and presents no client certificate. */
+  private[connector] def trustedTLSContext[F[_]: Network]: Resource[F, TLSContext[F]] =
+    Network[F].tlsContext.insecureResource

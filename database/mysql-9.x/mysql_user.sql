@@ -8,3 +8,7 @@ CREATE USER 'ldbc_cold_sha2_user'@'%' IDENTIFIED WITH caching_sha2_password BY '
 -- Create user requesting SSL connection
 CREATE USER 'ldbc_ssl_user'@'%' IDENTIFIED BY 'securepassword' REQUIRE SSL;
 GRANT ALL PRIVILEGES ON *.* TO 'ldbc_ssl_user'@'%';
+
+-- Create user requiring a client certificate signed by the CA in database/ssl
+CREATE USER 'ldbc_x509_user'@'%' IDENTIFIED BY 'x509password' REQUIRE X509;
+GRANT ALL PRIVILEGES ON *.* TO 'ldbc_x509_user'@'%';
