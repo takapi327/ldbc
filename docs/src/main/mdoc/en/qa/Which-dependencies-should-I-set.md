@@ -39,7 +39,7 @@ libraryDependencies ++= Seq(
 
 For ZIO (`Task`), add `ldbc-zio`; for `scala.concurrent.Future`, add `ldbc-future` instead of `ldbc-cats-effect`.
 
-ldbc-mysql works not only on JVM but also on JS and Native platforms.
+ldbc-mysql works not only on JVM but also on JS and Native platforms. Scala.js needs Node.js, and Scala Native needs Linux or macOS with s2n-tls and OpenSSL installed; see [Platform Support](../reference/Platforms.md) for what each platform needs and supports.
 
 To use ldbc with Scala.js or Scala Native, set the dependencies as follows:
 

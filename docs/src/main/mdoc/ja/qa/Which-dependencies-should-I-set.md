@@ -39,7 +39,7 @@ libraryDependencies ++= Seq(
 
 ZIO（`Task`）を使う場合は`ldbc-zio`、`scala.concurrent.Future`を使う場合は`ldbc-future`を`ldbc-cats-effect`の代わりに追加します。
 
-ldbc-mysqlは、JVMだけではなくJS, Nativeのプラットフォームでも動作します。
+ldbc-mysqlは、JVMだけではなくJS, Nativeのプラットフォームでも動作します。Scala.jsではNode.jsが、Scala NativeではLinuxかmacOSと、s2n-tls・OpenSSLのインストールが必要です。プラットフォームごとに必要なものと対応している機能は、[プラットフォーム対応](../reference/Platforms.md)を参照してください。
 
 Scala.jsやScala Nativeでldbcを使用する場合は、以下のように依存関係を設定します。
 
