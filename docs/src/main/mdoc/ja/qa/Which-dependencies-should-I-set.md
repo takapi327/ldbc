@@ -160,7 +160,9 @@ libraryDependencies ++= Seq(
 )
 ```
 
-`ldbc-testkit-munit`はMUnitの`CatsEffectSuite`を継承した`LdbcSuite`トレイトを提供します。`ephemeralTest`（テスト終了後に自動ロールバック）と`persistentTest`（DDLなど実際のコミットが必要な場合）を使ってRepositoryのテストを簡潔に記述できます。
+テスト対象のドライバ（`ldbc-mysql`または`ldbc-connector`）も追加してください。テストキットは`ldbc.sql.DataSource`を通して、どちらのドライバでも使えます。
+
+`ldbc-testkit-munit`はMUnitの`CatsEffectSuite`を継承した`LdbcSuite`トレイトを提供します。`ephemeralTest`（テスト終了後に自動ロールバック）と`persistentTest`（DDLなど実際のコミットが必要な場合）を使ってRepositoryのテストを簡潔に記述できます。ZIOの`Task`など、Cats Effectの`IO`以外のエフェクトでは、`LdbcFunSuite[F]`を継承し、MUnitに`F`の値の実行方法を教える`unsafeToFuture`を実装します。
 
 ### SQLファイルからのコード生成
 
