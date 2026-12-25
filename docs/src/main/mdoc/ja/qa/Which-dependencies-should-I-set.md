@@ -50,7 +50,7 @@ libraryDependencies ++= Seq(
 )
 ```
 
-> **補足**: 従来の`ldbc-connector`も引き続き利用できますが、将来のバージョンで廃止される予定です。新規プロジェクトでは`ldbc-mysql`を推奨します。
+> **補足**: 従来の`ldbc-connector`は非推奨で、将来のバージョンで削除予定です。`ldbc-mysql`を使ってください。
 
 ### プレーンなDSL
 
@@ -185,7 +185,7 @@ libraryDependencies ++= Seq(
 
 詳細は[ZIOとの併用](/ja/qa/How-to-use-with-ZIO.md)を参照してください。
 
-> 従来の`ldbc-zio-interop`（`ldbc-connector`を`zio-interop-cats`で ZIO から利用する方式）も引き続き利用できますが、native な`ldbc-zio`の利用を推奨します。
+> 従来の`ldbc-zio-interop`（`ldbc-connector`を`zio-interop-cats`で ZIO から利用する方式）は非推奨で、将来のバージョンで削除予定です。native な`ldbc-zio`を使ってください。
 
 ### 認証プラグイン
 

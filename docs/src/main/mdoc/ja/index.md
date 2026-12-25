@@ -62,7 +62,7 @@ libraryDependencies ++= Seq(
 
 効果システムのブリッジは使用するものに合わせて選択します。Cats Effect（`IO`）なら`ldbc-cats-effect`、ZIO（`Task`）なら`ldbc-zio`、`scala.concurrent.Future`なら`ldbc-future`を追加してください。
 
-> 従来の`ldbc-connector`は引き続き利用できますが、将来のバージョンで廃止される予定です。新規プロジェクトでは`ldbc-mysql`の使用を推奨します。
+> 従来の`ldbc-connector`は非推奨で、将来のバージョンで削除予定です。`ldbc-mysql`を使ってください。
 
 ## TODO
 

@@ -62,7 +62,7 @@ libraryDependencies ++= Seq(
 
 Choose the effect bridge that matches the effect system you use: `ldbc-cats-effect` for Cats Effect (`IO`), `ldbc-zio` for ZIO (`Task`), or `ldbc-future` for `scala.concurrent.Future`.
 
-> The legacy `ldbc-connector` is still available but scheduled for removal in a future version. New projects are encouraged to use `ldbc-mysql`.
+> The legacy `ldbc-connector` is deprecated and scheduled for removal in a future version. Use `ldbc-mysql` instead.
 
 ## TODO
 

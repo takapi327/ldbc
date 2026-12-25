@@ -7,11 +7,11 @@
 
 0.9.x は ldbc をエフェクト非依存（tagless-final）へと再構築したメジャーな変更です。0.8.x までのドライバ（`ldbc-connector`）は Cats Effect 3（`IO`）を前提に実装されていましたが、0.9.x では ldbc 独自のエフェクト型クラス階層（`Async ⊂ Temporal ⊂ Concurrent`）を新設し、その上にドライバ・ネットワーク層・コネクションプールを構築しました。これにより **Cats Effect（`IO`）/ ZIO（`Task`）/ `scala.concurrent.Future`** をそれぞれネイティブに動かせるようになります。あわせて、外部のエフェクトライブラリに依存しない軽量なエフェクト型 `Fx` も 0.9.x で新設し（`ldbc-fx`）、`Future` バックエンドおよび単体利用に用いています。
 
-> **重要**: 既存の `ldbc-connector`（Cats Effect ベースの MySQL コネクター）は **0.9.x でも引き続き利用できます**。0.9.x はエフェクト非依存版への強制移行を求めるものではなく、`ldbc-connector` の隣に **エフェクト非依存の新ドライバ `ldbc-mysql`** と、各エフェクト向けのブリッジ（`ldbc-cats-effect` / `ldbc-zio` / `ldbc-future`）を追加するものです。急いで `ldbc-mysql` へ移る必要はありません。
+> **重要**: 既存の `ldbc-connector`（Cats Effect ベースの MySQL コネクター）と `ldbc-zio-interop` は**非推奨（廃止予定）**です。既存のコードが動き続けるよう 0.9.x でも公開しますが、将来のバージョンで削除します。0.9.x では、その後継として **エフェクト非依存の新ドライバ `ldbc-mysql`** と、各エフェクト向けのブリッジ（`ldbc-cats-effect` / `ldbc-zio` / `ldbc-future`）を追加しています。
 >
 > ただし、エフェクト非依存化にともない**共有モジュール（`ldbc-sql` / `ldbc-core` / `ldbc-dsl`）には破壊的変更があります**。`ldbc-connector` を使い続ける場合でも、接続の取得（`getConnection`）や `Sync[DBIO]` に該当する箇所は書き換えが必要です（ストリーミングは `import ldbc.connector.*` があればそのまま動きます）。詳細は下記の「破壊的変更」を参照してください。
 >
-> また、**`ldbc-connector` は将来のバージョンで廃止される予定です**。エフェクト非依存の新ドライバ `ldbc-mysql`（およびエフェクトに応じたブリッジ）が後継となるため、新規プロジェクトでは `ldbc-mysql` の利用を推奨します。既存プロジェクトも、準備が整い次第 `ldbc-mysql` への移行を検討してください。
+> 新規プロジェクトでは `ldbc-connector` / `ldbc-zio-interop` ではなく `ldbc-mysql`（とエフェクトに応じたブリッジ）を使ってください。既存プロジェクトも、非推奨のモジュールが削除される前に `ldbc-mysql` への移行を計画してください。
 
 ## パッケージ
 
@@ -21,7 +21,7 @@
 |----------------------------------|:---:|:------------:|:--------:|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ldbc-sql`                       |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-sql_3)                       |
 | `ldbc-core`                      |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-core_3)                      |
-| `ldbc-connector`                 |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3)                 |
+| `ldbc-connector` *(legacy)*      |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3)                 |
 | `jdbc-connector`                 |  ✅  |      ❌       |    ❌     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/jdbc-connector_3)                 |
 | `ldbc-dsl`                       |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3)                       |
 | `ldbc-statement`                 |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-statement_3)                 |
@@ -31,7 +31,7 @@
 | `ldbc-plugin`                    |  ✅  |      ❌       |    ❌     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-plugin_2.12_1.0)             |
 | `ldbc-testkit`                   |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-testkit_3)                   |
 | `ldbc-testkit-munit`             |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-testkit-munit_3)             |
-| `ldbc-zio-interop`               |  ✅  |      ❌       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3)               |
+| `ldbc-zio-interop` *(legacy)*    |  ✅  |      ❌       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3)               |
 | `ldbc-authentication-plugin`     |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-authentication-plugin_3)     |
 | `ldbc-aws-authentication-plugin` |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-aws-authentication-plugin_3) |
 

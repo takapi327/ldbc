@@ -7,11 +7,11 @@
 
 0.9.x is a major change that re-architects ldbc to be effect-agnostic (tagless-final). The driver up to 0.8.x (`ldbc-connector`) was implemented on top of Cats Effect 3 (`IO`). In 0.9.x, ldbc introduces its own effect type-class hierarchy (`Async ⊂ Temporal ⊂ Concurrent`) and builds the driver, network layer, and connection pool on top of it. This lets **Cats Effect (`IO`) / ZIO (`Task`) / `scala.concurrent.Future`** each run natively. In addition, a lightweight effect type `Fx` that depends on no external effect library is also newly introduced in 0.9.x (`ldbc-fx`), used as the `Future` backend and for standalone use.
 
-> **Important**: The existing `ldbc-connector` (the Cats Effect-based MySQL connector) **is still available in 0.9.x**. 0.9.x does not force migration to the effect-agnostic version; it adds the **effect-agnostic new driver `ldbc-mysql`** alongside `ldbc-connector`, together with per-effect bridges (`ldbc-cats-effect` / `ldbc-zio` / `ldbc-future`). There is no need to move to `ldbc-mysql` in a hurry.
+> **Important**: The existing `ldbc-connector` (the Cats Effect-based MySQL connector) and `ldbc-zio-interop` **are deprecated**. They are still published in 0.9.x so that existing code keeps working, but they will be removed in a future version. 0.9.x adds the **effect-agnostic new driver `ldbc-mysql`**, together with per-effect bridges (`ldbc-cats-effect` / `ldbc-zio` / `ldbc-future`), as their successor.
 >
 > However, making ldbc effect-agnostic **did introduce breaking changes in the shared modules (`ldbc-sql` / `ldbc-core` / `ldbc-dsl`)**. Even if you keep using `ldbc-connector`, code that acquires connections (`getConnection`) or requires `Sync[DBIO]` has to be updated (streaming keeps working as long as you have `import ldbc.connector.*`). See "Breaking Changes" below for details.
 >
-> Also, **`ldbc-connector` is scheduled to be removed in a future version**. The effect-agnostic new driver `ldbc-mysql` (and the effect-specific bridges) is its successor, so new projects are encouraged to use `ldbc-mysql`. Existing projects should also consider migrating to `ldbc-mysql` when ready.
+> New projects should use `ldbc-mysql` (and the bridge for their effect) rather than `ldbc-connector` / `ldbc-zio-interop`, and existing projects should plan their migration to `ldbc-mysql` before the deprecated modules are removed.
 
 ## Packages
 
@@ -21,7 +21,7 @@
 |----------------------------------|:---:|:------------:|:--------:|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ldbc-sql`                       |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-sql_3)                       |
 | `ldbc-core`                      |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-core_3)                      |
-| `ldbc-connector`                 |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3)                 |
+| `ldbc-connector` *(legacy)*      |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3)                 |
 | `jdbc-connector`                 |  ✅  |      ❌       |    ❌     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/jdbc-connector_3)                 |
 | `ldbc-dsl`                       |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3)                       |
 | `ldbc-statement`                 |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-statement_3)                 |
@@ -31,7 +31,7 @@
 | `ldbc-plugin`                    |  ✅  |      ❌       |    ❌     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-plugin_2.12_1.0)             |
 | `ldbc-testkit`                   |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-testkit_3)                   |
 | `ldbc-testkit-munit`             |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-testkit-munit_3)             |
-| `ldbc-zio-interop`               |  ✅  |      ❌       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3)               |
+| `ldbc-zio-interop` *(legacy)*    |  ✅  |      ❌       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3)               |
 | `ldbc-authentication-plugin`     |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-authentication-plugin_3)     |
 | `ldbc-aws-authentication-plugin` |  ✅  |      ✅       |    ✅     | [![Scaladoc](https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc)](https://javadoc.io/doc/io.github.takapi327/ldbc-aws-authentication-plugin_3) |
 

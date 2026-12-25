@@ -50,7 +50,7 @@ libraryDependencies ++= Seq(
 )
 ```
 
-> **Note**: The legacy `ldbc-connector` is still available, but is scheduled to be removed in a future version. New projects are encouraged to use `ldbc-mysql`.
+> **Note**: The legacy `ldbc-connector` is deprecated and scheduled for removal in a future version. Use `ldbc-mysql` instead.
 
 ### Plain DSL
 
@@ -185,7 +185,7 @@ libraryDependencies ++= Seq(
 
 See [How to use with ZIO](/en/qa/How-to-use-with-ZIO.md) for details.
 
-> The legacy `ldbc-zio-interop` (using `ldbc-connector` from ZIO via `zio-interop-cats`) is still available, but the native `ldbc-zio` is recommended.
+> The legacy `ldbc-zio-interop` (using `ldbc-connector` from ZIO via `zio-interop-cats`) is deprecated and scheduled for removal in a future version. Use the native `ldbc-zio` instead.
 
 ### Authentication Plugins
 
