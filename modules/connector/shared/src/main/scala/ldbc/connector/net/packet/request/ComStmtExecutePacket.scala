@@ -83,7 +83,9 @@ object ComStmtExecutePacket:
    * The parameter count, and an empty name after each parameter type, are part of the command only when
    * `CLIENT_QUERY_ATTRIBUTES` was agreed (MySQL 8.0.23 and later). A server without query attributes reads whatever
    * follows the iteration count as the parameters themselves, so sending them there shifted every value. Without
-   * parameters nothing follows the iteration count, which is also what the 8.0.23 to 8.0.25 servers expect.
+   * parameters nothing follows the iteration count, which is also what the 8.0.23 to 8.0.25 servers expect, except
+   * that the count is still sent, as zero, when the flags announce it with `PARAMETER_COUNT_AVAILABLE`, as opening a
+   * cursor does. That flag means nothing without query attributes, so it is left out then, as Connector/J leaves it.
    */
   val encoder: Encoder[ComStmtExecutePacket] = Encoder { comStmtExecute =>
     val withNames = comStmtExecute.queryAttributes
@@ -106,17 +108,24 @@ object ComStmtExecutePacket:
       then BitVector(0)
       else BitVector(1)
 
+    val flags =
+      if withNames then comStmtExecute.enumCursorType.code
+      else (comStmtExecute.enumCursorType.code & ~EnumCursorType.PARAMETER_COUNT_AVAILABLE.code).toShort
+    val countAnnounced = (flags & EnumCursorType.PARAMETER_COUNT_AVAILABLE.code) != 0
+
     val header = BitVector(CommandId.COM_STMT_EXECUTE) |+| uint32L.encode(comStmtExecute.statementId).require |+|
-      BitVector(comStmtExecute.enumCursorType.code) |+| uint32L.encode(1L).require
+      BitVector(flags) |+| uint32L.encode(1L).require
+
+    val count =
+      if withNames && (paramCount > 0 || countAnnounced) then lengthEncoded(paramCount) else BitVector.empty
 
     val parameters =
       if paramCount == 0 then BitVector.empty
       else
-        (if withNames then lengthEncoded(paramCount) else BitVector.empty) |+|
-          nullBitmap(comStmtExecute.params.values.map(_.columnDataType).toList) |+|
+        nullBitmap(comStmtExecute.params.values.map(_.columnDataType).toList) |+|
           newParamsBindFlag |+| types |+| values
 
-    Attempt.successful(header |+| parameters)
+    Attempt.successful(header |+| count |+| parameters)
   }
 
   // @see https://dev.mysql.com/doc/dev/mysql-server/latest/mysql__com_8h.html

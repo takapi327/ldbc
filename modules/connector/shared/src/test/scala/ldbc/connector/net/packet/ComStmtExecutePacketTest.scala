@@ -107,3 +107,25 @@ class ComStmtExecutePacketTest extends FTestPlatform:
     assertEquals(packet.encode.size - packetEmpty.encode.size, 112L)
     assertEquals(packetEmpty.encode.size, 80L)
   }
+
+  /**
+   * Opening a cursor sets `PARAMETER_COUNT_AVAILABLE` in the flags, after which a server with query attributes reads a
+   * parameter count even when the statement has no parameters, so the count is sent as zero. Without query attributes
+   * the flag is left out and nothing follows the iteration count.
+   */
+  test("a cursor without parameters announces and sends a zero parameter count only with query attributes") {
+    val noParams = SortedMap.empty[Int, Parameter]
+    val cursor   = ComStmtExecutePacket(1L, noParams, ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_READ_ONLY)
+    val plain    = ComStmtExecutePacket(1L, noParams, ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR)
+    assertEquals(cursor.encode.size - plain.encode.size, 8L)
+
+    val withoutAttributes = ComStmtExecutePacket(
+      1L,
+      noParams,
+      ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_READ_ONLY,
+      queryAttributes = false
+    )
+    val encoded = withoutAttributes.encode
+    assertEquals(encoded.size, 80L)
+    assertEquals(encoded.drop(40).take(8).toByte().toInt & 0xff, 1)
+  }
