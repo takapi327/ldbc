@@ -45,8 +45,7 @@ import ldbc.effect.Async
  *
  * @tparam F the effect the tests are written in
  */
-abstract class LdbcFunSuite[F[_]](using async: Async[F], monadError: MonadError[F, Throwable])
-  extends LdbcSuiteLike[F]:
+abstract class LdbcFunSuite[F[_]](using async: Async[F], monadError: MonadError[F, Throwable]) extends LdbcSuiteLike[F]:
 
   override protected def ldbcAsync:      Async[F]                 = async
   override protected def ldbcMonadError: MonadError[F, Throwable] = monadError

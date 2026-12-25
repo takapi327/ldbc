@@ -15,7 +15,6 @@ import munit.{ FunSuite, Location }
 import ldbc.sql.DataSource
 
 import ldbc.effect.Async
-
 import ldbc.testkit.{ RollbackHandler, TestConnector }
 import ldbc.Connector
 

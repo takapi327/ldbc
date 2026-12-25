@@ -16,7 +16,6 @@ import ldbc.dsl.*
 
 import ldbc.effect.syntax.*
 import ldbc.effect.Async
-
 import ldbc.testkit.RollbackHandler
 
 /**
@@ -43,7 +42,7 @@ trait RollbackHandlerTestBase[F[_]] extends LdbcSuiteLike[F]:
     sql"INSERT INTO ${ ident(table) } (value) VALUES ($value)".update
 
   private val tableFixture = new FutureFixture[Unit]("table-setup"):
-    override def apply(): Unit = ()
+    override def apply():     Unit         = ()
     override def beforeAll(): Future[Unit] =
       unsafeToFuture(
         sql"CREATE TABLE IF NOT EXISTS ${ ident(table) } (id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY, value VARCHAR(255) NOT NULL)".update
@@ -84,7 +83,9 @@ trait RollbackHandlerTestBase[F[_]] extends LdbcSuiteLike[F]:
   test("a transaction committed through the connector is still rolled back on release") {
     unsafeToFuture(
       for
-        _ <- RollbackHandler.resource[F](dataSource).use(connector => insert("ephemeral_transaction").transaction(connector))
+        _ <- RollbackHandler
+               .resource[F](dataSource)
+               .use(connector => insert("ephemeral_transaction").transaction(connector))
         count <- countOf("ephemeral_transaction")
       yield assertEquals(count, Some(0))
     )
@@ -93,7 +94,10 @@ trait RollbackHandlerTestBase[F[_]] extends LdbcSuiteLike[F]:
   ephemeralTest("data inserted in ephemeralTest is visible within the test body") { connector =>
     for
       _     <- insert("visible_within").commit(connector)
-      count <- sql"SELECT COUNT(*) FROM ${ ident(table) } WHERE value = 'visible_within'".query[Int].to[Option].readOnly(connector)
+      count <- sql"SELECT COUNT(*) FROM ${ ident(table) } WHERE value = 'visible_within'"
+                 .query[Int]
+                 .to[Option]
+                 .readOnly(connector)
     yield assertEquals(count, Some(1))
   }
 

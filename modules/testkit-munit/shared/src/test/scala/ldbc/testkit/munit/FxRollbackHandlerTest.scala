@@ -8,9 +8,9 @@ package ldbc.testkit.munit
 
 import scala.concurrent.Future
 
-import ldbc.fx.{ Fx, given }
-import ldbc.future.FxInstances.given
 import ldbc.future.toFuture
+import ldbc.future.FxInstances.given
+import ldbc.fx.{ Fx, given }
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 

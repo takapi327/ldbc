@@ -10,10 +10,10 @@ import cats.MonadError
 
 import ldbc.sql.{ Connection, DataSource }
 
+import ldbc.{ Connector, DBIO }
 import ldbc.effect.Async
 import ldbc.free.KleisliInterpreter
 import ldbc.logging.{ LogEvent, LogHandler }
-import ldbc.{ Connector, DBIO }
 
 /**
  * Builds a [[Connector]] for any effect `F`, so that the test kit does not depend on one of the
