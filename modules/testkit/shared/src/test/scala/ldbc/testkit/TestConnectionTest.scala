@@ -13,6 +13,8 @@ import munit.CatsEffectSuite
 
 import ldbc.sql.*
 
+import ldbc.catseffect.given
+
 class TestConnectionTest extends CatsEffectSuite:
 
   /**
