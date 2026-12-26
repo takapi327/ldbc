@@ -44,16 +44,16 @@ class PoolShutdownTest extends FxSuite:
 
   test("a caller waiting when the pool closes is told the pool is closed") {
     for
-      released        <- EffectRef.of[Fx, Int](0)
-      allocated       <- PooledDataSource.fromConfig(config(1, 5.seconds), slowCreate(3.seconds, released)).allocatedCase
+      released  <- EffectRef.of[Fx, Int](0)
+      allocated <- PooledDataSource.fromConfig(config(1, 5.seconds), slowCreate(3.seconds, released)).allocatedCase
       (pool, release) = allocated
-      waiter          <- pool.getConnection.attempt.start
-      _               <- Fx.sleep(200.millis)
-      start           <- Fx.monotonic
-      _               <- pool.close
-      result          <- waiter.joinWithNever
-      elapsed         <- Fx.monotonic.map(_ - start)
-      _               <- release
+      waiter  <- pool.getConnection.attempt.start
+      _       <- Fx.sleep(200.millis)
+      start   <- Fx.monotonic
+      _       <- pool.close
+      result  <- waiter.joinWithNever
+      elapsed <- Fx.monotonic.map(_ - start)
+      _       <- release
     yield
       val error = result.left.getOrElse(fail(s"the pool was closed, but the caller got a connection: $result"))
       assert(error.getMessage.contains("Pool is closed"), s"expected the pool to be reported as closed, but got $error")
@@ -80,14 +80,14 @@ class PoolShutdownTest extends FxSuite:
 
   test("closing the pool waits for a connection still being established and closes it") {
     for
-      released        <- EffectRef.of[Fx, Int](0)
-      allocated       <- PooledDataSource.fromConfig(config(1, 5.seconds), slowCreate(1.second, released)).allocatedCase
+      released  <- EffectRef.of[Fx, Int](0)
+      allocated <- PooledDataSource.fromConfig(config(1, 5.seconds), slowCreate(1.second, released)).allocatedCase
       (pool, release) = allocated
-      waiter          <- pool.getConnection.attempt.start
-      _               <- Fx.sleep(200.millis)
-      _               <- pool.close
-      closed          <- released.get
-      _               <- waiter.joinWithNever
-      _               <- release
+      waiter <- pool.getConnection.attempt.start
+      _      <- Fx.sleep(200.millis)
+      _      <- pool.close
+      closed <- released.get
+      _      <- waiter.joinWithNever
+      _      <- release
     yield assertEquals(closed, 1, "the connection being established when the pool closed should be closed by then")
   }
