@@ -24,7 +24,20 @@ The basic flow for performing write operations is as follows:
 
 To insert data, use the SQL `INSERT` statement and call ldbc's `.update` method. Here's an example of inserting a row into the `user` table:
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import cats.effect.unsafe.implicits.global
+
+case class User(id: Long, name: String, email: String)
+val connector = Connector.fromDataSource(datasource)
+```
+
+```scala mdoc:silent:nest
 // Method to insert a new user into the user table
 def insertUser(name: String, email: String): DBIO[Int] =
   sql"INSERT INTO user (name, email) VALUES ($name, $email)"
@@ -33,7 +46,7 @@ def insertUser(name: String, email: String): DBIO[Int] =
 
 Let's use this method to actually insert data and check the result:
 
-```scala
+```scala mdoc:compile-only
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -62,7 +75,7 @@ The `.update` method returns the number of affected rows (in this case, 1).
 
 In many cases, tables have auto-generated keys such as auto-increment IDs. To retrieve this auto-generated key value at the time of insertion, use the `.returning[T]` method:
 
-```scala
+```scala mdoc:silent:nest
 // Method to insert and get the generated ID
 def insertUserAndGetId(name: String, email: String): DBIO[Long] =
   sql"INSERT INTO user (name, email) VALUES ($name, $email)"
@@ -71,7 +84,7 @@ def insertUserAndGetId(name: String, email: String): DBIO[Long] =
 
 Let's use this method to insert a new user and get the auto-generated ID:
 
-```scala
+```scala mdoc:compile-only
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
@@ -89,7 +102,7 @@ println(s"New user ID: $newUserId")
 
 If you want to retrieve all the information about the inserted data at the same time, you can combine two steps using the auto-generated key:
 
-```scala
+```scala mdoc:silent:nest
 // Case class representing a user
 case class User(id: Long, name: String, email: String)
 
@@ -103,7 +116,7 @@ def insertAndRetrieveUser(name: String, email: String): DBIO[Option[User]] =
 
 Usage example:
 
-```scala
+```scala mdoc:compile-only
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
@@ -120,7 +133,7 @@ insertAndRetrieveUser("grace", "grace@example.com")
 
 To update data, use the SQL `UPDATE` statement and call the `.update` method similarly:
 
-```scala
+```scala mdoc:silent:nest
 // Method to update a user's email address
 def updateUserEmail(id: Long, newEmail: String): DBIO[Int] =
   sql"UPDATE user SET email = $newEmail WHERE id = $id"
@@ -129,7 +142,7 @@ def updateUserEmail(id: Long, newEmail: String): DBIO[Int] =
 
 Usage example:
 
-```scala
+```scala mdoc:compile-only
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
@@ -153,7 +166,7 @@ sql"SELECT id, name, email FROM user WHERE id = 1"
 
 It's also possible to update with complex conditions:
 
-```scala
+```scala mdoc:silent:nest
 // Update email addresses for users matching a specific name
 def updateEmailsByName(name: String, newEmail: String): DBIO[Int] =
   sql"""
@@ -169,7 +182,7 @@ This example updates the email address of all users who match the specified name
 
 To delete data, use the SQL `DELETE` statement and call the `.update` method:
 
-```scala
+```scala mdoc:silent:nest
 // Delete a user by ID
 def deleteUser(id: Long): DBIO[Int] =
   sql"DELETE FROM user WHERE id = $id"
@@ -178,7 +191,7 @@ def deleteUser(id: Long): DBIO[Int] =
 
 Usage example:
 
-```scala
+```scala mdoc:compile-only
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
@@ -202,7 +215,7 @@ sql"SELECT COUNT(*) FROM user WHERE id = 5"
 
 It's also possible to delete multiple rows at once that match a condition:
 
-```scala
+```scala mdoc:silent:nest
 // Delete all users with email addresses from a specific domain
 def deleteUsersByEmailDomain(domain: String): DBIO[Int] =
   sql"DELETE FROM user WHERE email LIKE ${"%@" + domain}"
@@ -215,18 +228,17 @@ def deleteUsersByEmailDomain(domain: String): DBIO[Int] =
 
 To efficiently insert many rows, you can specify multiple value sets in the `VALUES` clause:
 
-```scala
+```scala mdoc:silent:nest
 import cats.data.NonEmptyList
 
 // Bulk insert multiple users
 def insertManyUsers(users: NonEmptyList[(String, String)]): DBIO[Int] =
-  val values = users.map { case (name, email) => sql"($name, $email)" }
-  (sql"INSERT INTO user (name, email) VALUES " ++ Fragments.values(values)).update
+  (sql"INSERT INTO user (name, email) " ++ values(users)).update
 ```
 
 Usage example:
 
-```scala
+```scala mdoc:compile-only
 // Define multiple users
 val newUsers = NonEmptyList.of(
   ("greg", "greg@example.com"),
@@ -246,7 +258,7 @@ println(s"Number of rows inserted: $insertedCount") // Should output "Number of 
 
 To atomically execute multiple operations, use transactions. This ensures that either all operations succeed or all operations fail (rollback):
 
-```scala
+```scala mdoc:silent:nest
 // Example of inserting a user and related information for that user
 def createUserWithProfile(name: String, email: String, bio: String): DBIO[Long] =
   for
@@ -257,7 +269,7 @@ def createUserWithProfile(name: String, email: String, bio: String): DBIO[Long] 
 
 By executing this method using `.transaction`, both user insertion and profile insertion are processed as a single transaction:
 
-```scala
+```scala mdoc:compile-only
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
@@ -279,7 +291,7 @@ ldbc provides the following query execution methods for data update operations:
 - `.rollback(connector)` - Executes a write operation and always rolls back (for testing and verification)
 - `.transaction(connector)` - Executes operations within a transaction, committing only upon success (suitable when you want to treat multiple operations as a single unit)
 
-```scala
+```scala mdoc:compile-only
 // Execution in auto-commit mode (simple single operation)
 updateUserEmail(1, "new@example.com").commit(connector)
 
@@ -288,7 +300,7 @@ insertUser("test", "test@example.com").rollback(connector)
 
 // Multiple operations within a transaction (all succeed or all fail)
 (for {
-  userId <- insertUser("kate", "kate@example.com").returning[Long]
+  userId <- insertUserAndGetId("kate", "kate@example.com")
   _      <- sql"INSERT INTO user_roles (user_id, role_id) VALUES ($userId, 2)".update
 } yield userId).transaction(connector)
 ```
@@ -297,7 +309,7 @@ insertUser("test", "test@example.com").rollback(connector)
 
 It's also important to handle errors that may occur during data update operations. In ldbc, you can use the `IO` monad from `cats-effect` to process errors:
 
-```scala
+```scala mdoc:compile-only
 import cats.effect.unsafe.IORuntime
 import cats.effect.IO
 

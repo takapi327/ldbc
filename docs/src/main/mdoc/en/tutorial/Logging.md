@@ -17,9 +17,10 @@ To customize logging using an arbitrary logging library, use `ldbc.logging.LogHa
 
 The following is the standard implementation of logging. ldbc generates the following three types of events on database connection.
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.Sync
 import cats.effect.std.Console
+import cats.syntax.all.*
 
 import ldbc.logging.{ LogEvent, LogHandler }
 
@@ -56,7 +57,8 @@ def console[F[_]: Console: Sync]: LogHandler[F] =
 
 The created `LogHandler` can be passed as the second argument when creating a `Connector` to use any log output method.
 
-```scala 3
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.logging.LogHandler
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL

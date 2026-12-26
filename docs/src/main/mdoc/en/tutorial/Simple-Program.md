@@ -19,7 +19,16 @@ In our first program, we'll learn how to connect to the database and retrieve a 
 
 First, we use the `sql string interpolator` to create a query to the database. This feature allows us to write SQL queries safely and concisely.
 
-```scala 3
+```scala mdoc:invisible
+import cats.effect.IO
+import cats.effect.unsafe.implicits.global
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("sandbox_db")
+```
+
+```scala mdoc:silent:nest
 // Necessary imports
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
@@ -48,7 +57,7 @@ The `to` method allows you to specify how to retrieve results. The main methods 
 
 Next, we execute this program. We create a Connector, run the query, and display the results:
 
-```scala 3
+```scala mdoc:compile-only
 // Create Connector and execute the program
 val connector = Connector.fromDataSource(datasource)
 
@@ -76,7 +85,7 @@ scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/02-P
 
 In real-world applications, you often want to execute multiple queries in a single transaction. The `DBIO` monad makes this easy. You can use for-comprehension to combine multiple queries into one larger program:
 
-```scala 3
+```scala mdoc:silent:nest
 // Create a program by combining multiple queries
 val program: DBIO[(List[Int], Option[Int], Int)] =
   for
@@ -90,7 +99,7 @@ In the above for-comprehension, we execute three different queries in sequence a
 
 The execution method is the same as before:
 
-```scala 3
+```scala mdoc:compile-only
 // Create Connector and execute the program
 val connector = Connector.fromDataSource(datasource)
 
@@ -109,7 +118,7 @@ scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/03-P
 
 In addition to reading, you can also create programs that write to the database. Here's an example of inserting a new record into a user table:
 
-```scala 3
+```scala mdoc:silent:nest
 // Execute an INSERT statement and get the number of affected rows
 val program: DBIO[Int] =
   sql"INSERT INTO user (name, email) VALUES ('Carol', 'carol@example.com')".update
@@ -119,7 +128,7 @@ Using the `update` method, you can execute update queries such as INSERT, UPDATE
 
 When executing update queries, you need to use the `commit` method instead of `readOnly` to commit the transaction:
 
-```scala 3
+```scala mdoc:compile-only
 // Create Connector, execute the update program, and commit
 val connector = Connector.fromDataSource(datasource)
 
@@ -145,7 +154,7 @@ ldbc provides the following main transaction control methods:
 
 For complex transactions, using the `transaction` method handles commits and rollbacks appropriately:
 
-```scala 3
+```scala mdoc:compile-only
 val complexProgram: DBIO[Int] = for
   _ <- sql"INSERT INTO accounts (owner, balance) VALUES ('Alice', 1000)".update
   _ <- sql"INSERT INTO accounts (owner, balance) VALUES ('Bob', 500)".update

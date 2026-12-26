@@ -35,6 +35,13 @@ The JDBC connector establishes connections using standard JDBC drivers. It's rec
 
 First, add the necessary dependencies. When using the jdbc connector, you need to add the MySQL connector as well.
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.logging.{ LogEvent, LogHandler }
+
+val customLogHandler: LogHandler[IO] = (_: LogEvent) => IO.unit
+```
+
 ```scala
 //> dep "@ORGANIZATION@::jdbc-connector:@VERSION@"
 //> dep "com.mysql":"mysql-connector-j":"@MYSQL_VERSION@"
@@ -44,7 +51,7 @@ First, add the necessary dependencies. When using the jdbc connector, you need t
 
 The most common method is using a `DataSource`. This allows advanced features such as connection pooling.
 
-```scala
+```scala mdoc:silent:nest
 // Required imports
 import cats.effect.IO
 import jdbc.connector.*
@@ -62,8 +69,8 @@ val datasource = MySQLDataSource
   .fromDataSource[IO](ds, ExecutionContexts.synchronous)
 
 // Use the connection
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -71,14 +78,15 @@ val program = datasource.use { conn =>
 
 You can also connect using the `DriverManager`. This is convenient for simple applications or script execution.
 
-```scala
+```scala mdoc:silent:nest
 // Required imports
 import cats.effect.IO
 import jdbc.connector.*
 
 // Create a datasource from DriverManager
 val datasource = MySQLDataSource
-  .fromDriverManager[IO](
+  .fromDriverManager[IO]
+  .apply(
     "com.mysql.cj.jdbc.Driver",
     "jdbc:mysql://127.0.0.1:13306/world",
     "ldbc",
@@ -86,8 +94,8 @@ val datasource = MySQLDataSource
   )
 
 // Use the connection
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -95,7 +103,7 @@ val program = datasource.use { conn =>
 
 If you already have an established `java.sql.Connection` object, you can wrap and use it:
 
-```scala
+```scala mdoc:compile-only
 // Required imports
 import cats.effect.IO
 import jdbc.connector.*
@@ -107,8 +115,8 @@ val jdbcConnection: java.sql.Connection = ???
 val datasource = MySQLDataSource.fromConnection[IO](jdbcConnection)
 
 // Use the connection
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -129,11 +137,12 @@ First, add the necessary dependency.
 
 Let's start with the simplest configuration:
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
+import ldbc.mysql.syntax.*
 
 // Create a datasource with basic configuration
 val datasource = MySQLDataSource
@@ -155,11 +164,12 @@ You can add SSL configuration to establish a secure connection:
 
 ※ For security reasons, SSL/TLS connections are required for certain authentication plugins, such as MySQL cleartext pluggable authentication. For details, see the [authentication section of the reference](/en/reference/Connector.md#authentication).
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
+import ldbc.mysql.syntax.*
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -193,7 +203,7 @@ ldbc supports all TLS modes provided by fs2. Below is a list of available SSL mo
 
 You can leverage many more configuration options:
 
-```scala
+```scala mdoc:silent:nest
 import scala.concurrent.duration.*
 import cats.effect.IO
 import ldbc.dsl.*
@@ -222,7 +232,7 @@ val program = sql"SELECT 1".query[Int].to[Option].readOnly(connector)
 
 If you want to execute specific processing after establishing a connection or before disconnecting, you can use the `withBefore` and `withAfter` methods:
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
@@ -277,7 +287,7 @@ ldbc manages connection lifecycles using cats-effect's Resource. You can use con
 
 The `use` method is convenient for simple usage:
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.mysql.syntax.*
 
 val result = datasource.use { conn =>
@@ -290,7 +300,7 @@ val result = datasource.use { conn =>
 
 For more detailed resource management, use the `getConnection` method. `getConnection` returns a pair of the connection and its release action `(Connection[F], F[Unit])`, so you can handle acquisition and release explicitly:
 
-```scala 3
+```scala mdoc:silent:nest
 val program = datasource.getConnection.flatMap { (connection, release) =>
   connection
     .createStatement()
@@ -333,7 +343,7 @@ Connection pooling eliminates this overhead by maintaining a pool of reusable co
 
 Prepare a `MySQLDataSource` holding the connection information and a `ConnectionPoolConfig` defining the pool behavior, then create the pool with `PooledDataSource.fromDataSource`.
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -397,7 +407,7 @@ PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
 
 ### Example with Advanced Configuration
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -453,7 +463,7 @@ PooledDataSource
 
 You can add custom logic that executes when connections are acquired from or returned to the pool:
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.sql.Connection
 
 case class RequestContext(requestId: String, userId: String)
@@ -487,7 +497,8 @@ PooledDataSource
 
 Track your pool's performance with built-in metrics:
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.effect.Resource
 import ldbc.pool.*
 
 // Create pool with metrics tracking
@@ -524,7 +535,7 @@ monitoredPool.use { (pool, tracker) =>
 
 `ldbc-pool` provides detailed pool state logging influenced by HikariCP. This allows you to visualize pool behavior and diagnose performance issues. Enable logging by passing a `PoolLogger` to the `poolLogger` argument, and specify the pool name via `poolName` in `ConnectionPoolConfig`:
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -623,7 +634,7 @@ Comprehensive logging system influenced by HikariCP:
 
 Migrating to pooled connections is straightforward:
 
-```scala
+```scala mdoc:silent:nest
 // Before: Direct connection
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "user")

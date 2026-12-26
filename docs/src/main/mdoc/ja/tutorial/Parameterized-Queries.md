@@ -20,13 +20,30 @@ ldbcでは、SQL文にパラメータを埋め込むための2つの主要な方
 
 まずは、パラメーターを持たないクエリを作成します。
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.*
+import cats.data.NonEmptyList
+
+val id = 1
+val name = "Alice"
+val email = "alice@example.com"
+val active = true
+def conn: ldbc.sql.Connection[IO] = ???
+```
+
+```scala mdoc:compile-only
 sql"SELECT name, email FROM user".query[(String, String)].to[List]
 ```
 
 次にクエリをメソッドに組み込んで、ユーザーが指定する`id`と一致するデータのみを選択するパラメーターを追加してみましょう。文字列の補間を行うのと同じように、`id`引数を`$id`としてSQL文に挿入します。
 
-```scala
+```scala mdoc:silent:nest
 val id = 1
 
 sql"SELECT name, email FROM user WHERE id = $id".query[(String, String)].to[List]
@@ -34,7 +51,7 @@ sql"SELECT name, email FROM user WHERE id = $id".query[(String, String)].to[List
 
 Connectorを使用してクエリを実行すると問題なく動作します。
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -52,7 +69,7 @@ sql"SELECT name, email FROM user WHERE id = $id"
 
 さまざまな型のパラメータを使用できます：
 
-```scala
+```scala mdoc:silent:nest
 val id: Int = 1
 val name: String = "Alice"
 val active: Boolean = true
@@ -67,7 +84,7 @@ ldbcでは、各型に対して適切なエンコーダーが用意されてお�
 
 複数のパラメータも同様に使用できます。
 
-```scala
+```scala mdoc:silent:nest
 val id = 1
 val email = "alice@example.com"
 
@@ -82,7 +99,7 @@ val email = "alice@example.com"
 
 大きなクエリを構築する場合は、複数のSQLフラグメントを結合することができます。
 
-```scala
+```scala mdoc:silent:nest
 val baseQuery = sql"SELECT name, email FROM user"
 val whereClause = sql"WHERE id > $id"
 val orderClause = sql"ORDER BY name ASC"
@@ -98,11 +115,11 @@ ldbcは、複雑なSQL句を簡単に構築するためのヘルパー関数を�
 
 SQLでよくある課題は、一連の値をIN句で使用したい場合です。ldbcでは`in`関数を使って簡単に実装できます。
 
-```scala
+```scala mdoc:silent:nest
 val ids = NonEmptyList.of(1, 2, 3)
 
 // Connectorを使用して実行
-  (sql"SELECT name, email FROM user WHERE " ++ in("id", ids))
+  (sql"SELECT name, email FROM user WHERE " ++ in(sql"id", ids))
     .query[(String, String)]
     .to[List]
     .readOnly(connector)
@@ -122,7 +139,7 @@ ldbcでは他にも多くの便利な関数を提供しています：
 
 #### VALUES句の生成
 
-```scala
+```scala mdoc:silent:nest
 val users = NonEmptyList.of(
   (1, "Alice", "alice@example.com"),
   (2, "Bob", "bob@example.com")
@@ -135,7 +152,7 @@ val users = NonEmptyList.of(
 
 AND条件とOR条件を簡単に構築できます：
 
-```scala
+```scala mdoc:silent:nest
 val activeFilter = sql"active = true"
 val nameFilter = sql"name LIKE ${"A%"}"
 val emailFilter = sql"email IS NOT NULL"
@@ -151,7 +168,7 @@ val query2 = sql"SELECT * FROM user " ++ whereOr(activeFilter, nameFilter)
 
 UPDATE文のSET句を簡単に生成できます：
 
-```scala
+```scala mdoc:silent:nest
 val name = "New Name"
 val email = "new@example.com"
 
@@ -166,7 +183,7 @@ sql"UPDATE user " ++ updateValues ++ sql" WHERE id = 1"
 
 #### ORDER BY句の生成
 
-```scala
+```scala mdoc:silent:nest
 val query = sql"SELECT * FROM user " ++ orderBy(sql"name ASC", sql"created_at DESC")
 ```
 
@@ -191,7 +208,7 @@ val query = sql"SELECT * FROM user " ++ whereAndOpt(nameFilter, emailFilter)
 
 動的パラメータ（通常の`$value`）は`PreparedStatement`によって処理され、クエリ文字列では`?`に置き換えられますが、`ident` は識別子をバッククォートで囲んでSQL文に直接埋め込みます。NUL文字の除去も行うため、識別子を安全に扱えます。
 
-```scala
+```scala mdoc:silent:nest
 val column = "name"
 val table = "user"
 
@@ -204,7 +221,7 @@ sql"SELECT ${ident(column)} FROM ${ident(table)}".query[String].to[List]
 
 `ident` の一般的な使用例：
 
-```scala
+```scala mdoc:silent:nest
 // 動的なカラム選択
 val sortColumn = "created_at"
 
@@ -252,7 +269,7 @@ JDBC 4.3で標準化されたクォート用のメソッドが`Statement`およ�
 | `enquoteNCharLiteral(value)` | `N`プレフィックス付きの各国文字リテラルにする |
 | `isSimpleIdentifier(identifier)` | クォートなしで使える単純な識別子か判定する |
 
-```scala
+```scala mdoc:compile-only
 for
   stmt <- conn.createStatement()
   a    <- stmt.enquoteLiteral("G'Day")              // 'G''Day'
@@ -272,7 +289,7 @@ yield ()
 
 条件に応じてSQL断片を付加したい場合は、`when` 関数を使用します。
 
-```scala
+```scala mdoc:silent:nest
 val limit: Option[Int] = Some(10)
 
 sql"SELECT name, email FROM user" ++ when(limit.isDefined)(sql" LIMIT ${limit.get}")
@@ -282,7 +299,7 @@ sql"SELECT name, email FROM user" ++ when(limit.isDefined)(sql" LIMIT ${limit.ge
 
 複数の条件を組み合わせることもできます：
 
-```scala
+```scala mdoc:silent:nest
 val nameFilter: Option[String] = Some("Alice")
 val activeOnly: Boolean = true
 
@@ -296,7 +313,7 @@ val query =
 
 一覧取得でよく使われる `LIMIT` / `OFFSET` を簡潔に書くには、`paginate` 関数を使用します。
 
-```scala
+```scala mdoc:compile-only
 // limit と offset を両方指定
 sql"SELECT name, email FROM user " ++ paginate(limit = 20, offset = 40)
 // → SELECT name, email FROM user LIMIT ? OFFSET ?
@@ -308,7 +325,7 @@ sql"SELECT name, email FROM user " ++ paginate(limit = 20)
 
 ページ番号からオフセットを計算する場合の例：
 
-```scala
+```scala mdoc:silent:nest
 val pageSize = 20
 val page     = 3  // 1始まり
 

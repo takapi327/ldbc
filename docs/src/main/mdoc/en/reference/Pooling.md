@@ -245,7 +245,7 @@ ldbc-pool runs multiple background tasks to maintain pool health:
 
 ### Basic Usage
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -299,7 +299,8 @@ poolResource.use { pool =>
 
 ### Pool with Metrics Tracking
 
-```scala 3
+```scala mdoc:silent:nest
+import ldbc.effect.Resource
 import ldbc.pool.*
 
 val metricsResource = for
@@ -324,7 +325,7 @@ metricsResource.use { case (pool, tracker) =>
 
 ### Pool with Lifecycle Hooks
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.sql.Connection
 
 case class SessionContext(userId: String, startTime: Long)

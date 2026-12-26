@@ -20,13 +20,30 @@ In ldbc, there are two main ways to embed parameters in SQL statements:
 
 First, let's create a query without parameters.
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.*
+import cats.data.NonEmptyList
+
+val id = 1
+val name = "Alice"
+val email = "alice@example.com"
+val active = true
+def conn: ldbc.sql.Connection[IO] = ???
+```
+
+```scala mdoc:compile-only
 sql"SELECT name, email FROM user".query[(String, String)].to[List]
 ```
 
 Next, let's incorporate the query into a method and add a parameter to select only data matching the user-specified `id`. We insert the `id` argument into the SQL statement as `$id`, just like string interpolation.
 
-```scala
+```scala mdoc:silent:nest
 val id = 1
 
 sql"SELECT name, email FROM user WHERE id = $id".query[(String, String)].to[List]
@@ -34,7 +51,7 @@ sql"SELECT name, email FROM user WHERE id = $id".query[(String, String)].to[List
 
 When we execute the query using a connection, it works without issues.
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -52,7 +69,7 @@ What's happening here? It looks like we're just dropping string literals into an
 
 You can use parameters of various types:
 
-```scala
+```scala mdoc:silent:nest
 val id: Int = 1
 val name: String = "Alice"
 val active: Boolean = true
@@ -67,7 +84,7 @@ In ldbc, appropriate encoders are provided for each type, safely converting Scal
 
 Multiple parameters can be used in the same way.
 
-```scala
+```scala mdoc:silent:nest
 val id = 1
 val email = "alice@example.com"
 
@@ -84,7 +101,7 @@ sql"SELECT name, email FROM user WHERE id = $id AND email > $email"
 
 When building large queries, you can combine multiple SQL fragments.
 
-```scala
+```scala mdoc:silent:nest
 val baseQuery = sql"SELECT name, email FROM user"
 val whereClause = sql"WHERE id > $id"
 val orderClause = sql"ORDER BY name ASC"
@@ -100,13 +117,13 @@ ldbc provides many helper functions for easily constructing complex SQL clauses.
 
 A common challenge in SQL is using a series of values in an IN clause. In ldbc, this can be easily implemented using the `in` function.
 
-```scala
+```scala mdoc:silent:nest
 val ids = NonEmptyList.of(1, 2, 3)
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
-(sql"SELECT name, email FROM user WHERE " ++ in("id", ids))
+(sql"SELECT name, email FROM user WHERE " ++ in(sql"id", ids))
   .query[(String, String)]
   .to[List]
   .readOnly(connector)
@@ -126,7 +143,7 @@ ldbc provides many other convenient functions:
 
 #### Generating VALUES Clauses
 
-```scala
+```scala mdoc:silent:nest
 val users = NonEmptyList.of(
   (1, "Alice", "alice@example.com"),
   (2, "Bob", "bob@example.com")
@@ -139,7 +156,7 @@ val users = NonEmptyList.of(
 
 You can easily construct AND and OR conditions:
 
-```scala
+```scala mdoc:silent:nest
 val activeFilter = sql"active = true"
 val nameFilter = sql"name LIKE ${"A%"}"
 val emailFilter = sql"email IS NOT NULL"
@@ -155,7 +172,7 @@ val query2 = sql"SELECT * FROM user " ++ whereOr(activeFilter, nameFilter)
 
 You can easily generate SET clauses for UPDATE statements:
 
-```scala
+```scala mdoc:silent:nest
 val name = "New Name"
 val email = "new@example.com"
 
@@ -170,7 +187,7 @@ sql"UPDATE user " ++ updateValues ++ sql" WHERE id = 1"
 
 #### Generating ORDER BY Clauses
 
-```scala
+```scala mdoc:silent:nest
 val query = sql"SELECT * FROM user " ++ orderBy(sql"name ASC", sql"created_at DESC")
 ```
 
@@ -195,7 +212,7 @@ Sometimes you may want to parameterize structural parts of the SQL statement, su
 
 While dynamic parameters (regular `$value`) are processed by `PreparedStatement` and replaced with `?` in the query string, `ident` wraps identifiers in backticks and embeds them directly into the SQL statement. It also removes NUL characters, allowing identifiers to be handled safely.
 
-```scala
+```scala mdoc:silent:nest
 val column = "name"
 val table = "user"
 
@@ -208,7 +225,7 @@ sql"SELECT ${ident(column)} FROM ${ident(table)}".query[String].to[List]
 
 Common use cases for `ident`:
 
-```scala
+```scala mdoc:silent:nest
 // Dynamic column selection
 val sortColumn = "created_at"
 
@@ -256,7 +273,7 @@ The quoting methods standardised in JDBC 4.3 are available on `Statement` and `P
 | `enquoteNCharLiteral(value)` | Produce an `N`-prefixed national character literal |
 | `isSimpleIdentifier(identifier)` | Report whether an identifier can be used without quoting |
 
-```scala
+```scala mdoc:compile-only
 for
   stmt <- conn.createStatement()
   a    <- stmt.enquoteLiteral("G'Day")              // 'G''Day'
@@ -276,7 +293,7 @@ Following the MySQL rules, `isSimpleIdentifier` treats an identifier as simple w
 
 When you want to conditionally append a SQL fragment, use the `when` function.
 
-```scala
+```scala mdoc:silent:nest
 val limit: Option[Int] = Some(10)
 
 sql"SELECT name, email FROM user" ++ when(limit.isDefined)(sql" LIMIT ${limit.get}")
@@ -286,7 +303,7 @@ sql"SELECT name, email FROM user" ++ when(limit.isDefined)(sql" LIMIT ${limit.ge
 
 You can combine multiple conditions:
 
-```scala
+```scala mdoc:silent:nest
 val nameFilter: Option[String] = Some("Alice")
 val activeOnly: Boolean = true
 
@@ -300,7 +317,7 @@ val query =
 
 For list queries that commonly require `LIMIT` / `OFFSET`, use the `paginate` function for concise pagination.
 
-```scala
+```scala mdoc:compile-only
 // Specify both limit and offset
 sql"SELECT name, email FROM user " ++ paginate(limit = 20, offset = 40)
 // → SELECT name, email FROM user LIMIT ? OFFSET ?
@@ -312,7 +329,7 @@ sql"SELECT name, email FROM user " ++ paginate(limit = 20)
 
 Example calculating offset from a page number:
 
-```scala
+```scala mdoc:silent:nest
 val pageSize = 20
 val page     = 3  // 1-based
 

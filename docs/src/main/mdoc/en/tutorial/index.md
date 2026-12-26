@@ -19,7 +19,7 @@ ldbc is a type-safe MySQL database client written in Scala 3. It allows you to w
 
 Let's first take a look at the basic usage of ldbc. Here's a simple example of retrieving user information from the database and adding a new user:
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.*
 import cats.syntax.all.*
 import ldbc.mysql.MySQLDataSource

@@ -35,6 +35,13 @@ JDBCコネクタは標準的なJDBCドライバを利用して接続を確立し
 
 まず、必要な依存関係を追加します。jdbcコネクタを使用する場合は、MySQLのコネクタも一緒に追加する必要があります。
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.logging.{ LogEvent, LogHandler }
+
+val customLogHandler: LogHandler[IO] = (_: LogEvent) => IO.unit
+```
+
 ```scala
 //> dep "@ORGANIZATION@::jdbc-connector:@VERSION@"
 //> dep "com.mysql":"mysql-connector-j":"@MYSQL_VERSION@"
@@ -44,7 +51,7 @@ JDBCコネクタは標準的なJDBCドライバを利用して接続を確立し
 
 最も一般的な方法は`DataSource`を使用する方法です。これにより接続プールなどの高度な機能も利用できます。
 
-```scala
+```scala mdoc:silent:nest
 // 必要なインポート
 import cats.effect.IO
 import jdbc.connector.*
@@ -62,8 +69,8 @@ val datasource = MySQLDataSource
   .fromDataSource[IO](ds, ExecutionContexts.synchronous)
 
 // コネクションを使用する
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -71,14 +78,15 @@ val program = datasource.use { conn =>
 
 `DriverManager`を使用して接続することも可能です。シンプルなアプリケーションや、スクリプト実行には便利です。
 
-```scala
+```scala mdoc:silent:nest
 // 必要なインポート
 import cats.effect.IO
 import jdbc.connector.*
 
 // DriverManagerからデータソースを作成
 val datasource = MySQLDataSource
-  .fromDriverManager[IO](
+  .fromDriverManager[IO]
+  .apply(
     "com.mysql.cj.jdbc.Driver",
     "jdbc:mysql://127.0.0.1:13306/world",
     "ldbc",
@@ -86,8 +94,8 @@ val datasource = MySQLDataSource
   )
 
 // コネクションを使用する
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -95,7 +103,7 @@ val program = datasource.use { conn =>
 
 すでに確立されている`java.sql.Connection`オブジェクトがある場合は、それをラップして使用することもできます：
 
-```scala
+```scala mdoc:compile-only
 // 必要なインポート
 import cats.effect.IO
 import jdbc.connector.*
@@ -107,8 +115,8 @@ val jdbcConnection: java.sql.Connection = ???
 val datasource = MySQLDataSource.fromConnection[IO](jdbcConnection)
 
 // コネクションを使用する
-val program = datasource.use { conn =>
-  conn.createStatement().flatMap(_.executeQuery("SELECT 1"))
+val program = datasource.getConnection.flatMap { (conn, release) =>
+  conn.createStatement().flatMap(_.executeQuery("SELECT 1")).guarantee(release)
 }
 ```
 
@@ -129,11 +137,12 @@ ldbcコネクタはldbcが独自に開発した最適化されたコネクタで
 
 最もシンプルな設定から始めましょう：
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
+import ldbc.mysql.syntax.*
 
 // 基本的な設定でデータソースを作成
 val datasource = MySQLDataSource
@@ -155,11 +164,12 @@ val program = datasource.use { conn =>
 
 ※ MySQL クリアテキストプラガブル認証などの一部の認証プラグインでは、セキュリティ上の理由からSSL/TLS接続が必須です。詳細は[リファレンスの認証セクション](/ja/reference/Connector.md#認証)を参照してください。
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
+import ldbc.mysql.syntax.*
 
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "ldbc")
@@ -193,7 +203,7 @@ ldbcはfs2が提供するすべてのTLSモードをサポートしています�
 
 さらに多くの設定オプションを活用することができます：
 
-```scala
+```scala mdoc:silent:nest
 import scala.concurrent.duration.*
 import cats.effect.IO
 import ldbc.dsl.*
@@ -222,7 +232,7 @@ val program = sql"SELECT 1".query[Int].to[Option].readOnly(connector)
 
 コネクション確立後、または切断前に特定の処理を実行したい場合は、`withBefore`と`withAfter`メソッドを使用できます：
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
@@ -277,7 +287,7 @@ ldbcではcats-effectのResourceを使用してコネクションのライフサ
 
 シンプルに使う場合は`use`メソッドが便利です：
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.mysql.syntax.*
 
 val result = datasource.use { conn =>
@@ -290,7 +300,7 @@ val result = datasource.use { conn =>
 
 より細かいリソース管理が必要な場合は`getConnection`メソッドを使用します。`getConnection`はコネクションと解放処理のペア`(Connection[F], F[Unit])`を返すため、取得と解放を明示的に扱えます：
 
-```scala 3
+```scala mdoc:silent:nest
 val program = datasource.getConnection.flatMap { (connection, release) =>
   connection
     .createStatement()
@@ -333,7 +343,7 @@ libraryDependencies ++= Seq(
 
 接続情報を持つ `MySQLDataSource` と、プールの挙動を定義する `ConnectionPoolConfig` を用意し、`PooledDataSource.fromDataSource` でプールを作成します。
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -397,7 +407,7 @@ PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
 
 ### 高度な設定例
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -453,7 +463,7 @@ PooledDataSource
 
 接続がプールから取得されたり返却されたりする際に実行されるカスタムロジックを追加できます：
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.sql.Connection
 
 case class RequestContext(requestId: String, userId: String)
@@ -487,7 +497,8 @@ PooledDataSource
 
 組み込みのメトリクスでプールのパフォーマンスを追跡：
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.effect.Resource
 import ldbc.pool.*
 
 // メトリクス追跡付きプールを作成
@@ -524,7 +535,7 @@ monitoredPool.use { (pool, tracker) =>
 
 `ldbc-pool`はHikariCPに影響を受けた詳細なプール状態ログを提供します。これにより、プールの動作を可視化し、パフォーマンスの問題を診断できます。ログは`PoolLogger`を`poolLogger`引数に渡すことで有効化し、プール名は`ConnectionPoolConfig`の`poolName`で指定します：
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -623,7 +634,7 @@ HikariCPに影響を受けた包括的なログシステム：
 
 プール接続への移行は簡単です：
 
-```scala
+```scala mdoc:silent:nest
 // 移行前: 直接接続
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "user")

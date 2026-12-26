@@ -15,6 +15,16 @@
 
 プロジェクトに以下の依存関係を設定する必要があります。
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.LocalDateTime
+import cats.data.NonEmptyList
+```
+
 ```scala
 //> using dep "@ORGANIZATION@::ldbc-query-builder:@VERSION@"
 ```
@@ -23,21 +33,21 @@
 
 ldbcでは、ケースクラスを使用してテーブルを表現し、クエリを構築します。まず、シンプルなテーブルの定義から始めましょう。
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
 import ldbc.query.builder.*
 
 // テーブル定義
 case class User(id: Int, name: String, email: String) derives Table
 object User:
-  gicen Codec[User] = Codec.derived[User]
+  given Codec[User] = Codec.derived[User]
 ```
 
 `Table`トレイトは`derives`キーワードを使って自動的に導出します。これによって、クラスのプロパティがデータベースのカラムとして扱われます。
 
 定義したテーブルに対してクエリを実行するには、`TableQuery`を使用します：
 
-```scala
+```scala mdoc:silent:nest
 // テーブルに対するクエリを構築
 val query = TableQuery[User]
   .select(user => user.id *: user.name *: user.email)
@@ -56,21 +66,24 @@ val query = TableQuery[User]
 
 プロパティ名がデータベースのカラム名と異なる場合は、`@Column`アノテーションを使用して指定できます：
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(
   id: Int,
   @Column("full_name") name: String, // nameプロパティはfull_nameカラムにマッピング
   email: String
 ) derives Table
+object User:
+  given Codec[User] = Codec.derived[User]
 ```
 
 ### テーブル名の変更
 
 デフォルトでは、クラス名がテーブル名として使われますが、`Table.derived`を使用して明示的にテーブル名を指定することもできます：
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(id: Int, name: String, email: String)
 object User:
+  given Codec[User] = Codec.derived[User]
   given Table[User] = Table.derived("users") // テーブル名を"users"に指定
 ```
 
@@ -82,21 +95,21 @@ object User:
 
 特定のカラムのみを取得したい場合：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(_.id)
 // SELECT id FROM user
 ```
 
 複数のカラムを取得したい場合は `*:` 演算子を使って指定します：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
 ```
 
 全てのカラムを取得したい場合：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].selectAll
 // SELECT id, name, email FROM user
 ```
@@ -105,7 +118,7 @@ val select = TableQuery[User].selectAll
 
 集計関数（例：count）を使用する方法：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(_.id.count)
 // SELECT COUNT(id) FROM user
 ```
@@ -114,7 +127,7 @@ val select = TableQuery[User].select(_.id.count)
 
 クエリに条件を追加するには`where`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 val where = TableQuery[User].selectAll.where(_.email === "alice@example.com")
 // SELECT id, name, email FROM user WHERE email = ?
 ```
@@ -146,7 +159,7 @@ val where = TableQuery[User].selectAll.where(_.email === "alice@example.com")
 
 条件を組み合わせる例：
 
-```scala
+```scala mdoc:silent:nest
 val complexWhere = TableQuery[User]
   .selectAll
   .where(user => user.email === "alice@example.com" && user.id > 5)
@@ -157,7 +170,7 @@ val complexWhere = TableQuery[User]
 
 データをグループ化するには`groupBy`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id.count *: user.name)
   .groupBy(_.name)
@@ -166,11 +179,11 @@ val select = TableQuery[User]
 
 `having`を使用してグループ化されたデータに条件を設定できます：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id.count *: user.name)
   .groupBy(_.name)
-  .having(_._1 > 1)
+  .having(_.id.count > 1)
 // SELECT COUNT(id), name FROM user GROUP BY name HAVING COUNT(id) > ?
 ```
 
@@ -178,16 +191,16 @@ val select = TableQuery[User]
 
 結果の並び順を指定するには`orderBy`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id *: user.name)
-  .orderBy(_.id)
-// SELECT id, name FROM user ORDER BY id
+  .orderBy(_.id.asc)
+// SELECT id, name FROM user ORDER BY id ASC
 ```
 
 昇順・降順を指定する場合：
 
-```scala
+```scala mdoc:silent:nest
 // 昇順の場合
 val selectAsc = TableQuery[User]
   .select(user => user.id *: user.name)
@@ -211,7 +224,7 @@ val selectMultiple = TableQuery[User]
 
 結果の行数を制限するには`limit`メソッドを、スキップする行数を指定するには`offset`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id *: user.name)
   .limit(10)    // 最大10行を取得
@@ -223,10 +236,14 @@ val select = TableQuery[User]
 
 複数のテーブルを結合するには、以下のような方法があります。まず、テーブル定義の例を示します：
 
-```scala 3
+```scala mdoc:silent:nest
 // テーブル定義
 case class User(id: Int, name: String, email: String) derives Table
+object User:
+  given Codec[User] = Codec.derived[User]
 case class Product(id: Int, name: String, price: BigDecimal) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
 case class Order(
   id:        Int,
   userId:    Int,
@@ -234,6 +251,8 @@ case class Order(
   orderDate: LocalDateTime,
   quantity:  Int
 ) derives Table
+object Order:
+  given Codec[Order] = Codec.derived[Order]
 
 // TableQueryの生成
 val userTable    = TableQuery[User]
@@ -245,7 +264,7 @@ val orderTable   = TableQuery[Order]
 
 二つのテーブルの一致する行のみを取得します：
 
-```scala
+```scala mdoc:silent:nest
 val join = userTable
   .join(orderTable)
   .on((user, order) => user.id === order.userId)
@@ -257,7 +276,7 @@ val join = userTable
 
 左側のテーブルのすべての行と、右側のテーブルの一致する行を取得します。一致する行がない場合、右側のカラムはNULLになります：
 
-```scala
+```scala mdoc:silent:nest
 val leftJoin = userTable
   .leftJoin(orderTable)
   .on((user, order) => user.id === order.userId)
@@ -272,7 +291,7 @@ val leftJoin = userTable
 
 右側のテーブルのすべての行と、左側のテーブルの一致する行を取得します。一致する行がない場合、左側のカラムはNULLになります：
 
-```scala
+```scala mdoc:silent:nest
 val rightJoin = orderTable
   .rightJoin(userTable)
   .on((order, user) => order.userId === user.id)
@@ -287,7 +306,7 @@ val rightJoin = orderTable
 
 3つ以上のテーブルを結合することも可能です：
 
-```scala
+```scala mdoc:silent:nest
 val multiJoin = productTable
   .join(orderTable).on((product, order) => product.id === order.productId)
   .rightJoin(userTable).on((_, order, user) => order.userId === user.id)
@@ -312,7 +331,7 @@ val multiJoin = productTable
 
 値のタプルを直接指定します：
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User].insert((1, "Alice", "alice@example.com"))
 // INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?)
 
@@ -332,7 +351,7 @@ val multiInsert = TableQuery[User].insert(
 
 特定のカラムにのみ値を挿入する場合に便利です（例えばAUTO INCREMENTを使用している場合など）：
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User]
   .insertInto(user => user.name *: user.email)
   .values(("Alice", "alice@example.com"))
@@ -341,22 +360,22 @@ val insert = TableQuery[User]
 // 複数のレコードを一度に挿入
 val multiInsert = TableQuery[User]
   .insertInto(user => user.name *: user.email)
-  .values(List(
+  .values(
     ("Alice", "alice@example.com"),
     ("Bob", "bob@example.com")
-  ))
+  )
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
 ### モデルオブジェクトを使用（`+=`と`++=`演算子）
 
-```scala
+```scala mdoc:silent:nest
 // 1件挿入
 val insert = TableQuery[User] += User(1, "Alice", "alice@example.com")
 // INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?)
 
 // 複数件挿入
-val multiInsert = TableQuery[User] ++= List(
+val multiInsert = TableQuery[User] ++= NonEmptyList.of(
   User(1, "Alice", "alice@example.com"),
   User(2, "Bob", "bob@example.com")
 )
@@ -367,7 +386,7 @@ val multiInsert = TableQuery[User] ++= List(
 
 SELECTの結果を別のテーブルに挿入することもできます：
 
-```scala
+```scala mdoc:silent:nest
 val insertSelect = TableQuery[User]
   .insertInto(user => user.id *: user.name *: user.email)
   .select(
@@ -383,7 +402,7 @@ val insertSelect = TableQuery[User]
 
 ユニークキーまたはプライマリーキーが重複した場合に既存の行を更新するON DUPLICATE KEY UPDATE句の使用：
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
@@ -404,14 +423,14 @@ val insertWithSpecificUpdate = TableQuery[User]
 
 ### 単一カラムの更新
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User].update(_.name)("UpdatedName")
 // UPDATE user SET name = ?
 ```
 
 ### 複数カラムの更新
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
@@ -419,7 +438,7 @@ val update = TableQuery[User]
 
 ### 条件付き更新（特定のカラムの更新を条件によってスキップ）
 
-```scala
+```scala mdoc:silent:nest
 val shouldUpdate = true // または false
 val update = TableQuery[User]
   .update(_.name)("UpdatedName")
@@ -430,29 +449,29 @@ val update = TableQuery[User]
 
 ### モデルオブジェクトを使用した更新
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User].update(User(1, "UpdatedName", "updated-email@example.com"))
 // UPDATE user SET id = ?, name = ?, email = ?
 ```
 
 ### WHERE条件付き更新
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
 // UPDATE user SET name = ? WHERE id = ?
 
 // AND条件の追加
 val updateWithMultipleConditions = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
   .and(_.email === "alice@example.com")
 // UPDATE user SET name = ? WHERE id = ? AND email = ?
 
 // OR条件の追加
 val updateWithOrCondition = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
   .or(_.id === 2)
 // UPDATE user SET name = ? WHERE id = ? OR id = ?
@@ -464,14 +483,14 @@ val updateWithOrCondition = TableQuery[User]
 
 ### 基本的なDELETE
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User].delete
 // DELETE FROM user
 ```
 
 ### WHERE条件付き削除
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User]
   .delete
   .where(_.id === 1)
@@ -489,7 +508,7 @@ val deleteWithMultipleConditions = TableQuery[User]
 
 特定の数のレコードのみを削除するには：
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User]
   .delete
   .where(_.id > 10)
@@ -503,7 +522,7 @@ val delete = TableQuery[User]
 
 サブクエリを使用した例：
 
-```scala
+```scala mdoc:silent:nest
 val subQuery = TableQuery[Order]
   .select(order => order.userId)
   .where(_.quantity > 10)
@@ -516,13 +535,13 @@ val mainQuery = TableQuery[User]
 
 ### 複雑な結合と条件
 
-```scala
+```scala mdoc:silent:nest
 val complexQuery = userTable
   .join(orderTable).on((user, order) => user.id === order.userId)
   .join(productTable).on((_, order, product) => order.productId === product.id)
   .select((user, order, product) => user.name *: product.name *: order.quantity)
   .where { case ((user, order, product)) => 
-    (user.name LIKE "A%") && (product.price > 100) 
+    (user.name LIKE "A%") && (product.price > BigDecimal(100)) 
   }
   .orderBy { case ((_, _, product)) => product.price.desc }
   .limit(10)
@@ -542,7 +561,7 @@ val complexQuery = userTable
 
 実行時の条件によってクエリを変えたい場合：
 
-```scala
+```scala mdoc:silent:nest
 val nameOption: Option[String] = Some("Alice") // または None
 val minIdOption: Option[Int] = Some(5) // または None
 
@@ -562,7 +581,7 @@ val query = TableQuery[User]
 
 構築したクエリは次のように実行します：
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL

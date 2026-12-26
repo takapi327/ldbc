@@ -13,6 +13,15 @@ For detailed API references (span attribute list, TelemetryConfig, metrics speci
 
 Add the following dependencies to your project to use OpenTelemetry with ldbc:
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+def tracer: ldbc.telemetry.Tracer[IO] = ???
+def meter: ldbc.telemetry.Meter[IO] = ???
+```
+
 ```scala
 libraryDependencies ++= Seq(
   // MySQL driver and Cats Effect bridge
@@ -23,13 +32,13 @@ libraryDependencies ++= Seq(
   "@ORGANIZATION@" %% "ldbc-otel4s"      % "@VERSION@",
 
   // otel4s library (Scala wrapper for OpenTelemetry)
-  "org.typelevel"    %% "otel4s-oteljava"                           % "0.15.1",
+  "org.typelevel"    %% "otel4s-oteljava"                           % "1.1.0",
 
   // OpenTelemetry exporter (for data transmission)
-  "io.opentelemetry"  % "opentelemetry-exporter-otlp"               % "1.59.0" % Runtime,
+  "io.opentelemetry"  % "opentelemetry-exporter-otlp"               % "1.67.0" % Runtime,
 
   // Auto-configuration (configuration via environment variables and system properties)
-  "io.opentelemetry"  % "opentelemetry-sdk-extension-autoconfigure" % "1.59.0" % Runtime,
+  "io.opentelemetry"  % "opentelemetry-sdk-extension-autoconfigure" % "1.67.0" % Runtime,
 )
 ```
 
@@ -37,7 +46,7 @@ libraryDependencies ++= Seq(
 
 Configure both `setTracer` and `setMeter` on `MySQLDataSource` to enable tracing and metrics collection.
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.*
 import io.opentelemetry.api.GlobalOpenTelemetry
 import org.typelevel.otel4s.oteljava.OtelJava
@@ -53,7 +62,7 @@ val resource: Resource[IO, ldbc.Connector[IO]] =
   for
     otel   <- Resource
                 .eval(IO.delay(GlobalOpenTelemetry.get))
-                .evalMap(OtelJava.forAsync[IO])
+                .evalMap(OtelJava.fromJOpenTelemetry[IO])
     tracer <- Resource.eval(Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(serviceName).get)
     meter  <- Resource.eval(Otel4sTelemetry.meterProvider(otel.meterProvider).meter(serviceName).get)
     datasource = MySQLDataSource
@@ -72,7 +81,7 @@ val program = resource.use { connector =>
 
 You can also use tracing-only or metrics-only:
 
-```scala
+```scala mdoc:compile-only
 // Tracing only
 val tracingOnly = MySQLDataSource.build[IO]("localhost", 3306, "user")
   .setTracer(tracer)
@@ -88,7 +97,7 @@ Pass a `MySQLDataSource` configured with a tracer and meter to `PooledDataSource
 
 The `Meter` goes in two places because `ldbc-pool` is a standalone module that does not depend on any particular driver, so it cannot read the `MySQLDataSource` configuration.
 
-```scala
+```scala mdoc:compile-only
 import ldbc.catseffect.{ *, given }
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
@@ -118,7 +127,7 @@ For the full list of collected metrics, see [Telemetry Reference - Metrics](../r
 
 Use `TelemetryConfig` to control telemetry behavior.
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.telemetry.TelemetryConfig
 
 // Default (spec-compliant, all features enabled)
@@ -136,7 +145,7 @@ val custom = TelemetryConfig.default
 
 Apply `TelemetryConfig` to the data source:
 
-```scala
+```scala mdoc:compile-only
 val datasource = MySQLDataSource
   .build[IO]("localhost", 3306, "user")
   .setPassword("password")
@@ -172,7 +181,7 @@ otel-example/
 
 ### Main.scala
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.*
 import io.opentelemetry.api.GlobalOpenTelemetry
 import org.typelevel.otel4s.oteljava.OtelJava
@@ -190,7 +199,7 @@ object Main extends IOApp.Simple:
     for
       otel   <- Resource
                   .eval(IO.delay(GlobalOpenTelemetry.get))
-                  .evalMap(OtelJava.forAsync[IO])
+                  .evalMap(OtelJava.fromJOpenTelemetry[IO])
       tracer <- Resource.eval(Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(serviceName).get)
       meter  <- Resource.eval(Otel4sTelemetry.meterProvider(otel.meterProvider).meter(serviceName).get)
       datasource = MySQLDataSource

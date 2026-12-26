@@ -11,7 +11,32 @@ ldbcの最も強力な機能の1つは、データベースの結果をScalaの�
 
 ※ このチュートリアルでは、データベース操作を実行するために`Connector`を使用します。以下のように作成します：
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import cats.effect.unsafe.implicits.global
+import fs2.Stream
+
+case class User(id: Long, name: String, email: String)
+val userId = 1L
+val name = "Alice"
+val email = "alice@example.com"
+val newName = "Bob"
+import cats.effect.Sync
+val roleId = 1L
+val lastWeek = java.time.LocalDateTime.now().minusWeeks(1)
+val host = "127.0.0.1"
+val port = 13306
+val user = "ldbc"
+val password = "password"
+val database = "world"
+```
+
+```scala mdoc:silent:nest
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -36,7 +61,7 @@ ldbcでデータを取得する基本的な流れは以下の通りです：
 
 最初のクエリでは、いくつかのユーザー名をリストに取得し、出力する例を見てみましょう。各ステップで型がどう変化するかを示しています：
 
-```scala
+```scala mdoc:compile-only
 sql"SELECT name FROM user"
   .query[String]                 // Query[String]
   .to[List]                      // DBIO[List[String]]
@@ -61,7 +86,7 @@ sql"SELECT name FROM user"
 
 もちろん、複数のカラムを選択してタプルにマッピングすることもできます：
 
-```scala
+```scala mdoc:compile-only
 sql"SELECT name, email FROM user"
   .query[(String, String)]       // Query[(String, String)]
   .to[List]                      // DBIO[List[(String, String)]]
@@ -76,7 +101,7 @@ sql"SELECT name, email FROM user"
 
 タプルは便利ですが、コードの可読性を高めるためにケースクラスを使用することをお勧めします。ldbcは、クエリの結果を自動的にケースクラスにマッピングできます：
 
-```scala
+```scala mdoc:compile-only
 // ユーザー情報を表すケースクラス
 case class User(id: Long, name: String, email: String)
 
@@ -106,7 +131,7 @@ sql"SELECT id, name, email FROM user"
 
 `JOIN`を使って複数のテーブルからデータを取得する場合、ネストしたケースクラス構造にマッピングすることができます。以下の例では、`city`テーブルと`country`テーブルを結合し、結果を`CityWithCountry`クラスにマッピングしています：
 
-```scala
+```scala mdoc:compile-only
 // 都市を表すケースクラス
 case class City(id: Long, name: String)
 
@@ -161,7 +186,7 @@ sql"""
 
 ネストしたケースクラスの代わりに、タプルを使用して複数テーブルのデータを取得することもできます：
 
-```scala
+```scala mdoc:compile-only
 case class City(id: Long, name: String)
 case class Country(code: String, name: String, region: String)
 
@@ -188,7 +213,7 @@ sql"""
 
 リストではなく、単一の結果や省略可能な結果（0または1件）を取得したい場合は、`.to[Option]`を使用できます：
 
-```scala
+```scala mdoc:compile-only
 case class User(id: Long, name: String, email: String)
 
 // IDによる単一ユーザーの検索
@@ -211,7 +236,7 @@ ldbcでは、用途に応じて異なるクエリ実行メソッドが用意さ�
 - `.rollback(connector)` - 書き込み操作を実行し、必ずロールバックします（テスト用）
 - `.transaction(connector)` - トランザクション内で操作を実行し、成功時のみコミットします
 
-```scala
+```scala mdoc:compile-only
 // 読み取り専用操作の例
 sql"SELECT * FROM users"
   .query[User]
@@ -234,7 +259,7 @@ sql"UPDATE users SET name = ${newName} WHERE id = ${userId}"
 
 取得したデータに対して、Scalaのコレクション操作を適用することで、より複雑なデータ処理を簡潔に記述できます：
 
-```scala
+```scala mdoc:compile-only
 // ユーザーをグループ化する例
 sql"SELECT id, name, department FROM employees"
   .query[(Long, String, String)] // ID, 名前, 部署
@@ -258,7 +283,7 @@ sql"SELECT id, name, department FROM employees"
 
 ストリーミングを使用すると、データを少しずつ取得して処理できるため、メモリ使用量を大幅に削減できます：
 
-```scala
+```scala mdoc:silent:nest
 import fs2.Stream
 import cats.effect.*
 
@@ -280,7 +305,7 @@ val firstFiveCities: IO[List[String]] =
 
 `stream(fetchSize: Int)`メソッドを使用して、一度に取得する行数を制御できます：
 
-```scala
+```scala mdoc:silent:nest
 // 一度に10行ずつ取得
 val efficientStream: Stream[DBIO, String] = 
   sql"SELECT name FROM city"
@@ -303,7 +328,7 @@ val processLargeData: IO[Int] =
 
 ストリーミングはFs2の`Stream`を返すため、豊富な関数型操作が利用できます：
 
-```scala
+```scala mdoc:silent:nest
 // 大量のユーザーデータを段階的に処理
 val processUsers: IO[Unit] = 
   sql"SELECT id, name, email, created_at FROM users"
@@ -313,17 +338,16 @@ val processUsers: IO[Unit] =
     .map { case (id, name, email, _) => 
       s"新規ユーザー: $name ($email)"
     }
-    .evalMap(IO.println)       // 結果を順次出力
+    .evalMap(line => Sync[DBIO].delay(println(line))) // 結果を順次出力
     .compile.drain             // ストリームを実行
     .readOnly(connector)
-}
 ```
 
 ### UseCursorFetchによる動作の最適化
 
 MySQLでは`UseCursorFetch`の設定によってストリーミングの効率が大きく変わります：
 
-```scala
+```scala mdoc:silent:nest
 // UseCursorFetch=true（推奨）- 真のストリーミング
 val efficientDatasource = MySQLDataSource
   .build[IO](host, port, user)
@@ -354,7 +378,7 @@ val standardDatasource = MySQLDataSource
 
 以下は100万行のデータを安全に処理する例です：
 
-```scala
+```scala mdoc:silent:nest
 // 効率的な大量データ処理
 // サーバーサイドカーソルを有効化したDataSourceを作成
 val cursorDatasource = MySQLDataSource
@@ -366,7 +390,7 @@ val cursorDatasource = MySQLDataSource
 // Connectorを作成
 val cursorConnector = Connector.fromDataSource(cursorDatasource)
 
-val processMillionRecords: IO[Long] = 
+val processMillionRecords: IO[BigDecimal] = 
   sql"SELECT id, amount FROM transactions WHERE year = 2024"
     .query[(Long, BigDecimal)]
     .stream(1000)          // 1000行ずつ処理
@@ -384,14 +408,14 @@ val processMillionRecords: IO[Long] =
 3. **中断可能**: 条件に応じて処理を途中で止められる
 4. **関数型操作**: `filter`、`map`、`take`などの豊富な操作
 
-```scala
+```scala mdoc:silent:nest
 // 条件に応じた早期終了の例
 val findFirstLargeCity: IO[Option[String]] = 
   sql"SELECT name, population FROM city ORDER BY population DESC"
     .query[(String, Int)]
     .stream(10)
     .find(_._2 > 5000000)      // 人口500万人以上の最初の都市
-    .map(_.map(_._1))          // 都市名のみ取得
+    .map(_._1)               // 都市名のみ取得
     .compile.last
     .readOnly(connector)
 ```
@@ -408,10 +432,12 @@ ldbcにおいて、`Decoder`は`ResultSet`からScalaの型への変換を担当
 
 ### 基本的なDecoderの動作
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.dsl.codec.Decoder
+
 // 基本型のDecoder（暗黙的に提供される）
-val longDecoder: Decoder[Long] = Decoder.long
-val stringDecoder: Decoder[String] = Decoder.string
+val longDecoder: Decoder[Long] = Decoder[Long]
+val stringDecoder: Decoder[String] = Decoder[String]
 
 // 複数のDecoderを合成
 val tupleDecoder: Decoder[(Long, String)] = 

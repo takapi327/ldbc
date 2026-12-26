@@ -27,7 +27,12 @@ ldbcではstatementに受け渡す値を`Encoder`で表現しています。`Enc
 
 ユーザー情報にそのユーザーのステータスを表す`Status`を追加します。以下は`enum`を使った例です：
 
-```scala 3
+```scala mdoc:invisible
+import ldbc.dsl.*
+import ldbc.dsl.codec.*
+```
+
+```scala mdoc:silent:nest
 enum Status(val done: Boolean, val name: String):
   case Active   extends Status(false, "Active")
   case InActive extends Status(true, "InActive")
@@ -35,13 +40,13 @@ enum Status(val done: Boolean, val name: String):
 
 以下のコード例では、カスタム型の`Encoder`を定義しています。`contramap`メソッドを使用して、カスタム型から基本型（ここでは`Boolean`）への変換方法を指定します：
 
-```scala 3
+```scala mdoc:silent:nest
 given Encoder[Status] = Encoder[Boolean].contramap(_.done)
 ```
 
 これによりstatementにカスタム型をバインドすることができるようになります。具体的な使用例は次のとおりです：
 
-```scala 3
+```scala mdoc:silent:nest
 val program1: DBIO[Int] =
   sql"INSERT INTO user (name, email, status) VALUES (${ "user 1" }, ${ "user@example.com" }, ${ Status.Active })".update
 ```
@@ -50,13 +55,13 @@ val program1: DBIO[Int] =
 
 Encoderは複数の型を合成して新しい型を作成することもできます。`*:`演算子を使用して型を合成できます：
 
-```scala 3
+```scala mdoc:silent:nest
 val encoder: Encoder[(Int, String)] = Encoder[Int] *: Encoder[String]
 ```
 
 合成した型は任意のクラスに変換することもできます。以下の例では、`to`メソッドを使用してタプルからケースクラスへの変換を行っています：
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Encoder[Status] = (Encoder[Int] *: Encoder[String]).to[Status]
 ```
@@ -73,7 +78,7 @@ ldbcではパラメーターの他に実行結果から独自の型を取得す�
 
 以下のコード例では、`Decoder`を使用して`Boolean`型の値を`Status`型に変換する方法を示しています：
 
-```scala 3
+```scala mdoc:silent:nest
 given Decoder[Status] = Decoder[Boolean].map {
   case true  => Status.InActive
   case false => Status.Active
@@ -82,7 +87,7 @@ given Decoder[Status] = Decoder[Boolean].map {
 
 これを使って、クエリ結果から`Status`型の値を直接取得できるようになります：
 
-```scala 3
+```scala mdoc:silent:nest
 val program2: DBIO[(String, String, Status)] =
   sql"SELECT name, email, status FROM user WHERE id = 1".query[(String, String, Status)].unsafe
 ```
@@ -91,13 +96,13 @@ val program2: DBIO[(String, String, Status)] =
 
 Decoderも複数の型を合成して新しい型を作成することができます。`*:`演算子を使用して型を合成します：
 
-```scala 3
+```scala mdoc:silent:nest
 val decoder: Decoder[(Int, String)] = Decoder[Int] *: Decoder[String]
 ```
 
 合成した型は任意のクラスに変換することもできます：
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Decoder[Status] = (Decoder[Int] *: Decoder[String]).to[Status]
 ```
@@ -112,21 +117,21 @@ given Decoder[Status] = (Decoder[Int] *: Decoder[String]).to[Status]
 
 以下のコード例では、`Codec`を使用して先ほどの`Encoder`と`Decoder`を統合した方法を示しています：
 
-```scala 3
-given Codec[Status] = Codec[Boolean].imap(_.done)(Status(_))
+```scala mdoc:silent:nest
+given Codec[Status] = Codec[Boolean].imap(done => if done then Status.InActive else Status.Active)(_.done)
 ```
 
 ### 複合型のCodec
 
 Codecも複数の型を合成して新しい型を作成することができます：
 
-```scala 3
+```scala mdoc:silent:nest
 val codec: Codec[(Int, String)] = Codec[Int] *: Codec[String]
 ```
 
 合成した型は任意のクラスに変換することもできます：
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Codec[Status] = (Codec[Int] *: Codec[String]).to[Status]
 ```
@@ -135,7 +140,7 @@ given Codec[Status] = (Codec[Int] *: Codec[String]).to[Status]
 
 Codecは、`Encoder`と`Decoder`を組み合わせたものであるため、それぞれの型への変換処理を個別に取得することもできます：
 
-```scala 3
+```scala mdoc:silent:nest
 val encoder: Encoder[Status] = Codec[Status].asEncoder
 val decoder: Decoder[Status] = Codec[Status].asDecoder
 ```
@@ -146,7 +151,7 @@ val decoder: Decoder[Status] = Codec[Status].asDecoder
 
 これにより、ユーザーは取得したレコードをネストした階層データに変換できます：
 
-```scala 3
+```scala mdoc:silent:nest
 case class City(id: Int, name: String, countryCode: String)
 case class Country(code: String, name: String)
 case class CityWithCountry(city: City, country: Country)
@@ -157,7 +162,7 @@ val program3: DBIO[List[CityWithCountry]] =
     SELECT c.id, c.name, c.country_code, co.code, co.name 
     FROM city c 
     JOIN country co ON c.country_code = co.code
-  """.query[CityWithCountry].list
+  """.query[CityWithCountry].to[List]
 ```
 
 上記の例では、クエリの結果から自動的に`CityWithCountry`オブジェクトが構築されます。ldbcはコンパイル時に型を解決し、適切なエンコーダーとデコーダーを生成します。
@@ -188,7 +193,7 @@ scalacOptions += "-Ximplicit-search-limit:100000"
 
 2. 手動で型変換を明示的に構築する：
 
-```scala 3
+```scala mdoc:silent:nest
 // 明示的にDecoderを構築
 given Decoder[City] = (
   Decoder[Int] *: 
@@ -206,7 +211,7 @@ given Encoder[City] = (
 
 3. `Codec`を使用して一度に定義する：
 
-```scala 3
+```scala mdoc:silent:nest
 given Codec[City] = (
   Codec[Int] *: 
   Codec[String] *: 
@@ -235,7 +240,7 @@ object UserId:
 case class User(id: UserId, name: String, email: Email, status: Status)
 object User:
   // ユーザーID用のCodec
-  given Codec[UserId] = Codec[Long].imap(UserId.apply)(_.value)
+  given Codec[UserId] = Codec[Long].imap(UserId.apply)(UserId.unapply)
   
   // メールアドレス用のCodec
   given Codec[Email] = Codec[String].imap(Email.apply)(Email.unapply)

@@ -245,7 +245,7 @@ ldbc-poolは、プールの健全性を維持するために複数のバック�
 
 ### 基本的な使用方法
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.IO
 import scala.concurrent.duration.*
 
@@ -299,7 +299,8 @@ poolResource.use { pool =>
 
 ### メトリクス追跡付きプール
 
-```scala 3
+```scala mdoc:silent:nest
+import ldbc.effect.Resource
 import ldbc.pool.*
 
 val metricsResource = for
@@ -324,7 +325,7 @@ metricsResource.use { case (pool, tracker) =>
 
 ### ライフサイクルフック付きプール
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.sql.Connection
 
 case class SessionContext(userId: String, startTime: Long)

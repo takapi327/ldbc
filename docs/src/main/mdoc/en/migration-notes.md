@@ -81,13 +81,13 @@ Every bridge provides the same `fromConnection` / `fromDataSource` as `ldbc-conn
 
 **Cats Effect (`IO`) example:**
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.IO
 
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
-import ldbc.catseffect.Connector
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO]("127.0.0.1", 3306, "user")
@@ -102,7 +102,7 @@ sql"SELECT name FROM city LIMIT 1".query[String].to[Option].readOnly(connector)
 
 **ZIO (`Task`) example:**
 
-```scala
+```scala mdoc:silent:nest
 import zio.Task
 
 import ldbc.dsl.*
@@ -250,7 +250,7 @@ sql"SELECT name FROM city".query[String].stream(100)
 
 **After:**
 
-```scala
+```scala mdoc:compile-only
 import ldbc.dsl.*
 import ldbc.catseffect.{ *, given }
 

@@ -23,9 +23,10 @@ ldbcではデータベース接続の実行ログやエラーログを任意の�
 
 それぞれのイベントでどのようなログを書き込むかをパターンマッチングによって振り分けを行います。
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.Sync
 import cats.effect.std.Console
+import cats.syntax.all.*
 
 import ldbc.logging.{ LogEvent, LogHandler }
 
@@ -62,7 +63,8 @@ def console[F[_]: Console: Sync]: LogHandler[F] =
 
 作成された`LogHandler`は`Connector`生成時に第2引数として渡すことで、任意のログ出力方式を使用することができます。
 
-```scala 3
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.logging.LogHandler
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL

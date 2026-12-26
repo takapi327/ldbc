@@ -13,6 +13,17 @@ OpenTelemetryバックエンドを接続しない場合、トレースとメト�
 
 0.9.x では、テレメトリの SPI（`Tracer`/`Meter`）を DB 非依存の`ldbc-telemetry`が定義し、そのバックエンドを別モジュールで差し込みます。Cats Effect（`IO`）で otel4s を使う場合は`ldbc-otel4s`を追加します（`ldbc-telemetry`は`ldbc-mysql`が推移的に導入します）。実際にテレメトリデータを収集・送信するには、さらに OpenTelemetry の SDK バックエンドを追加します。
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+import ldbc.otel4s.Otel4sTelemetry
+
+def otel: org.typelevel.otel4s.oteljava.OtelJava[IO] = ???
+def tracer: ldbc.telemetry.Tracer[IO] = ???
+def meter: ldbc.telemetry.Meter[IO] = ???
+```
+
 ```scala
 libraryDependencies ++= Seq(
   // MySQL ドライバと Cats Effect ブリッジ
@@ -23,9 +34,9 @@ libraryDependencies ++= Seq(
   "@ORGANIZATION@" %% "ldbc-otel4s"      % "@VERSION@",
 
   // OpenTelemetry Java SDKバックエンド
-  "org.typelevel"    %% "otel4s-oteljava"                           % "0.15.1",
-  "io.opentelemetry"  % "opentelemetry-exporter-otlp"               % "1.59.0" % Runtime,
-  "io.opentelemetry"  % "opentelemetry-sdk-extension-autoconfigure" % "1.59.0" % Runtime,
+  "org.typelevel"    %% "otel4s-oteljava"                           % "1.1.0",
+  "io.opentelemetry"  % "opentelemetry-exporter-otlp"               % "1.67.0" % Runtime,
+  "io.opentelemetry"  % "opentelemetry-sdk-extension-autoconfigure" % "1.67.0" % Runtime,
 )
 ```
 
@@ -55,7 +66,7 @@ libraryDependencies ++= Seq(
 
 otel4s の`TracerProvider`/`MeterProvider`を`Otel4sTelemetry`で`ldbc.telemetry`の SPI に変換し、`MySQLDataSource.withTraced`に渡します。`withTraced`は取得したトレーサー・メーターを設定済みの`MySQLDataSource`を返します。
 
-```scala
+```scala mdoc:silent:nest
 import cats.effect.*
 import io.opentelemetry.api.GlobalOpenTelemetry
 import org.typelevel.otel4s.oteljava.OtelJava
@@ -70,7 +81,7 @@ object Main extends IOApp.Simple:
     val resource = for
       otel <- Resource
                 .eval(IO.delay(GlobalOpenTelemetry.get))
-                .evalMap(OtelJava.forAsync[IO])
+                .evalMap(OtelJava.fromJOpenTelemetry[IO])
       datasource <- Resource.eval(
                       MySQLDataSource.withTraced[IO](
                         MySQLConfig.default
@@ -94,7 +105,7 @@ object Main extends IOApp.Simple:
 
 個別に設定したい場合は、変換した`TracerProvider`/`MeterProvider`から`Tracer`/`Meter`を取得して`setTracer`/`setMeter`に渡すこともできます。
 
-```scala
+```scala mdoc:compile-only
 for
   tracer <- Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer("my-app").get
   meter  <- Otel4sTelemetry.meterProvider(otel.meterProvider).meter("my-app").get
@@ -170,7 +181,7 @@ ldbcは、データベース操作ごとにOpenTelemetryスパンを生成しま
 
 `TelemetryConfig`を使用して、テレメトリの動作をカスタマイズできます。
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.telemetry.TelemetryConfig
 
 // デフォルト設定（すべて有効）
@@ -350,20 +361,20 @@ ldbcではトレースとメトリクスで異なる属性を使用していま�
 
 `Tracer`と`Meter`は独立して使用できます。
 
-```scala
+```scala mdoc:compile-only
 // トレースのみ（メトリクスなし）
-val ds = MySQLDataSource.build[IO]("localhost", 3306, "user")
+val tracingOnly = MySQLDataSource.build[IO]("localhost", 3306, "user")
   .setTracer(tracer)
 
 // メトリクスのみ（トレースなし）
-val ds = MySQLDataSource.build[IO]("localhost", 3306, "user")
+val metricsOnly = MySQLDataSource.build[IO]("localhost", 3306, "user")
   .setMeter(meter)
 
 // 両方
-val ds = MySQLDataSource.build[IO]("localhost", 3306, "user")
+val both = MySQLDataSource.build[IO]("localhost", 3306, "user")
   .setTracer(tracer)
   .setMeter(meter)
 
 // どちらも設定しない（no-op、パフォーマンス影響なし）
-val ds = MySQLDataSource.build[IO]("localhost", 3306, "user")
+val neither = MySQLDataSource.build[IO]("localhost", 3306, "user")
 ```

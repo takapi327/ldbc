@@ -21,7 +21,8 @@ Apart from the above, ldbc currently supports an additional 2 authentication met
 
 When using plain text password authentication:
 
-```scala
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.mysql.*
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -36,7 +37,7 @@ val datasource = MySQLDataSource
   .setPassword("plaintext-password")
   .setDatabase("mydb")
   .setSSL(SSL.System)  // Verify the server certificate to protect the cleartext password (production; use SSL.Trusted for self-signed dev)
-  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin)
+  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin[IO]())
 ```
 
 **Note**: For security reasons, SSL/TLS connection is required when using Clear Password authentication.
@@ -45,8 +46,10 @@ val datasource = MySQLDataSource
 
 When using IAM authentication with AWS Aurora:
 
-```scala
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.amazon.plugin.AwsIamAuthenticationPlugin
+import ldbc.dsl.*
 import ldbc.mysql.*
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }
@@ -72,6 +75,7 @@ val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
 PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
   val connector = Connector.fromDataSource(pool)
   // Query execution
+  sql"SELECT 1".query[Int].unsafe.readOnly(connector)
 }
 ```
 
@@ -79,10 +83,10 @@ PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
 
 When combining multiple authentication plugins:
 
-```scala
+```scala mdoc:silent:nest
 val datasource = MySQLDataSource
   .fromConfig[IO](config)
-  .setPlugins(MysqlClearPasswordPlugin, awsIamPlugin)
+  .setPlugins(MysqlClearPasswordPlugin[IO](), awsPlugin)
 
 val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
 
@@ -111,6 +115,8 @@ It is possible to create and use plugins for services that are not currently sup
 Creating authentication plugins can be achieved by using `AuthenticationPlugin`.
 
 ```scala 3
+import scodec.bits.ByteVector
+
 class CustomAuthenticationPlugin extends AuthenticationPlugin[IO]:
   override def name: PluginName = ???
   override def requiresConfidentiality: Boolean = ???

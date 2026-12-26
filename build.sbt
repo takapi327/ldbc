@@ -577,11 +577,32 @@ lazy val docs = (project in file("docs"))
   )
   .settings(tlSitePublish ++= archiveSite.value)
   .settings(commonSettings)
+  .settings(
+    // Snippets import more than each one uses, and mdoc wraps them in code it never calls, so the
+    // unused and value-discard warnings say nothing about the code a reader copies.
+    scalacOptions ~= (_.filterNot(option => option.startsWith("-Wunused") || option == "-Wvalue-discard")),
+    // Passing a value to `sql"..."` converts it to a parameter, which a reader's build only warns about.
+    scalacOptions += "-language:implicitConversions",
+    // Libraries the checked snippets use, so that mdoc can compile them.
+    libraryDependencies ++= Seq(
+      "org.http4s"    %% "http4s-dsl"          % "0.23.39",
+      "org.http4s"    %% "http4s-ember-server" % "0.23.39",
+      "org.http4s"    %% "http4s-circe"        % "0.23.39",
+      "io.circe"      %% "circe-generic"       % "0.14.10",
+      "org.typelevel" %% "otel4s-oteljava"     % "1.1.0",
+      "com.mysql"      % "mysql-connector-j"   % "9.7.0"
+    )
+  )
   .dependsOn(
+    jdbcConnector.jvm,
     mysql.jvm,
     catsEffect.jvm,
     pool.jvm,
-    schema.jvm
+    schema.jvm,
+    queryBuilder.jvm,
+    otel4s.jvm,
+    awsAuthenticationPlugin.jvm,
+    zio.jvm
   )
   .enablePlugins(AutomateHeaderPlugin, TypelevelSitePlugin, NoPublishPlugin)
 

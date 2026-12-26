@@ -15,6 +15,16 @@ In this chapter, we'll explain methods for building type-safe queries.
 
 You need to set up the following dependency in your project:
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.LocalDateTime
+import cats.data.NonEmptyList
+```
+
 ```scala
 //> using dep "@ORGANIZATION@::ldbc-query-builder:@VERSION@"
 ```
@@ -23,21 +33,21 @@ You need to set up the following dependency in your project:
 
 In ldbc, we use case classes to represent tables and build queries. Let's start with a simple table definition:
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
 import ldbc.query.builder.*
 
 // Table definition
 case class User(id: Int, name: String, email: String) derives Table
 object User:
-  gicen Codec[User] = Codec.derived[User]
+  given Codec[User] = Codec.derived[User]
 ```
 
 The `Table` trait is automatically derived using the `derives` keyword. This allows the class properties to be treated as database columns.
 
 To execute queries against the defined table, use `TableQuery`:
 
-```scala
+```scala mdoc:silent:nest
 // Build query against the table
 val query = TableQuery[User]
   .select(user => user.id *: user.name *: user.email)
@@ -56,21 +66,24 @@ In the code above:
 
 If a property name differs from the database column name, you can specify it using the `@Column` annotation:
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(
   id: Int,
   @Column("full_name") name: String, // name property maps to full_name column
   email: String
 ) derives Table
+object User:
+  given Codec[User] = Codec.derived[User]
 ```
 
 ### Changing Table Names
 
 By default, the class name is used as the table name, but you can explicitly specify a table name using `Table.derived`:
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(id: Int, name: String, email: String)
 object User:
+  given Codec[User] = Codec.derived[User]
   given Table[User] = Table.derived("users") // Specify "users" as the table name
 ```
 
@@ -82,21 +95,21 @@ object User:
 
 To retrieve specific columns only:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(_.id)
 // SELECT id FROM user
 ```
 
 To retrieve multiple columns, use the `*:` operator:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
 ```
 
 To retrieve all columns:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].selectAll
 // SELECT id, name, email FROM user
 ```
@@ -105,7 +118,7 @@ val select = TableQuery[User].selectAll
 
 How to use aggregate functions (e.g., count):
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User].select(_.id.count)
 // SELECT COUNT(id) FROM user
 ```
@@ -114,7 +127,7 @@ val select = TableQuery[User].select(_.id.count)
 
 To add conditions to a query, use the `where` method:
 
-```scala
+```scala mdoc:silent:nest
 val where = TableQuery[User].selectAll.where(_.email === "alice@example.com")
 // SELECT id, name, email FROM user WHERE email = ?
 ```
@@ -146,7 +159,7 @@ List of comparison operators available in the `where` method:
 
 Example of combining conditions:
 
-```scala
+```scala mdoc:silent:nest
 val complexWhere = TableQuery[User]
   .selectAll
   .where(user => user.email === "alice@example.com" && user.id > 5)
@@ -157,7 +170,7 @@ val complexWhere = TableQuery[User]
 
 To group data, use the `groupBy` method:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id.count *: user.name)
   .groupBy(_.name)
@@ -166,11 +179,11 @@ val select = TableQuery[User]
 
 You can use `having` to set conditions on grouped data:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id.count *: user.name)
   .groupBy(_.name)
-  .having(_._1 > 1)
+  .having(_.id.count > 1)
 // SELECT COUNT(id), name FROM user GROUP BY name HAVING COUNT(id) > ?
 ```
 
@@ -178,16 +191,16 @@ val select = TableQuery[User]
 
 To specify result order, use the `orderBy` method:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id *: user.name)
-  .orderBy(_.id)
-// SELECT id, name FROM user ORDER BY id
+  .orderBy(_.id.asc)
+// SELECT id, name FROM user ORDER BY id ASC
 ```
 
 To specify ascending or descending order:
 
-```scala
+```scala mdoc:silent:nest
 // Ascending order
 val selectAsc = TableQuery[User]
   .select(user => user.id *: user.name)
@@ -211,7 +224,7 @@ val selectMultiple = TableQuery[User]
 
 Use the `limit` method to limit the number of rows and the `offset` method to specify the number of rows to skip:
 
-```scala
+```scala mdoc:silent:nest
 val select = TableQuery[User]
   .select(user => user.id *: user.name)
   .limit(10)    // Get a maximum of 10 rows
@@ -223,10 +236,14 @@ val select = TableQuery[User]
 
 There are several ways to join multiple tables. First, let's show example table definitions:
 
-```scala 3
+```scala mdoc:silent:nest
 // Table definitions
 case class User(id: Int, name: String, email: String) derives Table
+object User:
+  given Codec[User] = Codec.derived[User]
 case class Product(id: Int, name: String, price: BigDecimal) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
 case class Order(
   id:        Int,
   userId:    Int,
@@ -234,6 +251,8 @@ case class Order(
   orderDate: LocalDateTime,
   quantity:  Int
 ) derives Table
+object Order:
+  given Codec[Order] = Codec.derived[Order]
 
 // Generate TableQuery
 val userTable    = TableQuery[User]
@@ -245,7 +264,7 @@ val orderTable   = TableQuery[Order]
 
 Retrieves only the matching rows from both tables:
 
-```scala
+```scala mdoc:silent:nest
 val join = userTable
   .join(orderTable)
   .on((user, order) => user.id === order.userId)
@@ -257,7 +276,7 @@ val join = userTable
 
 Retrieves all rows from the left table and matching rows from the right table. If no match, the right columns will be NULL:
 
-```scala
+```scala mdoc:silent:nest
 val leftJoin = userTable
   .leftJoin(orderTable)
   .on((user, order) => user.id === order.userId)
@@ -272,7 +291,7 @@ val leftJoin = userTable
 
 Retrieves all rows from the right table and matching rows from the left table. If no match, the left columns will be NULL:
 
-```scala
+```scala mdoc:silent:nest
 val rightJoin = orderTable
   .rightJoin(userTable)
   .on((order, user) => order.userId === user.id)
@@ -287,7 +306,7 @@ val rightJoin = orderTable
 
 It's possible to join three or more tables:
 
-```scala
+```scala mdoc:silent:nest
 val multiJoin = productTable
   .join(orderTable).on((product, order) => product.id === order.productId)
   .rightJoin(userTable).on((_, order, user) => order.userId === user.id)
@@ -312,7 +331,7 @@ There are several methods to insert new records:
 
 Directly specify a tuple of values:
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User].insert((1, "Alice", "alice@example.com"))
 // INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?)
 
@@ -332,7 +351,7 @@ The elements of the tuple correspond to the column order defined by the table's 
 
 Useful when you want to insert values only into specific columns (e.g., when using AUTO INCREMENT):
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User]
   .insertInto(user => user.name *: user.email)
   .values(("Alice", "alice@example.com"))
@@ -341,22 +360,22 @@ val insert = TableQuery[User]
 // Insert multiple records at once
 val multiInsert = TableQuery[User]
   .insertInto(user => user.name *: user.email)
-  .values(List(
+  .values(
     ("Alice", "alice@example.com"),
     ("Bob", "bob@example.com")
-  ))
+  )
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
 ### Using Model Objects (with `+=` and `++=` Operators)
 
-```scala
+```scala mdoc:silent:nest
 // Insert one record
 val insert = TableQuery[User] += User(1, "Alice", "alice@example.com")
 // INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?)
 
 // Insert multiple records
-val multiInsert = TableQuery[User] ++= List(
+val multiInsert = TableQuery[User] ++= NonEmptyList.of(
   User(1, "Alice", "alice@example.com"),
   User(2, "Bob", "bob@example.com")
 )
@@ -367,7 +386,7 @@ val multiInsert = TableQuery[User] ++= List(
 
 You can also insert results from a SELECT query into another table:
 
-```scala
+```scala mdoc:silent:nest
 val insertSelect = TableQuery[User]
   .insertInto(user => user.id *: user.name *: user.email)
   .select(
@@ -383,7 +402,7 @@ val insertSelect = TableQuery[User]
 
 Using the ON DUPLICATE KEY UPDATE clause to update existing rows when a unique or primary key is duplicated:
 
-```scala
+```scala mdoc:silent:nest
 val insert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
@@ -404,14 +423,14 @@ To update existing records:
 
 ### Updating a Single Column
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User].update(_.name)("UpdatedName")
 // UPDATE user SET name = ?
 ```
 
 ### Updating Multiple Columns
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
@@ -419,7 +438,7 @@ val update = TableQuery[User]
 
 ### Conditional Updates (Skip Updating Specific Columns Based on Conditions)
 
-```scala
+```scala mdoc:silent:nest
 val shouldUpdate = true // or false
 val update = TableQuery[User]
   .update(_.name)("UpdatedName")
@@ -430,29 +449,29 @@ val update = TableQuery[User]
 
 ### Update Using Model Objects
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User].update(User(1, "UpdatedName", "updated-email@example.com"))
 // UPDATE user SET id = ?, name = ?, email = ?
 ```
 
 ### UPDATE with WHERE Conditions
 
-```scala
+```scala mdoc:silent:nest
 val update = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
 // UPDATE user SET name = ? WHERE id = ?
 
 // Adding AND condition
 val updateWithMultipleConditions = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
   .and(_.email === "alice@example.com")
 // UPDATE user SET name = ? WHERE id = ? AND email = ?
 
 // Adding OR condition
 val updateWithOrCondition = TableQuery[User]
-  .update(_.name, "UpdatedName")
+  .update(_.name)("UpdatedName")
   .where(_.id === 1)
   .or(_.id === 2)
 // UPDATE user SET name = ? WHERE id = ? OR id = ?
@@ -464,14 +483,14 @@ To delete records:
 
 ### Basic DELETE
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User].delete
 // DELETE FROM user
 ```
 
 ### DELETE with WHERE Conditions
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User]
   .delete
   .where(_.id === 1)
@@ -489,7 +508,7 @@ val deleteWithMultipleConditions = TableQuery[User]
 
 To delete only a specific number of records:
 
-```scala
+```scala mdoc:silent:nest
 val delete = TableQuery[User]
   .delete
   .where(_.id > 10)
@@ -503,7 +522,7 @@ val delete = TableQuery[User]
 
 Example using a subquery:
 
-```scala
+```scala mdoc:silent:nest
 val subQuery = TableQuery[Order]
   .select(order => order.userId)
   .where(_.quantity > 10)
@@ -516,13 +535,13 @@ val mainQuery = TableQuery[User]
 
 ### Complex Joins and Conditions
 
-```scala
+```scala mdoc:silent:nest
 val complexQuery = userTable
   .join(orderTable).on((user, order) => user.id === order.userId)
   .join(productTable).on((_, order, product) => order.productId === product.id)
   .select((user, order, product) => user.name *: product.name *: order.quantity)
   .where { case ((user, order, product)) => 
-    (user.name LIKE "A%") && (product.price > 100) 
+    (user.name LIKE "A%") && (product.price > BigDecimal(100)) 
   }
   .orderBy { case ((_, _, product)) => product.price.desc }
   .limit(10)
@@ -542,7 +561,7 @@ val complexQuery = userTable
 
 When you want to change the query based on runtime conditions:
 
-```scala
+```scala mdoc:silent:nest
 val nameOption: Option[String] = Some("Alice") // or None
 val minIdOption: Option[Int] = Some(5) // or None
 
@@ -562,7 +581,7 @@ val query = TableQuery[User]
 
 Execute the constructed queries as follows:
 
-```scala 3
+```scala mdoc:silent:nest
 import ldbc.dsl.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL

@@ -15,13 +15,34 @@
 
 プロジェクトに以下の依存関係を設定する必要があります。
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.*
+import ldbc.schema.*
+
+case class Profile(id: Long)
+class ProfileTable extends Table[Profile]("profile"):
+  def id: Column[Long] = bigint()
+  override def * : Column[Profile] = id.to[Profile]
+
+case class Order(id: Long)
+class OrderTable extends Table[Order]("order"):
+  def id: Column[Long] = bigint()
+  override def * : Column[Order] = id.to[Order]
+```
+
 ```scala
 //> using dep "@ORGANIZATION@::ldbc-schema:@VERSION@"
 ```
 
 以下のコード例では、以下のimportを想定しています。
 
-```scala 3
+```scala mdoc:compile-only
 import ldbc.schema.*
 ```
 
@@ -31,7 +52,7 @@ ldbcでは、`Table`クラスを継承してテーブル定義を作成します
 
 ### 基本的なテーブル定義
 
-```scala 3
+```scala mdoc:silent:nest
 // モデル定義
 case class User(
   id:   Long,
@@ -60,7 +81,7 @@ class UserTable extends Table[User]("user"): // "user"はテーブル名
 
 カラムにはMySQLのデータ型や属性を指定できます：
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   // データ型や属性を指定したカラム定義
   def id: Column[Long] = column[Long]("id", BIGINT, AUTO_INCREMENT, PRIMARY_KEY)
@@ -74,7 +95,7 @@ class UserTable extends Table[User]("user"):
 
 ldbcは、各データ型に特化したカラム定義メソッドも提供しています。変数名がそのままカラム名として使用されるため、よりシンプルにコードを書くことができます。
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   def id: Column[Long] = bigint().autoIncrement.primaryKey
   def name: Column[String] = varchar(255)
@@ -89,10 +110,10 @@ class UserTable extends Table[User]("user"):
 
 カラム名を明示的に指定したい場合は以下のようにします：
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   def id: Column[Long] = bigint("user_id").autoIncrement.primaryKey
-  def name: Column[String] = varchar("user_name", 255)
+  def name: Column[String] = varchar(255, "user_name")
   def age: Column[Option[Int]] = int("user_age").defaultNull
 
   override def * : Column[User] = (id *: name *: age).to[User]
@@ -102,7 +123,9 @@ class UserTable extends Table[User]("user"):
 
 `Naming`を使用して、カラムの命名規則を変更できます：
 
-```scala 3
+```scala mdoc:silent:nest
+import ldbc.statement.formatter.Naming
+
 class UserTable extends Table[User]("user"):
   // パスカルケースのカラム名に変換（例：userId → UserId）
   given Naming = Naming.PASCAL
@@ -207,7 +230,9 @@ def uniqueId: Column[BigInt] = serial() // SERIAL型（自動増分のBIGINT UNS
 
 MySQL 9.0以降で利用可能な `VECTOR` 型をサポートしています。ベクトル検索やAIの埋め込みベクトルの格納に使用できます。
 
-```scala 3
+```scala mdoc:silent:nest
+case class Embedding(id: Long, embedding: Array[Float])
+
 class EmbeddingTable extends Table[Embedding]("embeddings"):
   def id:        Column[Long]         = bigint().autoIncrement.primaryKey
   def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR(1536))
@@ -245,7 +270,9 @@ def id: Column[Long] = bigint().autoIncrement.primaryKey
 
 ### 複合主キーの定義
 
-```scala 3
+```scala mdoc:silent:nest
+case class OrderItem(orderId: Int, itemId: Int, quantity: Int)
+
 class OrderItemTable extends Table[OrderItem]("order_item"):
   def orderId: Column[Int] = int()
   def itemId: Column[Int] = int()
@@ -342,7 +369,7 @@ override def keys = List(
 
 ### ネストしたモデルのマッピング
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(
   id: Long, 
   name: UserName, // ネストした型
@@ -385,7 +412,7 @@ CREATE TABLE `user` (
 
 ### TableQueryの生成
 
-```scala 3
+```scala mdoc:silent:nest
 val users = TableQuery[UserTable]
 val profiles = TableQuery[ProfileTable]
 val orders = TableQuery[OrderTable]
@@ -415,7 +442,7 @@ DBIO.sequence(
 
 ### DDL操作
 
-```scala 3
+```scala mdoc:silent:nest
 val userSchema = users.schema
 
 // 各種DDL操作
@@ -430,7 +457,7 @@ userSchema.truncate          // テーブル内のすべてのデータを削除
 
 実際に実行されるSQLを確認する方法：
 
-```scala 3
+```scala mdoc:compile-only
 // 作成クエリの確認
 userSchema.create.statements.foreach(println)
 

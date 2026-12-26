@@ -16,6 +16,22 @@ you can build web applications with type-safe database access.
 
 First, you need to add the following dependencies to your build.sbt:
 
+```scala mdoc:invisible
+import cats.effect.*
+import cats.syntax.all.*
+import io.circe.*
+import io.circe.syntax.*
+import org.http4s.*
+import org.http4s.dsl.io.*
+import org.http4s.circe.CirceEntityEncoder.*
+import org.http4s.ember.server.EmberServerBuilder
+import ldbc.dsl.*
+import ldbc.schema.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+```
+
 ```scala
 libraryDependencies ++= Seq(
   "org.http4s"    %% "http4s-dsl"          % "0.23.30",
@@ -31,7 +47,9 @@ libraryDependencies ++= Seq(
 
 First, create models and table definitions corresponding to your database tables:
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.statement.formatter.Naming
+
 // Model definition
 case class City(
   id:          Int,
@@ -68,8 +86,8 @@ val cityTable = TableQuery[CityTable]
 
 Configure the database connection:
 
-```scala
-private def datasource =
+```scala mdoc:silent:nest
+def datasource =
   MySQLDataSource
     .build[IO]("127.0.0.1", 13306, "ldbc")
     .setPassword("password")
@@ -89,8 +107,8 @@ Main options available in connection configuration:
 
 Define Http4s routes and incorporate ldbc queries:
 
-```scala
-private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+```scala mdoc:silent:nest
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     for
       cities <- cityTable.selectAll.query.to[List].readOnly(connector)
@@ -103,7 +121,7 @@ private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.o
 
 Finally, start the Http4s server:
 
-```scala
+```scala mdoc:silent:nest
 object Main extends ResourceApp.Forever:
   override def run(args: List[String]): Resource[IO, Unit] =
     // Create Connector
@@ -122,17 +140,17 @@ object Main extends ResourceApp.Forever:
 
 Example of implementing searches with specific conditions or complex queries:
 
-```scala
-private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+```scala mdoc:silent:nest
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" / "search" / name =>
     for
-      cities <- cityTable.filter(_.name === name).query.to[List].readOnly(connector)
+      cities <- cityTable.selectAll.where(_.name === name).query.to[List].readOnly(connector)
       result <- Ok(cities.asJson)
     yield result
       
   case GET -> Root / "cities" / "population" / IntVar(minPopulation) =>
     for
-      cities <- cityTable.filter(_.population >= minPopulation).query.to[List].readOnly(connector)
+      cities <- cityTable.selectAll.where(_.population >= minPopulation).query.to[List].readOnly(connector)
       result <- Ok(cities.asJson)
     yield result
 }
@@ -142,15 +160,15 @@ private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.o
 
 Example of properly handling database errors:
 
-```scala
-private def handleDatabaseError[A](action: IO[A]): IO[Response[IO]] =
+```scala mdoc:silent:nest
+def handleDatabaseError[A: Encoder](action: IO[A]): IO[Response[IO]] =
   action.attempt.flatMap {
     case Right(value) => Ok(value.asJson)
     case Left(error) => 
       InternalServerError(s"Database error: ${error.getMessage}")
   }
 
-private def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     handleDatabaseError {
       cityTable.selectAll.query.to[List].readOnly(connector)
