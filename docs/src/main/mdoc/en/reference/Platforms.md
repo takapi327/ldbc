@@ -66,7 +66,12 @@ Certificate and hostname verification work the same way on every platform. The p
 
 A configuration marked ❌ fails when the connection is established, with `UnsupportedOperationException`.
 
-On the JVM, a client certificate can still be presented through `SSL.fromKeyStore*` / `SSL.fromSSLContext`, by building the `KeyStore` or `SSLContext` with the client's key. On Scala.js and Scala Native, client certificates are not supported yet.
+On the JVM, a client certificate can still be presented in two ways, as with MySQL Connector/J:
+
+- **A key store the connection names**: `SSL.fromKeyStore*` / `SSL.fromSSLContext`, with the client's key in the `KeyStore` or `SSLContext`. The `KeyStore` also supplies the trusted CAs, so add the server's CA to it as a trusted certificate.
+- **The JVM's system key store**: with `SSL.System`, `SSL.Trusted` or `SSL.Custom`, the client certificate in `javax.net.ssl.keyStore` (a URL or a file path, with `javax.net.ssl.keyStorePassword` and `javax.net.ssl.keyStoreType`) is presented. As in Connector/J (`fallbackToSystemKeyStore`), the properties are read for every connection, and the store password also protects the key.
+
+On Scala.js and Scala Native, client certificates are not supported yet.
 
 ## Features not supported on any platform
 

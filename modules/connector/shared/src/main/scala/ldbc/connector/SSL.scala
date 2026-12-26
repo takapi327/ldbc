@@ -63,7 +63,7 @@ object SSL extends SSLPlatform:
    */
   object Trusted extends SSL:
     def tlsContext[F[_]: Network](using ae: ApplicativeError[F, Throwable]): Resource[F, TLSContext[F]] =
-      Network[F].tlsContext.insecureResource
+      trustedTLSContext[F]
 
   /**
    * `SSL` from the system default `SSLContext`, verifying the server certificate against the system

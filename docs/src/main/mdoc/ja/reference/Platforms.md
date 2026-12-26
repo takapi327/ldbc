@@ -66,7 +66,12 @@ export LD_LIBRARY_PATH=/home/linuxbrew/.linuxbrew/lib:$LD_LIBRARY_PATH
 
 ❌ の設定は、接続を確立するときに `UnsupportedOperationException` で失敗します。
 
-JVM では、クライアントの鍵を入れた `KeyStore` や `SSLContext` を作れば、`SSL.fromKeyStore*` / `SSL.fromSSLContext` を通してクライアント証明書を出せます。Scala.js と Scala Native では、クライアント証明書にはまだ対応していません。
+JVM では、MySQL Connector/J と同じく、次の 2 つの方法でクライアント証明書を出せます。
+
+- **接続で指定した KeyStore**: クライアントの鍵を入れた `KeyStore` や `SSLContext` を、`SSL.fromKeyStore*` / `SSL.fromSSLContext` に渡します。`KeyStore` は信頼する CA も兼ねるので、サーバーの CA を信頼する証明書として入れておいてください。
+- **JVM のシステムの KeyStore**: `SSL.System`・`SSL.Trusted`・`SSL.Custom` では、`javax.net.ssl.keyStore`（URL かファイルのパス。`javax.net.ssl.keyStorePassword` と `javax.net.ssl.keyStoreType` も使います）のクライアント証明書を出します。Connector/J（`fallbackToSystemKeyStore`）と同じく、設定は接続のたびに読み、鍵のパスワードにはストアのパスワードを使います。
+
+Scala.js と Scala Native では、クライアント証明書にはまだ対応していません。
 
 ## どのプラットフォームでも未対応の機能
 
