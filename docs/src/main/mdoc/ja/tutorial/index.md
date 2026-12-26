@@ -19,10 +19,12 @@ ldbcは、Scala 3で書かれたタイプセーフなMySQLデータベースク�
 
 まずはldbcの基本的な使い方を見てみましょう。以下は、データベースからユーザー情報を取得し、新しいユーザーを追加する簡単な例です：
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.*
 import cats.syntax.all.*
-import ldbc.connector.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 import ldbc.dsl.*
 
 // データベース接続の設定

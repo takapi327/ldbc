@@ -16,6 +16,22 @@ Http4sは、Scala用の純粋関数型HTTPサーバーおよびクライアン�
 
 まず、以下の依存関係をbuild.sbtに追加する必要があります：
 
+```scala mdoc:invisible
+import cats.effect.*
+import cats.syntax.all.*
+import io.circe.*
+import io.circe.syntax.*
+import org.http4s.*
+import org.http4s.dsl.io.*
+import org.http4s.circe.CirceEntityEncoder.*
+import org.http4s.ember.server.EmberServerBuilder
+import ldbc.dsl.*
+import ldbc.schema.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+```
+
 ```scala
 libraryDependencies ++= Seq(
   "org.http4s"    %% "http4s-dsl"          % "0.23.30",
@@ -31,7 +47,9 @@ libraryDependencies ++= Seq(
 
 まず、データベーステーブルに対応するモデルとテーブル定義を作成します：
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.statement.formatter.Naming
+
 // モデル定義
 case class City(
   id:          Int,
@@ -68,8 +86,8 @@ val cityTable = TableQuery[CityTable]
 
 データベース接続の設定を行います：
 
-```scala
-private def datasource =
+```scala mdoc:silent:nest
+def datasource =
   MySQLDataSource
     .build[IO]("127.0.0.1", 13306, "ldbc")
     .setPassword("password")
@@ -89,8 +107,8 @@ private def datasource =
 
 Http4sのルートを定義し、ldbcのクエリを組み込みます：
 
-```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+```scala mdoc:silent:nest
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     for
       cities <- cityTable.selectAll.query.to[List].readOnly(connector)
@@ -103,7 +121,7 @@ private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO]
 
 最後に、Http4sサーバーを起動します：
 
-```scala
+```scala mdoc:silent:nest
 object Main extends ResourceApp.Forever:
   override def run(args: List[String]): Resource[IO, Unit] =
     // Connectorを作成
@@ -122,17 +140,17 @@ object Main extends ResourceApp.Forever:
 
 特定の条件での検索や、複雑なクエリを実装する例：
 
-```scala
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+```scala mdoc:silent:nest
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" / "search" / name =>
     for
-      cities <- cityTable.filter(_.name === name).query.to[List].readOnly(connector)
+      cities <- cityTable.selectAll.where(_.name === name).query.to[List].readOnly(connector)
       result <- Ok(cities.asJson)
     yield result
       
   case GET -> Root / "cities" / "population" / IntVar(minPopulation) =>
     for
-      cities <- cityTable.filter(_.population >= minPopulation).query.to[List].readOnly(connector)
+      cities <- cityTable.selectAll.where(_.population >= minPopulation).query.to[List].readOnly(connector)
       result <- Ok(cities.asJson)
     yield result
 }
@@ -142,15 +160,15 @@ private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO]
 
 データベースエラーを適切にハンドリングする例：
 
-```scala
-private def handleDatabaseError[A](action: IO[A]): IO[Response[IO]] =
+```scala mdoc:silent:nest
+def handleDatabaseError[A: Encoder](action: IO[A]): IO[Response[IO]] =
   action.attempt.flatMap {
     case Right(value) => Ok(value.asJson)
     case Left(error) => 
       InternalServerError(s"Database error: ${error.getMessage}")
   }
 
-private def routes(connector: Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
+def routes(connector: ldbc.Connector[IO]): HttpRoutes[IO] = HttpRoutes.of[IO] {
   case GET -> Root / "cities" =>
     handleDatabaseError {
       cityTable.selectAll.query.to[List].readOnly(connector)

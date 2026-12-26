@@ -35,7 +35,18 @@ Here are the main types of exceptions you might encounter when using ldbc:
 
 To explicitly raise an exception under specific conditions, use `raiseError`:
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+case class User(id: Int, name: String, email: String)
+val myConnector = Connector.fromDataSource(datasource)
+```
+
+```scala mdoc:silent:nest
 import cats.syntax.all.*
 import ldbc.dsl.*
 
@@ -59,7 +70,7 @@ yield result
 
 To handle errors that occur, use the `handleErrorWith` method:
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.dsl.*
 import java.sql.SQLException
 
@@ -84,7 +95,7 @@ yield result
 
 To capture errors as an `Either` type, use the `attempt` method:
 
-```scala
+```scala mdoc:silent:nest
 import cats.syntax.all.*
 import ldbc.dsl.*
 
@@ -109,31 +120,32 @@ Here are some error handling patterns that are useful in real applications.
 
 An example of automatically retrying on temporary database connection errors:
 
-```scala
+```scala mdoc:silent:nest
 import scala.concurrent.duration.*
-import cats.effect.{IO, Sync}
+import cats.effect.{ IO, Temporal }
 import cats.effect.syntax.all.*
 import cats.syntax.all.*
+import ldbc.Connector
 import ldbc.dsl.*
 
 // Retry implementation example - combining IO and DBIO
-def retryWithBackoff[F[_]: Sync, A](
+def retryWithBackoff[F[_]: Temporal, A](
   dbioOperation: DBIO[A], 
-  connection: Connection[F],
+  connector: ldbc.Connector[F],
   maxRetries: Int = 3, 
   initialDelay: FiniteDuration = 100.millis,
   maxDelay: FiniteDuration = 2.seconds
 ): F[A] =
   def retryLoop(remainingRetries: Int, delay: FiniteDuration): F[A] =
-    // Convert DBIO to F type (e.g., IO) and execute
-    dbioOperation.run(connection).handleErrorWith { error =>
+    // Execute DBIO in the F type (e.g., IO)
+    dbioOperation.run(connector).handleErrorWith { error =>
       if remainingRetries > 0 && isTransientError(error) then
         // For temporary errors, delay and retry
         val nextDelay = (delay * 2).min(maxDelay)
-        Sync[F].sleep(delay) >> retryLoop(remainingRetries - 1, nextDelay)
+        Temporal[F].sleep(delay) >> retryLoop(remainingRetries - 1, nextDelay)
       else
         // If max retries exceeded or permanent error, rethrow
-        Sync[F].raiseError[A](error)
+        Temporal[F].raiseError[A](error)
     }
   
   retryLoop(maxRetries, initialDelay)
@@ -141,10 +153,10 @@ def retryWithBackoff[F[_]: Sync, A](
 // Example with concrete IO type
 def retryDatabaseOperation[A](
   operation: DBIO[A],
-  connection: Connection[IO],
+  connector: ldbc.Connector[IO],
   maxRetries: Int = 3
 ): IO[A] =
-  retryWithBackoff(operation, connection, maxRetries)
+  retryWithBackoff(operation, connector, maxRetries)
 
 // Helper method to determine if an error is transient
 def isTransientError(error: Throwable): Boolean =
@@ -156,14 +168,14 @@ def isTransientError(error: Throwable): Boolean =
 
 // Usage example
 val query = sql"SELECT * FROM users".query[User].unsafe
-val result = retryDatabaseOperation(query, myConnection)
+val result = retryDatabaseOperation(query, myConnector)
 ```
 
 ### Error Handling with Custom Error Types and EitherT
 
 An example of defining application-specific error types for more detailed error handling:
 
-```scala
+```scala mdoc:silent:nest
 import cats.data.EitherT
 import cats.syntax.all.*
 import ldbc.dsl.*
@@ -214,7 +226,7 @@ val finalResult: DBIO[String] = result.flatMap {
 
 Example of error handling within a transaction:
 
-```scala
+```scala mdoc:compile-only
 import cats.effect.IO
 import cats.syntax.all.*
 import ldbc.dsl.*
@@ -226,20 +238,20 @@ def transferMoney(fromAccount: Int, toAccount: Int, amount: BigDecimal): DBIO[St
     // Check balance of source account
     balance <- sql"SELECT balance FROM accounts WHERE id = $fromAccount".query[BigDecimal].unsafe
     
-    _ <- if balance < amount then
-           DBIO.raiseError[Unit](new IllegalStateException(s"Insufficient account balance: $balance < $amount"))
-         else
-           DBIO.pure(())
+    _ <-
+      if balance < amount then
+        DBIO.raiseError[Unit](new IllegalStateException(s"Insufficient account balance: $balance < $amount"))
+      else DBIO.pure(())
            
     // Withdraw from source account
-    _ <- sql"UPDATE accounts SET balance = balance - $amount WHERE id = $fromAccount".update.unsafe
+    _ <- sql"UPDATE accounts SET balance = balance - $amount WHERE id = $fromAccount".update
     
     // Deposit to target account
-    _ <- sql"UPDATE accounts SET balance = balance + $amount WHERE id = $toAccount".update.unsafe
+    _ <- sql"UPDATE accounts SET balance = balance + $amount WHERE id = $toAccount".update
     
     // Create transaction record
     _ <- sql"""INSERT INTO transactions (from_account, to_account, amount, timestamp) 
-         VALUES ($fromAccount, $toAccount, $amount, NOW())""".update.unsafe
+         VALUES ($fromAccount, $toAccount, $amount, NOW())""".update
   yield "Money transfer completed"
   
   // Wrap as transaction (automatically rolled back on error)
@@ -248,6 +260,10 @@ def transferMoney(fromAccount: Int, toAccount: Int, amount: BigDecimal): DBIO[St
   }
 
 // Usage example
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+
 val fromAccount: Int = ???
 val toAccount: Int = ???
 val amount: BigDecimal = ???

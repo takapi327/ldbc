@@ -21,10 +21,21 @@ ldbcでは、`DBIO`モナドを使って一連のデータベース操作を表�
 
 まず、`sql string interpolator`を使って、データベースに対する問い合わせを作成します。この機能を使うことで、SQLクエリを安全かつ簡潔に記述することができます。
 
-```scala 3
+```scala mdoc:invisible
+import cats.effect.IO
+import cats.effect.unsafe.implicits.global
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("sandbox_db")
+```
+
+```scala mdoc:silent:nest
 // 必要なインポート
 import ldbc.dsl.*
-import ldbc.connector.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 
 // SQLクエリを作成し、返り値の型を指定
 val program: DBIO[Option[Int]] = sql"SELECT 2".query[Int].to[Option]
@@ -48,7 +59,7 @@ val program: DBIO[Option[Int]] = sql"SELECT 2".query[Int].to[Option]
 
 次に、このプログラムを実行します。データソースからConnectorを作成し、クエリを実行し、結果を表示します：
 
-```scala 3
+```scala mdoc:compile-only
 // Connectorを作成し、プログラムを実行
 val connector = Connector.fromDataSource(datasource)
 program
@@ -71,14 +82,14 @@ program
 このプログラムは、Scala CLIを使って簡単に実行できます：
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/02-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-connector:@VERSION@
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/02-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-mysql:@VERSION@ --dependency io.github.takapi327::ldbc-cats-effect:@VERSION@
 ```
 
 ## 2つめのプログラム：複数のクエリの組み合わせ
 
 実際のアプリケーションでは、一つのトランザクションで複数のクエリを実行したいケースが多くあります。`DBIO`モナドはこれを簡単に実現します。for内包表記を使って、複数のクエリを一つの大きなプログラムに組み合わせることができます：
 
-```scala 3
+```scala mdoc:silent:nest
 // 複数のクエリを組み合わせてプログラムを作成
 val program: DBIO[(List[Int], Option[Int], Int)] =
   for
@@ -92,7 +103,7 @@ val program: DBIO[(List[Int], Option[Int], Int)] =
 
 このプログラムの実行方法も前回と同様です：
 
-```scala 3
+```scala mdoc:compile-only
 // Connectorを作成し、プログラムを実行
 val connector = Connector.fromDataSource(datasource)
 program
@@ -106,14 +117,14 @@ program
 **Scala CLIで実行**
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/03-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-connector:@VERSION@
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/03-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-mysql:@VERSION@ --dependency io.github.takapi327::ldbc-cats-effect:@VERSION@
 ```
 
 ## 3つめのプログラム：データ更新操作
 
 読み取りだけでなく、データベースに対して書き込みを行うプログラムも作成できます。以下は、ユーザーテーブルに新しいレコードを挿入する例です：
 
-```scala 3
+```scala mdoc:silent:nest
 // INSERT文を実行し、影響を受けた行数を取得
 val program: DBIO[Int] =
   sql"INSERT INTO user (name, email) VALUES ('Carol', 'carol@example.com')".update
@@ -123,7 +134,7 @@ val program: DBIO[Int] =
 
 更新系クエリを実行する場合は、`readOnly`ではなく`commit`メソッドを使用してトランザクションをコミットする必要があります：
 
-```scala 3
+```scala mdoc:compile-only
 // Connectorを作成し、更新プログラムを実行してコミット
 val connector = Connector.fromDataSource(datasource)
 program
@@ -137,7 +148,7 @@ program
 **Scala CLIで実行**
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/04-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-connector:@VERSION@
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/04-Program.scala --dependency io.github.takapi327::ldbc-dsl:@VERSION@ --dependency io.github.takapi327::ldbc-mysql:@VERSION@ --dependency io.github.takapi327::ldbc-cats-effect:@VERSION@
 ```
 
 ## トランザクション制御
@@ -151,7 +162,7 @@ ldbcでは、以下の主要なトランザクション制御メソッドを提�
 
 複雑なトランザクションを実装する場合は、`transaction`メソッドを使用すると、適切にコミットとロールバックを処理できます：
 
-```scala 3
+```scala mdoc:compile-only
 val complexProgram: DBIO[Int] = for
   _ <- sql"INSERT INTO accounts (owner, balance) VALUES ('Alice', 1000)".update
   _ <- sql"INSERT INTO accounts (owner, balance) VALUES ('Bob', 500)".update

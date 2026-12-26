@@ -19,7 +19,17 @@ To start a read-only transaction, use the `readOnly` method.
 
 Using the `readOnly` method allows you to set query processing to read-only mode. You can use the `readOnly` method with `insert/update/delete` statements as well, but they will result in errors at execution time since they perform write operations.
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+val connection = Connector.fromDataSource(datasource)
+```
+
+```scala mdoc:silent:nest
 val read = sql"SELECT 1".query[Int].to[Option].readOnly(connection)
 ```
 
@@ -29,7 +39,7 @@ To write to the database, use the `commit` method.
 
 Using the `commit` method configures your query processing to commit after each query execution.
 
-```scala
+```scala mdoc:silent:nest
 val write = sql"INSERT INTO `table`(`c1`, `c2`) VALUES ('column 1', 'column 2')".update.commit(connection)
 ```
 
@@ -41,7 +51,7 @@ Using the `transaction` method allows you to group multiple database connection 
 
 With ldbc, you'll organize database connection processes in the form of `DBIO[A]`. DBIO is a monad, so you can use for-comprehension to combine smaller programs into a larger program.
 
-```scala 3
+```scala mdoc:silent:nest
 val program: DBIO[(List[Int], Option[Int], Int)] =
   for
     result1 <- sql"SELECT 1".query[Int].to[List]
@@ -52,7 +62,7 @@ val program: DBIO[(List[Int], Option[Int], Int)] =
 
 Once you have combined operations into a single `DBIO` program, you can process them in a single transaction using the `transaction` method.
 
-```scala
+```scala mdoc:silent:nest
 val transaction = program.transaction(connection)
 ```
 

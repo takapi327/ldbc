@@ -16,8 +16,10 @@ First, add the necessary dependencies to build.sbt:
 
 ```scala
 libraryDependencies ++= Seq(
-  "com.mysql" % "mysql-connector-j" % "@MYSQL_VERSION@",
-  "com.zaxxer" % "HikariCP" % "6.2.1"
+  "@ORGANIZATION@" %% "ldbc-dsl"          % "@VERSION@",
+  "@ORGANIZATION@" %% "jdbc-connector"    % "@VERSION@",
+  "com.mysql"       % "mysql-connector-j" % "@MYSQL_VERSION@",
+  "com.zaxxer"      % "HikariCP"          % "7.1.0"
 )
 ```
 
@@ -53,7 +55,6 @@ import com.zaxxer.hikari.HikariDataSource
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 import jdbc.connector.*
-import ldbc.connector.Connector
 
 // Data model definition
 case class User(id: Int, name: String, email: String)
@@ -72,8 +73,7 @@ object HikariExample extends IOApp.Simple:
     val program = for
       hikari     <- Resource.fromAutoCloseable(IO(ds))
       execution  <- ExecutionContexts.fixedThreadPool[IO](10)
-      datasource = MySQLDataSource.fromDataSource[IO](hikari, execution)
-    yield Connector.fromDataSource(datasource)
+    yield Connector.fromDataSource[IO](hikari, execution)
     
     // Query execution
     program.use { connector =>

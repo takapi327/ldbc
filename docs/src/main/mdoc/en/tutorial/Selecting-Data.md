@@ -11,8 +11,35 @@ One of ldbc's most powerful features is its ability to easily map database resul
 
 *Note: In this tutorial, we use a `Connector` to execute database operations. Create it as follows:*
 
-```scala
-import ldbc.connector.*
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import cats.effect.unsafe.implicits.global
+import fs2.Stream
+
+case class User(id: Long, name: String, email: String)
+val userId = 1L
+val name = "Alice"
+val email = "alice@example.com"
+val newName = "Bob"
+import cats.effect.Sync
+val roleId = 1L
+val lastWeek = java.time.LocalDateTime.now().minusWeeks(1)
+val host = "127.0.0.1"
+val port = 13306
+val user = "ldbc"
+val password = "password"
+val database = "world"
+```
+
+```scala mdoc:silent:nest
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
@@ -34,7 +61,7 @@ Let's look at this flow along with the type transformations in code.
 
 In our first query, let's look at an example that retrieves some usernames into a list and outputs them. We'll show how the types change at each step:
 
-```scala
+```scala mdoc:compile-only
 sql"SELECT name FROM user"
   .query[String]                 // Query[String]
   .to[List]                      // DBIO[List[String]]
@@ -59,7 +86,7 @@ Let's explain this code in detail:
 
 Of course, you can select multiple columns and map them to tuples:
 
-```scala
+```scala mdoc:compile-only
 sql"SELECT name, email FROM user"
   .query[(String, String)]       // Query[(String, String)]
   .to[List]                      // DBIO[List[(String, String)]]
@@ -74,7 +101,7 @@ In multiple column queries, it's important that the order of selected columns ma
 
 While tuples are convenient, we recommend using case classes to improve code readability. ldbc can automatically map query results to case classes:
 
-```scala
+```scala mdoc:compile-only
 // Case class representing user information
 case class User(id: Long, name: String, email: String)
 
@@ -104,7 +131,7 @@ The mapping process is performed as follows based on this diagram:
 
 When retrieving data from multiple tables using `JOIN`, you can map to nested case class structures. In the following example, we join the `city` and `country` tables and map the result to a `CityWithCountry` class:
 
-```scala
+```scala mdoc:compile-only
 // Case class representing a city
 case class City(id: Long, name: String)
 
@@ -157,7 +184,7 @@ As can be seen from this diagram:
 
 Instead of nested case classes, you can also use tuples to retrieve data from multiple tables:
 
-```scala
+```scala mdoc:compile-only
 case class City(id: Long, name: String)
 case class Country(code: String, name: String, region: String)
 
@@ -184,7 +211,7 @@ sql"""
 
 If you want to get a single result or an optional result (0 or 1 record) instead of a list, you can use `.to[Option]`:
 
-```scala
+```scala mdoc:compile-only
 case class User(id: Long, name: String, email: String)
 
 // Searching for a single user by ID
@@ -207,7 +234,7 @@ ldbc provides different query execution methods depending on the purpose:
 - `.rollback(connector)` - Executes write operations and always rolls back (for testing)
 - `.transaction(connector)` - Executes operations within a transaction and commits only on success
 
-```scala
+```scala mdoc:compile-only
 // Example of a read-only operation
 sql"SELECT * FROM users"
   .query[User]
@@ -230,7 +257,7 @@ sql"UPDATE users SET name = ${newName} WHERE id = ${userId}"
 
 By applying Scala collection operations to retrieved data, you can concisely describe more complex data processing:
 
-```scala
+```scala mdoc:compile-only
 // Example of grouping users
 sql"SELECT id, name, department FROM employees"
   .query[(Long, String, String)] // ID, name, department
@@ -254,7 +281,7 @@ When processing large amounts of data, loading all data into memory at once can 
 
 Streaming allows you to fetch and process data incrementally, significantly reducing memory usage:
 
-```scala
+```scala mdoc:silent:nest
 import fs2.Stream
 import cats.effect.*
 
@@ -279,7 +306,7 @@ val firstFiveCities: IO[List[String]] =
 
 You can control the number of rows fetched at once using the `stream(fetchSize: Int)` method:
 
-```scala
+```scala mdoc:silent:nest
 // Fetch 10 rows at a time
 val efficientStream: Stream[DBIO, String] = 
   sql"SELECT name FROM city"
@@ -302,7 +329,7 @@ val processLargeData: IO[Int] =
 
 Since streaming returns Fs2 `Stream`, you can use rich functional operations:
 
-```scala
+```scala mdoc:silent:nest
 // Process large user data incrementally
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
@@ -315,7 +342,7 @@ val processUsers: IO[Unit] =
     .map { case (id, name, email, _) => 
       s"New user: $name ($email)"
     }
-    .evalMap(IO.println)       // Output results sequentially
+    .evalMap(line => Sync[DBIO].delay(println(line))) // Output results sequentially
     .compile.drain             // Execute the stream
     .readOnly(connector)
 ```
@@ -324,9 +351,9 @@ val processUsers: IO[Unit] =
 
 In MySQL, the efficiency of streaming changes significantly depending on the `UseCursorFetch` setting:
 
-```scala
+```scala mdoc:silent:nest
 // UseCursorFetch=true (recommended) - True streaming
-val efficientProvider = MySQLDataSource
+val efficientDatasource = MySQLDataSource
   .build[IO](host, port, user)
   .setPassword(password)
   .setDatabase(database)
@@ -334,7 +361,7 @@ val efficientProvider = MySQLDataSource
   .setSSL(SSL.None)
 
 // UseCursorFetch=false (default) - Limited streaming
-val standardProvider = MySQLDataSource
+val standardDatasource = MySQLDataSource
   .build[IO](host, port, user)
   .setPassword(password)
   .setDatabase(database)
@@ -355,7 +382,7 @@ val standardProvider = MySQLDataSource
 
 Here's an example of safely processing one million rows:
 
-```scala
+```scala mdoc:silent:nest
 // Efficient large data processing
 val datasource = MySQLDataSource
   .build[IO](host, port, user)
@@ -366,7 +393,7 @@ val datasource = MySQLDataSource
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
 
-val processMillionRecords: IO[Long] = 
+val processMillionRecords: IO[BigDecimal] = 
   sql"SELECT id, amount FROM transactions WHERE year = 2024"
     .query[(Long, BigDecimal)]
     .stream(1000)          // Process 1000 rows at a time
@@ -384,7 +411,7 @@ val processMillionRecords: IO[Long] =
 3. **Interruptible**: Stop processing midway based on conditions
 4. **Functional Operations**: Rich operations like `filter`, `map`, `take`
 
-```scala
+```scala mdoc:silent:nest
 // Example of early termination based on conditions
 // Create Connector
 val connector = Connector.fromDataSource(datasource)
@@ -394,7 +421,7 @@ val findFirstLargeCity: IO[Option[String]] =
     .query[(String, Int)]
     .stream(10)
     .find(_._2 > 5000000)      // First city with population over 5 million
-    .map(_.map(_._1))          // Extract only city name
+    .map(_._1)               // Extract only city name
     .compile.last
     .readOnly(connector)
 ```
@@ -411,10 +438,12 @@ In ldbc, a `Decoder` is a crucial component responsible for converting from `Res
 
 ### Basic Decoder Operations
 
-```scala
+```scala mdoc:silent:nest
+import ldbc.dsl.codec.Decoder
+
 // Basic type Decoders (implicitly provided)
-val longDecoder: Decoder[Long] = Decoder.long
-val stringDecoder: Decoder[String] = Decoder.string
+val longDecoder: Decoder[Long] = Decoder[Long]
+val stringDecoder: Decoder[String] = Decoder[String]
 
 // Composing multiple Decoders
 val tupleDecoder: Decoder[(Long, String)] = 

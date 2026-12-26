@@ -21,8 +21,11 @@ ldbcでは、デフォルトで提供されているMySQL認証プラグイン�
 
 プレーンテキストパスワード認証を使用する場合：
 
-```scala
-import ldbc.connector.*
+```scala mdoc:silent:nest
+import cats.effect.IO
+import ldbc.mysql.*
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 import ldbc.authentication.plugin.*
 
 val datasource = MySQLDataSource
@@ -34,7 +37,7 @@ val datasource = MySQLDataSource
   .setPassword("plaintext-password")
   .setDatabase("mydb")
   .setSSL(SSL.System)  // 平文パスワードを保護するため証明書を検証する(本番。開発の自己署名は SSL.Trusted)
-  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin)
+  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin[IO]())
 ```
 
 **注意**: セキュリティ上の理由から、Clear Password認証使用時はSSL/TLS接続が必須です。
@@ -43,9 +46,14 @@ val datasource = MySQLDataSource
 
 AWS Aurora でIAM認証を使用する場合：
 
-```scala
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.amazon.plugin.AwsIamAuthenticationPlugin
-import ldbc.connector.*
+import ldbc.dsl.*
+import ldbc.mysql.*
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 val hostname = "aurora-cluster.cluster-xxx.ap-northeast-1.rds.amazonaws.com"
 val username = "iam-user"
@@ -58,9 +66,16 @@ val config = MySQLConfig.default
 
 val awsPlugin = AwsIamAuthenticationPlugin.default[IO]("ap-northeast-1", hostname, username)
 
-MySQLDataSource.pooling[IO](config, plugins = List(awsPlugin)).use { datasource =>
-  val connector = Connector.fromDataSource(datasource)
+val datasource = MySQLDataSource
+  .fromConfig[IO](config)
+  .setPlugins(awsPlugin)
+
+val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
+
+PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
+  val connector = Connector.fromDataSource(pool)
   // クエリ実行
+  sql"SELECT 1".query[Int].unsafe.readOnly(connector)
 }
 ```
 
@@ -68,13 +83,14 @@ MySQLDataSource.pooling[IO](config, plugins = List(awsPlugin)).use { datasource 
 
 複数の認証プラグインを組み合わせる場合：
 
-```scala
-val plugins = List(
-  MysqlClearPasswordPlugin,
-  awsIamPlugin
-)
+```scala mdoc:silent:nest
+val datasource = MySQLDataSource
+  .fromConfig[IO](config)
+  .setPlugins(MysqlClearPasswordPlugin[IO](), awsPlugin)
 
-val datasource = MySQLDataSource.pooling[IO](config, plugins = plugins)
+val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
+
+val pool = PooledDataSource.fromDataSource[IO](poolConfig, datasource)
 ```
 
 ### 必要な依存関係
@@ -98,7 +114,9 @@ ldbcでは独自の認証プラグインを組み込むことが可能となっ�
 
 認証プラグインの作成には`AuthenticationPlugin`を使用することで実現可能です。
 
-```scala 3
+```scala mdoc:silent:nest
+import scodec.bits.ByteVector
+
 class CustomAuthenticationPlugin extends AuthenticationPlugin[IO]:
   override def name: PluginName = ???
   override def requiresConfidentiality: Boolean = ???

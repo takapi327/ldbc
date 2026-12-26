@@ -35,7 +35,18 @@ ldbcを使用する際に遭遇する可能性のある主な例外の種類は�
 
 特定の条件で明示的に例外を発生させる場合は、`raiseError`を使用します：
 
-```scala
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+case class User(id: Int, name: String, email: String)
+val myConnector = Connector.fromDataSource(datasource)
+```
+
+```scala mdoc:silent:nest
 import cats.syntax.all.*
 import ldbc.dsl.*
 
@@ -59,7 +70,7 @@ yield result
 
 発生したエラーを処理するには、`handleErrorWith`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 import ldbc.dsl.*
 import java.sql.SQLException
 
@@ -84,7 +95,7 @@ yield result
 
 エラーを`Either`型で捕捉するには、`attempt`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 import cats.syntax.all.*
 import ldbc.dsl.*
 
@@ -109,31 +120,32 @@ val safeOperation: DBIO[String] = {
 
 一時的なデータベース接続エラーに対して自動的にリトライを行う例：
 
-```scala
+```scala mdoc:silent:nest
 import scala.concurrent.duration.*
-import cats.effect.{IO, Sync}
+import cats.effect.{ IO, Temporal }
 import cats.effect.syntax.all.*
 import cats.syntax.all.*
+import ldbc.Connector
 import ldbc.dsl.*
 
 // リトライ処理の実装例 - IOとDBIOを組み合わせた場合
-def retryWithBackoff[F[_]: Sync, A](
+def retryWithBackoff[F[_]: Temporal, A](
   dbioOperation: DBIO[A], 
-  connection: Connection[F],
+  connector: ldbc.Connector[F],
   maxRetries: Int = 3, 
   initialDelay: FiniteDuration = 100.millis,
   maxDelay: FiniteDuration = 2.seconds
 ): F[A] =
   def retryLoop(remainingRetries: Int, delay: FiniteDuration): F[A] =
-    // DBIOをF型（例：IO）に変換して実行
-    dbioOperation.run(connection).handleErrorWith { error =>
+    // DBIOをF型（例：IO）で実行
+    dbioOperation.run(connector).handleErrorWith { error =>
       if remainingRetries > 0 && isTransientError(error) then
         // 一時的なエラーの場合は遅延してリトライ
         val nextDelay = (delay * 2).min(maxDelay)
-        Sync[F].sleep(delay) >> retryLoop(remainingRetries - 1, nextDelay)
+        Temporal[F].sleep(delay) >> retryLoop(remainingRetries - 1, nextDelay)
       else
         // リトライ回数を超えた場合や永続的なエラーの場合は例外を再スロー
-        Sync[F].raiseError[A](error)
+        Temporal[F].raiseError[A](error)
     }
   
   retryLoop(maxRetries, initialDelay)
@@ -141,10 +153,10 @@ def retryWithBackoff[F[_]: Sync, A](
 // 具体的なIO型での使用例
 def retryDatabaseOperation[A](
   operation: DBIO[A],
-  connection: Connection[IO],
+  connector: ldbc.Connector[IO],
   maxRetries: Int = 3
 ): IO[A] =
-  retryWithBackoff(operation, connection, maxRetries)
+  retryWithBackoff(operation, connector, maxRetries)
 
 // 一時的なエラーかどうかを判断するヘルパーメソッド
 def isTransientError(error: Throwable): Boolean =
@@ -156,14 +168,14 @@ def isTransientError(error: Throwable): Boolean =
 
 // 使用例
 val query = sql"SELECT * FROM users".query[User].unsafe
-val result = retryDatabaseOperation(query, myConnection)
+val result = retryDatabaseOperation(query, myConnector)
 ```
 
 ### ユーザー定義エラー型と EitherT を使用したエラー処理
 
 より詳細なエラー処理のために、アプリケーション固有のエラー型を定義する例：
 
-```scala
+```scala mdoc:silent:nest
 import cats.data.EitherT
 import cats.syntax.all.*
 import ldbc.dsl.*
@@ -214,7 +226,7 @@ val finalResult: DBIO[String] = result.flatMap {
 
 トランザクション内でのエラー処理の例：
 
-```scala
+```scala mdoc:compile-only
 import cats.effect.IO
 import cats.syntax.all.*
 import ldbc.dsl.*
@@ -226,20 +238,20 @@ def transferMoney(fromAccount: Int, toAccount: Int, amount: BigDecimal): DBIO[St
     // 送金元の残高を確認
     balance <- sql"SELECT balance FROM accounts WHERE id = $fromAccount".query[BigDecimal].unsafe
     
-    _ <- if balance < amount then
-           DBIO.raiseError[Unit](new IllegalStateException(s"口座残高が不足しています: $balance < $amount"))
-         else
-           DBIO.pure(())
+    _ <-
+      if balance < amount then
+        DBIO.raiseError[Unit](new IllegalStateException(s"口座残高が不足しています: $balance < $amount"))
+      else DBIO.pure(())
            
     // 送金元から引き落とし
-    _ <- sql"UPDATE accounts SET balance = balance - $amount WHERE id = $fromAccount".update.unsafe
+    _ <- sql"UPDATE accounts SET balance = balance - $amount WHERE id = $fromAccount".update
     
     // 送金先に入金
-    _ <- sql"UPDATE accounts SET balance = balance + $amount WHERE id = $toAccount".update.unsafe
+    _ <- sql"UPDATE accounts SET balance = balance + $amount WHERE id = $toAccount".update
     
     // 取引記録を作成
     _ <- sql"""INSERT INTO transactions (from_account, to_account, amount, timestamp) 
-         VALUES ($fromAccount, $toAccount, $amount, NOW())""".update.unsafe
+         VALUES ($fromAccount, $toAccount, $amount, NOW())""".update
   yield "送金が完了しました"
   
   // トランザクションとしてラップ（エラー発生時は自動的にロールバック）
@@ -248,7 +260,9 @@ def transferMoney(fromAccount: Int, toAccount: Int, amount: BigDecimal): DBIO[St
   }
 
 // 使用例
-import ldbc.connector.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 
 val fromAccount: Int = ???
 val toAccount: Int = ???

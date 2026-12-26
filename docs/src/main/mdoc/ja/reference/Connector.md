@@ -29,14 +29,30 @@ ldbcコネクタは一番低レイヤーのAPIとなります。
 
 **JVM**
 
+```scala mdoc:invisible
+import cats.Monad
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.sql.{ PreparedStatement, Statement }
+
+def conn: ldbc.mysql.LdbcConnection[IO] = ???
+def statement: PreparedStatement[IO] = ???
+```
+
 ```scala 3
-libraryDependencies += "@ORGANIZATION@" %% "ldbc-connector" % "@VERSION@"
+libraryDependencies ++= Seq(
+  "@ORGANIZATION@" %% "ldbc-mysql"       % "@VERSION@",
+  "@ORGANIZATION@" %% "ldbc-cats-effect" % "@VERSION@"
+)
 ```
 
 **JS/Native**
 
 ```scala 3
-libraryDependencies += "@ORGANIZATION@" %%% "ldbc-connector" % "@VERSION@"
+libraryDependencies ++= Seq(
+  "@ORGANIZATION@" %%% "ldbc-mysql"       % "@VERSION@",
+  "@ORGANIZATION@" %%% "ldbc-cats-effect" % "@VERSION@"
+)
 ```
 
 **サポートバージョン**
@@ -53,9 +69,11 @@ libraryDependencies += "@ORGANIZATION@" %%% "ldbc-connector" % "@VERSION@"
 
 ldbcコネクタを使用してMySQLへの接続を行うためには、`MySQLDataSource`を使用します。
 
-```scala 3
+```scala mdoc:silent:nest
 import cats.effect.IO
-import ldbc.connector.MySQLDataSource
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource
   .build[IO](
@@ -86,8 +104,9 @@ val datasource = MySQLDataSource
 
 `MySQLDataSource`から`Connector`を作成してデータベース操作を実行します。`Connector`は`DBIO`モナドを実際のデータベース操作に変換するインターフェースです。
 
-```scala 3
-import ldbc.connector.*
+```scala mdoc:silent:nest
+import ldbc.mysql.*
+import ldbc.catseffect.{ *, given }
 
 // Connectorを作成
 val connector = Connector.fromDataSource(datasource)
@@ -96,10 +115,12 @@ val connector = Connector.fromDataSource(datasource)
 sql"SELECT 1".query[Int].unsafe.readOnly(connector)
 ```
 
-また、低レベルのConnection APIを使用する必要がある場合は、`getConnection`を使用して`Resource`を取得できます：
+また、低レベルのConnection APIを直接使用する必要がある場合は、`ldbc.mysql.syntax.*`の`use`拡張メソッドでコネクションを取得できます：
 
 ```scala 3
-datasource.getConnection.use { conn =>
+import ldbc.mysql.syntax.*
+
+datasource.use { conn =>
   // Connection APIを直接使用
 }
 ```
@@ -141,6 +162,20 @@ CREATE TABLE users (
 );
 ```
 
+以降の例では、MySQL 固有の`LdbcConnection`（`Statement`/`PreparedStatement`の生成メソッドを提供）を`ldbc.mysql.Connection`ファクトリで取得し、`use`で利用します。
+
+```scala mdoc:silent:nest
+import cats.effect.IO
+import ldbc.mysql.Connection
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+import ldbc.telemetry.Tracer
+
+given Tracer[IO] = Tracer.noop[IO]
+
+val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
+```
+
 ### Statement
 
 `Statement`は動的なパラメーターを使用しないSQLを実行するためのAPIです。
@@ -155,13 +190,12 @@ CREATE TABLE users (
 
 クエリを実行した結果MySQLサーバーから返される値は`ResultSet`に格納されて戻り値として返却されます。
 
-```scala 3 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     result <- statement.executeQuery("SELECT * FROM users")
-  yield
-    // ResultSetを使用した処理
+  yield result // ResultSetを使用した処理
 }
 ```
 
@@ -171,12 +205,12 @@ datasource.getConnection.use { conn =>
 
 クエリを実行した結果MySQLサーバーから返される値は影響を受けた行数が戻り値として返却されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     result <- statement.executeUpdate("INSERT INTO users (name, age) VALUES ('Alice', 20)")
-  yield
+  yield result
 }
 ```
 
@@ -186,13 +220,13 @@ datasource.getConnection.use { conn =>
 
 クエリを実行した結果MySQLサーバーから返される値はAUTO_INCREMENTに生成された値が戻り値として返却されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     _ <- statement.executeUpdate("INSERT INTO users (name, age) VALUES ('Alice', 20)", Statement.RETURN_GENERATED_KEYS)
-    gereatedKeys <- statement.getGeneratedKeys()
-  yield
+    generatedKeys <- statement.getGeneratedKeys()
+  yield generatedKeys
 }
 ```
 
@@ -207,15 +241,15 @@ SQL文を文字列として組み立てる場合に、値や識別子を安全�
 | `enquoteNCharLiteral(value)` | `Nプレフィックス付きの各国文字リテラルにする` |
 | `isSimpleIdentifier(identifier)` | `クォートなしで使える単純な識別子か判定する` |
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     literal   <- statement.enquoteLiteral("G'Day")              // 'G''Day'
     quoted    <- statement.enquoteIdentifier("my table", false) // `my table`
     nchar     <- statement.enquoteNCharLiteral("Hello")         // N'Hello'
     isSimple  <- statement.isSimpleIdentifier("user_name")      // true
-  yield
+  yield isSimple
 }
 ```
 
@@ -255,7 +289,7 @@ ldbcでは`PreparedStatement`を`Client PreparedStatement`と`Server PreparedSta
 `Connection`の`clientPreparedStatement`メソッドを使用して`Client PreparedStatement`を構築します。
 
 ```scala 3
-datasource.getConnection.use { conn =>
+connection.use { conn =>
   for 
     statement <- conn.clientPreparedStatement("SELECT * FROM users WHERE id = ?")
     ...
@@ -268,7 +302,7 @@ datasource.getConnection.use { conn =>
 `Connection`の`serverPreparedStatement`メソッドを使用して`Server PreparedStatement`を構築します。
 
 ```scala 3
-datasource.getConnection.use { conn =>
+connection.use { conn =>
   for 
     statement <- conn.serverPreparedStatement("SELECT * FROM users WHERE id = ?")
     ...
@@ -282,14 +316,13 @@ datasource.getConnection.use { conn =>
 
 クエリを実行した結果MySQLサーバーから返される値は`ResultSet`に格納されて戻り値として返却されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for 
     statement <- conn.clientPreparedStatement("SELECT * FROM users WHERE id = ?") // or conn.serverPreparedStatement("SELECT * FROM users WHERE id = ?")
     _ <- statement.setLong(1, 1)
     result <- statement.executeQuery()
-  yield
-    // ResultSetを使用した処理
+  yield result // ResultSetを使用した処理
 }
 ```
 
@@ -298,7 +331,7 @@ datasource.getConnection.use { conn =>
 
 `setXXX`メソッドはパラメーターのインデックスとパラメーターの値を指定します。
 
-```scala 3
+```scala mdoc:compile-only
 statement.setLong(1, 1)
 ```
 
@@ -329,8 +362,8 @@ statement.setLong(1, 1)
 
 クエリを実行した結果MySQLサーバーから返される値は影響を受けた行数が戻り値として返却されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for 
     statement <- conn.clientPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)") // or conn.serverPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)")
     _ <- statement.setString(1, "Alice")
@@ -347,8 +380,8 @@ datasource.getConnection.use { conn =>
 
 クエリを実行した結果MySQLサーバーから返される値はAUTO_INCREMENTに生成された値が戻り値として返却されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for 
     statement <- conn.clientPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS) // or conn.serverPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)", Statement.RETURN_GENERATED_KEYS)
     _ <- statement.setString(1, "Alice")
@@ -373,10 +406,10 @@ SQLを実行して取得したレコードを`ResultSet`から取得するには
 
 `getXXX`メソッドは取得するカラムのインデックスを指定する方法とカラム名を指定する方法があります。
 
-```scala 3
-import ldbc.connector.syntax.*  // whileM拡張メソッドを有効化
+```scala mdoc:compile-only
+import ldbc.mysql.syntax.*  // whileM拡張メソッドを有効化
 
-datasource.getConnection.use { conn =>
+connection.use { conn =>
   for 
     statement <- conn.clientPreparedStatement("SELECT `id`, `name`, `age` FROM users WHERE id = ?")
     _ <- statement.setLong(1, 1)
@@ -398,13 +431,13 @@ datasource.getConnection.use { conn =>
 
 まず、`setAutoCommit`メソッドを使用してトランザクションの自動コミットを無効にします。
 
-```scala 3
+```scala mdoc:compile-only
 conn.setAutoCommit(false)
 ```
 
 何かしらの処理を行った後に`commit`メソッドを使用してトランザクションをコミットします。
 
-```scala 3
+```scala mdoc:compile-only
 for
   statement <- conn.clientPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)")
   _ <- statement.setString(1, "Alice")
@@ -412,11 +445,11 @@ for
   _ <- conn.setAutoCommit(false)
   result <- statement.executeUpdate()
   _ <- conn.commit()
-yield
+yield result
 ```
 もしくは、`rollback`メソッドを使用してトランザクションをロールバックします。
 
-```scala 3
+```scala mdoc:compile-only
 for
   statement <- conn.clientPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)")
   _ <- statement.setString(1, "Alice")
@@ -424,7 +457,7 @@ for
   _ <- conn.setAutoCommit(false)
   result <- statement.executeUpdate()
   _ <- conn.rollback()
-yield
+yield result
 ```
 
 `setAutoCommit`メソッドを使用してトランザクションの自動コミットを無効にした場合、コネクションのResourceを解放する際に自動的にロールバックが行われます。
@@ -444,18 +477,18 @@ MySQLでは以下のトランザクション分離レベルがサポートされ
 
 MySQLのトランザクション分離レベルについては[公式ドキュメント](https://dev.mysql.com/doc/refman/8.0/ja/innodb-transaction-isolation-levels.html)を参照してください。
 
-```scala 3
-import ldbc.connector.Connection.TransactionIsolationLevel
+```scala mdoc:compile-only
+import ldbc.sql.Connection
 
-conn.setTransactionIsolation(TransactionIsolationLevel.REPEATABLE_READ)
+conn.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ)
 ```
 
 現在設定されているトランザクション分離レベルを取得するには`getTransactionIsolation`メソッドを使用します。
 
-```scala 3
+```scala mdoc:compile-only
 for
   isolationLevel <- conn.getTransactionIsolation()
-yield
+yield isolationLevel
 ```
 
 ### セーブポイント
@@ -479,11 +512,11 @@ Savepointの名前を指定しない場合、デフォルトの名前としてUU
 
 ※ MySQLではデフォルトで自動コミットが有効になっているため、Savepointを使用する場合は自動コミットを無効にする必要があります。そうしないと全ての処理が都度コミットされてしまうため、Savepointを使用したトランザクションのロールバックを行うことができなくなるためです。
 
-```scala 3
+```scala mdoc:compile-only
 for
   _ <- conn.setAutoCommit(false)
   savepoint <- conn.setSavepoint("savepoint1")
-yield savepoint.getSavepointName
+yield savepoint.getSavepointName()
 ```
 
 **セーブポイントのロールバック**
@@ -491,13 +524,13 @@ yield savepoint.getSavepointName
 Savepointを使用してトランザクションの一部をロールバックするには、`rollback`メソッドにSavepointを渡すことでロールバックを行います。
 Savepointを使用して部分的にロールバックをした後、トランザクション全体をコミットするとそのSavepoint以降のトランザクションはコミットされません。
 
-```scala 3
+```scala mdoc:compile-only
 for
   _ <- conn.setAutoCommit(false)
   savepoint <- conn.setSavepoint("savepoint1")
   _ <- conn.rollback(savepoint)
   _ <- conn.commit()
-yield
+yield savepoint
 ```
 
 **セーブポイントのリリース**
@@ -505,13 +538,13 @@ yield
 Savepointをリリースするには、`releaseSavepoint`メソッドにSavepointを渡すことでリリースを行います。
 Savepointをリリースした後、トランザクション全体をコミットするとそのSavepoint以降のトランザクションはコミットされます。
 
-```scala 3
+```scala mdoc:compile-only
 for
   _ <- conn.setAutoCommit(false)
   savepoint <- conn.setSavepoint("savepoint1")
   _ <- conn.releaseSavepoint(savepoint)
   _ <- conn.commit()
-yield
+yield savepoint
 ```
 
 ## ユーティリティコマンド
@@ -531,6 +564,20 @@ ldbcではこれらのコマンドを使用するためのAPIを提供してい�
 | `COM_RESET_CONNECTION` | `セッションの状態をリセットする`                    | ✅    |
 | `COM_SET_OPTION`       | `現在の接続のオプションを設定する`                   | ✅    |
 
+これらのユーティリティコマンドは、MySQL 固有の`LdbcConnection`が提供します。`ldbc.mysql.Connection`ファクトリは`Resource[F, LdbcConnection[F]]`を返すため、以下の例ではこの`connection`を使用します（`getStatistics`/`changeUser`/`resetServerState`などは`LdbcConnection`のメソッドです）。
+
+```scala mdoc:silent:nest
+import cats.effect.IO
+import ldbc.mysql.Connection
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+import ldbc.telemetry.Tracer
+
+given Tracer[IO] = Tracer.noop[IO]
+
+val connection = Connection[IO]("127.0.0.1", 3306, "ldbc", password = Some("password"), ssl = SSL.Trusted)
+```
+
 ### COM QUIT
 
 `COM_QUIT`はクライアントが接続を閉じることをサーバーに要求していることを伝えるためのコマンドです。
@@ -540,8 +587,8 @@ ldbcでは`Connection`の`close`メソッドを使用して接続を閉じるこ
 
 ※ `Connection`は`Resource`を使用してリソース管理を行います。そのため`close`メソッドを使用してリソースの解放を行う必要はありません。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   conn.close()
 }
 ```
@@ -552,8 +599,8 @@ datasource.getConnection.use { conn =>
 
 ldbcでは`Connection`の`setSchema`メソッドを使用してデフォルト・スキーマを変更することができます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   conn.setSchema("test")
 }
 ```
@@ -564,8 +611,8 @@ datasource.getConnection.use { conn =>
 
 ldbcでは`Connection`の`getStatistics`メソッドを使用して内部ステータスの文字列を取得することができます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   conn.getStatistics
 }
 ```
@@ -588,9 +635,9 @@ datasource.getConnection.use { conn =>
 ldbcでは`Connection`の`isValid`メソッドを使用してサーバーが生きているかチェックすることができます。
 サーバーが生きている場合は`true`を返却し、生きていない場合は`false`を返却します。
 
-```scala 3
-datasource.getConnection.use { conn =>
-  conn.isValid
+```scala mdoc:compile-only
+connection.use { conn =>
+  conn.isValid(5)
 }
 ```
 
@@ -606,8 +653,8 @@ datasource.getConnection.use { conn =>
 
 ldbcでは`Connection`の`changeUser`メソッドを使用してユーザーを変更することができます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   conn.changeUser("root", "password")
 }
 ```
@@ -623,26 +670,9 @@ datasource.getConnection.use { conn =>
 
 ldbcでは`Connection`の`resetServerState`メソッドを使用してセッションの状態をリセットすることができます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   conn.resetServerState
-}
-```
-
-### COM SET OPTION
-
-`COM_SET_OPTION`は現在の接続のオプションを設定するためのコマンドです。
-
-ldbcでは`Connection`の`enableMultiQueries`メソッドと`disableMultiQueries`メソッドを使用してオプションを設定することができます。
-
-`enableMultiQueries`メソッドを使用すると、複数のクエリを一度に実行することができます。
-`disableMultiQueries`メソッドを使用すると、複数のクエリを一度に実行することができなくなります。
-
-※ これは、Insert、Update、および Delete ステートメントによるバッチ処理にのみ使用できます。Selectステートメントで使用を行なったとしても、最初のクエリの結果のみが返されます。
-
-```scala 3
-datasource.getConnection.use { conn =>
-  conn.enableMultiQueries *> conn.disableMultiQueries
 }
 ```
 
@@ -653,8 +683,8 @@ ldbcではバッチコマンドを使用して複数のクエリを一度に実�
 
 バッチコマンドを使用するには`Statement`または`PreparedStatement`の`addBatch`メソッドを使用してクエリを追加し、`executeBatch`メソッドを使用してクエリを実行します。
 
-```scala 3 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     _ <- statement.addBatch("INSERT INTO users (name, age) VALUES ('Alice', 20)")
@@ -679,15 +709,15 @@ INSERT INTO users (name, age) VALUES ('Alice', 20);INSERT INTO users (name, age)
 
 手動でクリアする場合は`clearBatch`メソッドを使用してクリアを行います。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     _ <- statement.addBatch("INSERT INTO users (name, age) VALUES ('Alice', 20)")
     _ <- statement.clearBatch()
     _ <- statement.addBatch("INSERT INTO users (name, age) VALUES ('Bob', 30)")
     _ <- statement.executeBatch()
-  yield
+  yield statement
 }
 ```
 
@@ -702,8 +732,8 @@ datasource.getConnection.use { conn =>
 
 例えば、以下のクエリをバッチコマンドで実行した場合、`Statement`を使用しているため、複数のクエリが一度に実行されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.createStatement()
     _ <- statement.addBatch("INSERT INTO users (name, age) VALUES ('Alice', 20)")
@@ -718,8 +748,8 @@ datasource.getConnection.use { conn =>
 
 しかし、以下のクエリをバッチコマンドで実行した場合、`PreparedStatement`を使用しているため、1つのクエリが実行されます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     statement <- conn.clientPreparedStatement("INSERT INTO users (name, age) VALUES (?, ?)")
     _ <- statement.setString(1, "Alice")
@@ -761,8 +791,8 @@ END
 
 上記のストアドプロシージャを実行する場合は以下のようになります。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     callableStatement <- conn.prepareCall("CALL demoSp(?, ?)")
     _ <- callableStatement.setString(1, "abcdefg")
@@ -774,7 +804,8 @@ datasource.getConnection.use { conn =>
           case Some(rs) => IO.pure(rs)
           case None     => IO.raiseError(new Exception("No result set"))
         }
-      yield resultSet.getString(1)
+        value <- resultSet.getString(1)
+      yield Option(value)
     }
   yield values // List(Some("abcdefg"), Some("zyxwabcdefg"))
 }
@@ -784,13 +815,13 @@ datasource.getConnection.use { conn =>
 
 ただし、ldbcでも`registerOutputParameter()`メソッドを使用してパラメータを指定することもできます。
 
-```scala 3
-datasource.getConnection.use { conn =>
+```scala mdoc:compile-only
+connection.use { conn =>
   for
     callableStatement <- conn.prepareCall("CALL demoSp(?, ?)")
     _ <- callableStatement.setString(1, "abcdefg")
     _ <- callableStatement.setInt(2, 1)
-    _ <- callableStatement.registerOutParameter(2, ldbc.connector.data.Types.INTEGER)
+    _ <- callableStatement.registerOutParameter(2, ldbc.sql.Types.INTEGER)
     hasResult <- callableStatement.execute()
     value <- callableStatement.getInt(2)
   yield value // 2

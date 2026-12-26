@@ -21,8 +21,11 @@ Apart from the above, ldbc currently supports an additional 2 authentication met
 
 When using plain text password authentication:
 
-```scala
-import ldbc.connector.*
+```scala mdoc:silent:nest
+import cats.effect.IO
+import ldbc.mysql.*
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 import ldbc.authentication.plugin.*
 
 val datasource = MySQLDataSource
@@ -34,7 +37,7 @@ val datasource = MySQLDataSource
   .setPassword("plaintext-password")
   .setDatabase("mydb")
   .setSSL(SSL.System)  // Verify the server certificate to protect the cleartext password (production; use SSL.Trusted for self-signed dev)
-  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin)
+  .setDefaultAuthenticationPlugin(MysqlClearPasswordPlugin[IO]())
 ```
 
 **Note**: For security reasons, SSL/TLS connection is required when using Clear Password authentication.
@@ -43,9 +46,14 @@ val datasource = MySQLDataSource
 
 When using IAM authentication with AWS Aurora:
 
-```scala
+```scala mdoc:silent:nest
+import cats.effect.IO
 import ldbc.amazon.plugin.AwsIamAuthenticationPlugin
-import ldbc.connector.*
+import ldbc.dsl.*
+import ldbc.mysql.*
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
 
 val hostname = "aurora-cluster.cluster-xxx.ap-northeast-1.rds.amazonaws.com"
 val username = "iam-user"
@@ -58,9 +66,16 @@ val config = MySQLConfig.default
 
 val awsPlugin = AwsIamAuthenticationPlugin.default[IO]("ap-northeast-1", hostname, username)
 
-MySQLDataSource.pooling[IO](config, plugins = List(awsPlugin)).use { datasource =>
-  val connector = Connector.fromDataSource(datasource)
+val datasource = MySQLDataSource
+  .fromConfig[IO](config)
+  .setPlugins(awsPlugin)
+
+val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
+
+PooledDataSource.fromDataSource[IO](poolConfig, datasource).use { pool =>
+  val connector = Connector.fromDataSource(pool)
   // Query execution
+  sql"SELECT 1".query[Int].unsafe.readOnly(connector)
 }
 ```
 
@@ -68,13 +83,14 @@ MySQLDataSource.pooling[IO](config, plugins = List(awsPlugin)).use { datasource 
 
 When combining multiple authentication plugins:
 
-```scala
-val plugins = List(
-  MysqlClearPasswordPlugin,
-  awsIamPlugin
-)
+```scala mdoc:silent:nest
+val datasource = MySQLDataSource
+  .fromConfig[IO](config)
+  .setPlugins(MysqlClearPasswordPlugin[IO](), awsPlugin)
 
-val datasource = MySQLDataSource.pooling[IO](config, plugins = plugins)
+val poolConfig = ConnectionPoolConfig(minConnections = 2, maxConnections = 10)
+
+val pool = PooledDataSource.fromDataSource[IO](poolConfig, datasource)
 ```
 
 ### Required Dependencies
@@ -99,6 +115,8 @@ It is possible to create and use plugins for services that are not currently sup
 Creating authentication plugins can be achieved by using `AuthenticationPlugin`.
 
 ```scala 3
+import scodec.bits.ByteVector
+
 class CustomAuthenticationPlugin extends AuthenticationPlugin[IO]:
   override def name: PluginName = ???
   override def requiresConfidentiality: Boolean = ???

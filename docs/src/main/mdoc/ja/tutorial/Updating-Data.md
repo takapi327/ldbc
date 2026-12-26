@@ -13,8 +13,23 @@
 
 ※ このチュートリアルでは、データベース操作を実行するために`Connector`を使用します：
 
-```scala
-import ldbc.connector.*
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import cats.effect.unsafe.implicits.global
+
+case class User(id: Long, name: String, email: String)
+val connector = Connector.fromDataSource(datasource)
+```
+
+```scala mdoc:silent:nest
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
 
 // Connectorを作成
 val connector = Connector.fromDataSource(datasource)
@@ -33,7 +48,7 @@ val connector = Connector.fromDataSource(datasource)
 
 データを挿入するには、SQLの`INSERT`文を使用し、ldbcの`.update`メソッドを呼び出します。以下は`user`テーブルに行を挿入する例です：
 
-```scala
+```scala mdoc:silent:nest
 // userテーブルに新しいユーザーを挿入するメソッド
 def insertUser(name: String, email: String): DBIO[Int] =
   sql"INSERT INTO user (name, email) VALUES ($name, $email)"
@@ -42,7 +57,7 @@ def insertUser(name: String, email: String): DBIO[Int] =
 
 このメソッドを使って実際にデータを挿入し、結果を確認してみましょう：
 
-```scala
+```scala mdoc:compile-only
 // 挿入操作の実行
 insertUser("dave", "dave@example.com").commit(connector).unsafeRunSync()
 // 戻り値は影響を受けた行数（この場合は1）
@@ -64,7 +79,7 @@ sql"SELECT id, name, email FROM user WHERE name = 'dave'"
 
 多くの場合、テーブルには自動インクリメントのIDなどの自動生成キーが設定されています。挿入時にこの自動生成されたキー値を取得したい場合は、`.returning[T]`メソッドを使用します：
 
-```scala
+```scala mdoc:silent:nest
 // 挿入と同時に生成されたIDを取得するメソッド
 def insertUserAndGetId(name: String, email: String): DBIO[Long] =
   sql"INSERT INTO user (name, email) VALUES ($name, $email)"
@@ -73,7 +88,7 @@ def insertUserAndGetId(name: String, email: String): DBIO[Long] =
 
 このメソッドを使って新しいユーザーを挿入し、自動生成されたIDを取得します：
 
-```scala
+```scala mdoc:compile-only
 // 挿入して自動生成されたIDを取得
 val newUserId = insertUserAndGetId("frank", "frank@example.com")
   .commit(connector)
@@ -88,7 +103,7 @@ println(s"新しいユーザーのID: $newUserId")
 
 挿入と同時に、挿入したデータの全情報を取得したい場合は、自動生成キーを使用して2つのステップを組み合わせることができます：
 
-```scala
+```scala mdoc:silent:nest
 // ユーザーを表すケースクラス
 case class User(id: Long, name: String, email: String)
 
@@ -102,7 +117,7 @@ def insertAndRetrieveUser(name: String, email: String): DBIO[Option[User]] =
 
 使用例：
 
-```scala
+```scala mdoc:compile-only
 // ユーザーを挿入し、挿入したユーザーの情報を取得
 insertAndRetrieveUser("grace", "grace@example.com")
   .commit(connector)
@@ -116,7 +131,7 @@ insertAndRetrieveUser("grace", "grace@example.com")
 
 データを更新するには、SQLの`UPDATE`文を使用し、同様に`.update`メソッドを呼び出します：
 
-```scala
+```scala mdoc:silent:nest
 // ユーザーのメールアドレスを更新するメソッド
 def updateUserEmail(id: Long, newEmail: String): DBIO[Int] =
   sql"UPDATE user SET email = $newEmail WHERE id = $id"
@@ -125,7 +140,7 @@ def updateUserEmail(id: Long, newEmail: String): DBIO[Int] =
 
 使用例：
 
-```scala
+```scala mdoc:compile-only
 // ユーザーのメールアドレスを更新
 updateUserEmail(1, "alice+updated@example.com")
   .commit(connector)
@@ -146,7 +161,7 @@ sql"SELECT id, name, email FROM user WHERE id = 1"
 
 複雑な条件での更新も可能です：
 
-```scala
+```scala mdoc:silent:nest
 // 特定の名前と一致するユーザーのメールアドレスを更新
 def updateEmailsByName(name: String, newEmail: String): DBIO[Int] =
   sql"""
@@ -162,7 +177,7 @@ def updateEmailsByName(name: String, newEmail: String): DBIO[Int] =
 
 データを削除するには、SQLの`DELETE`文を使用し、`.update`メソッドを呼び出します：
 
-```scala
+```scala mdoc:silent:nest
 // IDによるユーザー削除
 def deleteUser(id: Long): DBIO[Int] =
   sql"DELETE FROM user WHERE id = $id"
@@ -171,7 +186,7 @@ def deleteUser(id: Long): DBIO[Int] =
 
 使用例：
 
-```scala
+```scala mdoc:compile-only
 // ユーザーを削除
 deleteUser(5)
   .commit(connector)
@@ -192,7 +207,7 @@ sql"SELECT COUNT(*) FROM user WHERE id = 5"
 
 条件に一致する複数の行を一度に削除することも可能です：
 
-```scala
+```scala mdoc:silent:nest
 // 特定のドメインのメールアドレスを持つユーザーをすべて削除
 def deleteUsersByEmailDomain(domain: String): DBIO[Int] =
   sql"DELETE FROM user WHERE email LIKE ${"%@" + domain}"
@@ -205,18 +220,17 @@ def deleteUsersByEmailDomain(domain: String): DBIO[Int] =
 
 多数の行を効率的に挿入するには、`VALUES`句に複数の値セットを指定できます：
 
-```scala
+```scala mdoc:silent:nest
 import cats.data.NonEmptyList
 
 // 複数のユーザーを一括挿入
 def insertManyUsers(users: NonEmptyList[(String, String)]): DBIO[Int] =
-  val values = users.map { case (name, email) => sql"($name, $email)" }
-  (sql"INSERT INTO user (name, email) VALUES " ++ Fragments.values(values)).update
+  (sql"INSERT INTO user (name, email) " ++ values(users)).update
 ```
 
 使用例：
 
-```scala
+```scala mdoc:compile-only
 // 複数ユーザーの定義
 val newUsers = NonEmptyList.of(
   ("greg", "greg@example.com"),
@@ -233,7 +247,7 @@ println(s"挿入された行数: $insertedCount") // "挿入された行数: 3" 
 
 複数の操作をアトミックに実行するには、トランザクションを使用します。これにより、すべての操作が成功するか、すべての操作が失敗（ロールバック）するかのいずれかになります：
 
-```scala
+```scala mdoc:silent:nest
 // ユーザーを挿入し、そのユーザーに関連する情報も挿入する例
 def createUserWithProfile(name: String, email: String, bio: String): DBIO[Long] =
   for
@@ -244,7 +258,7 @@ def createUserWithProfile(name: String, email: String, bio: String): DBIO[Long] 
 
 このメソッドを`.transaction`を使って実行することで、ユーザーの挿入とプロフィールの挿入が一つのトランザクションとして処理されます：
 
-```scala
+```scala mdoc:compile-only
 // トランザクション内で実行する
 val userId = createUserWithProfile("julia", "julia@example.com", "プログラマー")
   .transaction(connector)
@@ -263,7 +277,7 @@ ldbcでは、データ更新操作用に以下のクエリ実行メソッドが�
 - `.rollback(connector)` - 書き込み操作を実行し、必ずロールバックします（テストや動作確認用）
 - `.transaction(connector)` - トランザクション内で操作を実行し、成功時のみコミットします（複数の操作を一つの単位として扱いたい場合に適しています）
 
-```scala
+```scala mdoc:compile-only
 // 自動コミットモードでの実行（シンプルな単一操作）
 updateUserEmail(1, "new@example.com").commit(connector)
 
@@ -272,7 +286,7 @@ insertUser("test", "test@example.com").rollback(connector)
 
 // トランザクション内での複数操作（すべて成功するか、すべて失敗するか）
 (for {
-  userId <- insertUser("kate", "kate@example.com").returning[Long]
+  userId <- insertUserAndGetId("kate", "kate@example.com")
   _      <- sql"INSERT INTO user_roles (user_id, role_id) VALUES ($userId, 2)".update
 } yield userId).transaction(connector)
 ```
@@ -281,7 +295,7 @@ insertUser("test", "test@example.com").rollback(connector)
 
 データ更新操作中にエラーが発生した場合の処理も重要です。ldbcでは`cats-effect`の`IO`モナドを使用してエラーを処理できます：
 
-```scala
+```scala mdoc:compile-only
 import cats.effect.unsafe.IORuntime
 import cats.effect.IO
 

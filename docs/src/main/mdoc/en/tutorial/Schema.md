@@ -15,13 +15,34 @@ This chapter explains how to handle database schemas in Scala code, particularly
 
 You need to set up the following dependency in your project:
 
+```scala mdoc:invisible
+import cats.effect.IO
+import ldbc.dsl.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.catseffect.{ *, given }
+
+val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
+import java.time.*
+import ldbc.schema.*
+
+case class Profile(id: Long)
+class ProfileTable extends Table[Profile]("profile"):
+  def id: Column[Long] = bigint()
+  override def * : Column[Profile] = id.to[Profile]
+
+case class Order(id: Long)
+class OrderTable extends Table[Order]("order"):
+  def id: Column[Long] = bigint()
+  override def * : Column[Order] = id.to[Order]
+```
+
 ```scala
 //> using dep "@ORGANIZATION@::ldbc-schema:@VERSION@"
 ```
 
 The following code examples assume these imports:
 
-```scala 3
+```scala mdoc:compile-only
 import ldbc.schema.*
 ```
 
@@ -31,7 +52,7 @@ In ldbc, you create table definitions by extending the `Table` class. This allow
 
 ### Basic Table Definition
 
-```scala 3
+```scala mdoc:silent:nest
 // Model definition
 case class User(
   id:   Long,
@@ -60,7 +81,7 @@ In the example above:
 
 You can specify MySQL data types and attributes for columns:
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   // Column definitions with data types and attributes
   def id: Column[Long] = column[Long]("id", BIGINT, AUTO_INCREMENT, PRIMARY_KEY)
@@ -74,7 +95,7 @@ class UserTable extends Table[User]("user"):
 
 ldbc also provides specialized column definition methods for each data type. Because the variable name is used as the column name, you can write code more simply.
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   def id: Column[Long] = bigint().autoIncrement.primaryKey
   def name: Column[String] = varchar(255)
@@ -89,10 +110,10 @@ Using dedicated column definition methods allows you to set attributes appropria
 
 If you want to explicitly specify column names:
 
-```scala 3
+```scala mdoc:silent:nest
 class UserTable extends Table[User]("user"):
   def id: Column[Long] = bigint("user_id").autoIncrement.primaryKey
-  def name: Column[String] = varchar("user_name", 255)
+  def name: Column[String] = varchar(255, "user_name")
   def age: Column[Option[Int]] = int("user_age").defaultNull
 
   override def * : Column[User] = (id *: name *: age).to[User]
@@ -102,7 +123,9 @@ class UserTable extends Table[User]("user"):
 
 You can change the naming convention for columns using `Naming`:
 
-```scala 3
+```scala mdoc:silent:nest
+import ldbc.statement.formatter.Naming
+
 class UserTable extends Table[User]("user"):
   // Convert column names to Pascal case (e.g., userId → UserId)
   given Naming = Naming.PASCAL
@@ -207,7 +230,9 @@ def uniqueId: Column[BigInt] = serial() // SERIAL type (auto-increment BIGINT UN
 
 The `VECTOR` type is supported for MySQL 9.0 and later. It can be used for storing AI embedding vectors and vector search use cases.
 
-```scala 3
+```scala mdoc:silent:nest
+case class Embedding(id: Long, embedding: Array[Float])
+
 class EmbeddingTable extends Table[Embedding]("embeddings"):
   def id:        Column[Long]         = bigint().autoIncrement.primaryKey
   def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR(1536))
@@ -245,7 +270,9 @@ def id: Column[Long] = bigint().autoIncrement.primaryKey
 
 ### Composite Primary Key Definition
 
-```scala 3
+```scala mdoc:silent:nest
+case class OrderItem(orderId: Int, itemId: Int, quantity: Int)
+
 class OrderItemTable extends Table[OrderItem]("order_item"):
   def orderId: Column[Int] = int()
   def itemId: Column[Int] = int()
@@ -342,7 +369,7 @@ override def keys = List(
 
 ### Mapping Nested Models
 
-```scala 3
+```scala mdoc:silent:nest
 case class User(
   id: Long, 
   name: UserName, // Nested type
@@ -385,7 +412,7 @@ Generate DDL (Data Definition Language) from table definitions and create schema
 
 ### Generating TableQuery
 
-```scala 3
+```scala mdoc:silent:nest
 val users = TableQuery[UserTable]
 val profiles = TableQuery[ProfileTable]
 val orders = TableQuery[OrderTable]
@@ -399,19 +426,23 @@ import ldbc.dsl.*
 // Combining schemas
 val schema = users.schema ++ profiles.schema ++ orders.schema
 
-// Apply schema using database connection
-datasource.getConnection.use { conn =>
-  DBIO.sequence(
-    // Create tables (only if they don't exist)
-    schema.createIfNotExists,
-    // Other operations such as data insertion...
-  ).commit(connector)
-}
+// Create a Connector
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.catseffect.{ *, given }
+val connector = Connector.fromDataSource(datasource)
+
+// Apply the schema
+DBIO.sequence(
+  // Create tables (only if they don't exist)
+  schema.createIfNotExists,
+  // Other operations such as data insertion...
+).commit(connector)
 ```
 
 ### DDL Operations
 
-```scala 3
+```scala mdoc:silent:nest
 val userSchema = users.schema
 
 // Various DDL operations
@@ -426,7 +457,7 @@ userSchema.truncate          // Delete all data in the table
 
 How to check the actual SQL that will be executed:
 
-```scala 3
+```scala mdoc:compile-only
 // Check creation query
 userSchema.create.statements.foreach(println)
 

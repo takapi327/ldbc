@@ -10,7 +10,9 @@ import org.typelevel.otel4s.oteljava.OtelJava
 
 import ldbc.dsl.*
 
-import ldbc.connector.*
+import ldbc.catseffect.{ *, given }
+import ldbc.mysql.MySQLDataSource
+import ldbc.otel4s.Otel4sTelemetry
 
 import io.opentelemetry.api.GlobalOpenTelemetry
 
@@ -23,12 +25,12 @@ object Main extends IOApp.Simple:
     .setPassword("password")
     .setDatabase("world")
 
-  private def resource: Resource[IO, Connector[IO]] =
+  private def resource: Resource[IO, ldbc.Connector[IO]] =
     for
       otel <- Resource
                 .eval(IO.delay(GlobalOpenTelemetry.get))
                 .evalMap(OtelJava.fromJOpenTelemetry[IO])
-      tracer <- Resource.eval(otel.tracerProvider.get(serviceName))
+      tracer <- Resource.eval(Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(serviceName).get)
     yield Connector.fromDataSource(dataSource.setTracer(tracer))
 
   override def run: IO[Unit] =
