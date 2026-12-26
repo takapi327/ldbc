@@ -578,7 +578,7 @@ PooledDataSource
 [ERROR] Failed to create connection to localhost:3306 (database: mydb): Connection refused
 
 // 接続取得タイムアウト（詳細な診断情報付き）
-[ERROR] Connection acquisition timeout after 30 seconds (host: localhost:3306, db: mydb, pool: 20/20, active: 20, idle: 0, waiting: 5)
+[ERROR] Connection acquisition timeout after 30012 ms (connectionTimeout: 30 seconds, pool: app-pool, size: 20/20, active: 20, idle: 0, creating: 0, waiting: 5)
 
 // 接続バリデーション失敗
 [WARN] Connection conn-123 failed validation, removing from pool

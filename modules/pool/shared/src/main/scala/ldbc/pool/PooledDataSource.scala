@@ -23,24 +23,34 @@ import ldbc.telemetry.{ DatabaseMetrics, Meter, PoolMetricsState }
  */
 trait PooledDataSource[F[_]] extends DataSource[F]:
 
-  def minConnections:                            Int
-  def maxConnections:                            Int
-  def connectionTimeout:                         FiniteDuration
-  def idleTimeout:                               FiniteDuration
-  def maxLifetime:                               FiniteDuration
-  def validationTimeout:                         FiniteDuration
-  def leakDetectionThreshold:                    Option[FiniteDuration]
-  def adaptiveSizing:                            Boolean
-  def adaptiveInterval:                          FiniteDuration
-  def metricsTracker:                            PoolMetricsTracker[F]
-  def poolState:                                 Ref[F, PoolState[F]]
-  def idGenerator:                               F[String]
-  def aliveBypassWindow:                         FiniteDuration
-  def keepaliveTime:                             Option[FiniteDuration]
-  def connectionTestQuery:                       Option[String]
-  def poolLogger:                                PoolLogger[F]
-  def status:                                    F[PoolStatus]
-  def metrics:                                   F[PoolMetrics]
+  def minConnections:         Int
+  def maxConnections:         Int
+  def connectionTimeout:      FiniteDuration
+  def idleTimeout:            FiniteDuration
+  def maxLifetime:            FiniteDuration
+  def validationTimeout:      FiniteDuration
+  def leakDetectionThreshold: Option[FiniteDuration]
+  def adaptiveSizing:         Boolean
+  def adaptiveInterval:       FiniteDuration
+  def metricsTracker:         PoolMetricsTracker[F]
+  def poolState:              Ref[F, PoolState[F]]
+  def idGenerator:            F[String]
+  def aliveBypassWindow:      FiniteDuration
+  def keepaliveTime:          Option[FiniteDuration]
+  def connectionTestQuery:    Option[String]
+  def poolLogger:             PoolLogger[F]
+  def status:                 F[PoolStatus]
+  def metrics:                F[PoolMetrics]
+
+  /**
+   * Closes the pool.
+   *
+   * Callers still waiting for a connection are woken and told the pool is closed, as is any caller
+   * that asks for one afterwards. Every connection the pool holds is closed, including one still in
+   * use, whose holder then finds it closed. Connections still being established are waited for, for
+   * at most `connectionTimeout`, and closed once they arrive; one that takes longer is still closed
+   * when it finishes, after this has returned. Closing an already closed pool does nothing.
+   */
   def close:                                     F[Unit]
   def circuitBreaker:                            CircuitBreaker[F]
   def returnToPool(pooled: PooledConnection[F]): F[Unit]
@@ -86,6 +96,9 @@ object PooledDataSource:
 
   /** SQLSTATE class 08, connection exception, reported when the pool cannot hand out a connection. */
   private val ConnectionExceptionSqlState: String = "08001"
+
+  /** How often [[PooledDataSource.close]] checks whether the connections being established have finished. */
+  private val CreationPollInterval: FiniteDuration = 10.millis
 
   /** How long to wait before the first retry of a failed connection attempt. */
   private val RetryInitialBackoff: FiniteDuration = 10.millis
@@ -178,10 +191,40 @@ object PooledDataSource:
             }
             val effect =
               poolLogger.info(s"Closing connection pool (${ config.poolName })") >>
-                connectionBag.close *> closeAll >> poolLogger.info("Connection pool closed successfully")
+                connectionBag.close *> closeAll *> awaitCreations >> poolLogger.info(
+                  "Connection pool closed successfully"
+                )
             (newState, effect)
         }
         .flatMap(identity)
+
+    /**
+     * Waits, for at most `connectionTimeout`, for the connections still being established to finish, so
+     * that each is closed before [[close]] returns rather than after. HikariCP's shutdown likewise waits
+     * for its connection-adding executor.
+     *
+     * A creation is bounded by the driver's login timeout, which the pool sets just above
+     * `connectionTimeout`, so the wait normally sees every creation end. One that outlives it is still
+     * closed when it finishes, since the pool no longer takes connections; only its socket is closed
+     * after [[close]] has returned.
+     */
+    private def awaitCreations: F[Unit] =
+      F.monotonic.flatMap { start =>
+        def loop: F[Unit] =
+          poolState.get.flatMap { state =>
+            if state.creationsInFlight == 0 then F.unit
+            else
+              F.monotonic.flatMap { now =>
+                if now - start >= config.connectionTimeout then
+                  poolLogger.warn(
+                    s"${ state.creationsInFlight } connection(s) still being established after ${ config.connectionTimeout }; " +
+                      s"they will be closed when they finish (pool: ${ config.poolName })"
+                  )
+                else F.sleep(PooledDataSource.CreationPollInterval) *> loop
+              }
+          }
+        loop
+      }
 
     private def acquire: F[ConnectionProxy[F]] = for
       startTime <- F.monotonic
@@ -206,11 +249,12 @@ object PooledDataSource:
      */
     private def acquireConnectionWithStartTime(startTime: FiniteDuration, attempt: Int): F[ConnectionProxy[F]] =
       poolState.get.flatMap { state =>
-        if state.closed then F.raiseError(new SQLException("Pool is closed"))
-        else if attempt > config.maxConnections then acquisitionTimeout
+        if state.closed then poolClosed
+        else if attempt > config.maxConnections then
+          acquisitionTimeout(startTime, Some(s"$attempt connections failed validation"))
         else
           remainingBudget(startTime).flatMap { budget =>
-            if budget <= Duration.Zero then acquisitionTimeout
+            if budget <= Duration.Zero then acquisitionTimeout(startTime, None)
             else
               connectionBag.tryBorrow.flatMap {
                 case Some(pooled) => checkout(pooled, startTime, attempt)
@@ -218,7 +262,10 @@ object PooledDataSource:
                   requestNewConnection() *>
                     connectionBag.borrow(budget).flatMap {
                       case Some(pooled) => checkout(pooled, startTime, attempt)
-                      case None         => acquisitionTimeout
+                      case None         =>
+                        poolState.get.flatMap { state =>
+                          if state.closed then poolClosed else acquisitionTimeout(startTime, None)
+                        }
                     }
               }
           }
@@ -270,21 +317,39 @@ object PooledDataSource:
       yield result
 
     /**
+     * Reports that the pool is closed, to a caller that asked for a connection after the pool was
+     * closed or that was still waiting for one when it closed.
+     *
+     * Unlike an acquisition timeout, this is not transient: no connection will become available, so
+     * retrying is pointless. HikariCP likewise reports a closed pool rather than a timeout.
+     */
+    private def poolClosed: F[ConnectionProxy[F]] =
+      F.raiseError(new SQLException(s"Pool is closed (pool: ${ config.poolName })"))
+
+    /**
      * Reports that no connection could be obtained in time.
      *
-     * The most recent creation failure is chained as the cause. Since connections are established off
-     * the caller's fiber, that failure would otherwise never reach the caller, leaving it with a bare
-     * timeout and no indication of why the pool could not grow.
+     * The message gives the time the caller actually waited, as HikariCP's "request timed out after
+     * Nms" does, together with the configured budget and, when the caller gave up before the budget
+     * was spent, the reason. The most recent creation failure is chained as the cause. Since
+     * connections are established off the caller's fiber, that failure would otherwise never reach the
+     * caller, leaving it with a bare timeout and no indication of why the pool could not grow.
+     *
+     * @param startTime when the caller started waiting
+     * @param reason    why the caller gave up before the budget was spent, if it did
      */
-    private def acquisitionTimeout: F[ConnectionProxy[F]] =
+    private def acquisitionTimeout(startTime: FiniteDuration, reason: Option[String]): F[ConnectionProxy[F]] =
       for
+        now     <- F.monotonic
         state   <- poolState.get
         states  <- state.connections.traverse(_.state.get)
         waiting <- connectionBag.waiting
         cause   <- lastCreationFailure.get
         message =
-          s"Connection acquisition timeout after ${ config.connectionTimeout } " +
-            s"(pool: ${ config.poolName }, " +
+          s"Connection acquisition timeout after ${ (now - startTime).toMillis } ms " +
+            s"(connectionTimeout: ${ config.connectionTimeout }, " +
+            reason.fold("")(reason => s"reason: $reason, ") +
+            s"pool: ${ config.poolName }, " +
             s"size: ${ state.connections.size }/${ config.maxConnections }, " +
             s"active: ${ states.count(_ == ConnectionState.InUse) }, " +
             s"idle: ${ states.count(_ == ConnectionState.Idle) }, " +
@@ -344,10 +409,31 @@ object PooledDataSource:
         }
 
     override def requestNewConnection(): F[Unit] =
-      reserveSlot.flatMap {
+      reserveCreation.flatMap {
         case false => F.unit
-        case true  => runCreation.start.void
+        case true  => trackedCreation.start.void
       }
+
+    /**
+     * Takes one unit of capacity for a creation about to start, and counts that creation as in flight.
+     *
+     * Both happen in the same step, so that [[close]] cannot read the count between the two and return
+     * while a creation it never saw is starting.
+     */
+    private def reserveCreation: F[Boolean] =
+      poolState.modify { state =>
+        if state.closed || state.connections.size + state.creating >= config.maxConnections then (state, false)
+        else (state.copy(creating = state.creating + 1, creationsInFlight = state.creationsInFlight + 1), true)
+      }
+
+    /**
+     * Runs one creation reserved by [[reserveCreation]], counting it out once it has finished, including
+     * disposing of a connection the pool no longer takes.
+     */
+    private def trackedCreation: F[Either[Throwable, Unit]] =
+      runCreation.guarantee(
+        poolState.update(state => state.copy(creationsInFlight = Math.max(0, state.creationsInFlight - 1)))
+      )
 
     /**
      * Takes one unit of capacity, if there is any left.
@@ -572,9 +658,9 @@ object PooledDataSource:
      * startup rather than surface later as an acquisition timeout.
      */
     private[pool] def createBlocking: F[Unit] =
-      reserveSlot.flatMap {
+      reserveCreation.flatMap {
         case false => F.unit
-        case true  => runCreation.flatMap(_.fold(F.raiseError[Unit], _ => F.unit))
+        case true  => trackedCreation.flatMap(_.fold(F.raiseError[Unit], _ => F.unit))
       }
 
     override def validateConnection(conn: Connection[F]): F[Boolean] =
@@ -810,7 +896,7 @@ object PooledDataSource:
       val tracker = metricsTracker.getOrElse(PoolMetricsTracker.noop[F])
       val logger  = poolLogger.getOrElse(PoolLogger.console[F](config.debug))
 
-      def createPool(dbMetrics: DatabaseMetrics[F]): F[PooledDataSource[F]] = for
+      def createPool(dbMetrics: DatabaseMetrics[F]): F[Impl[F]] = for
         poolState      <- Ref.of[F, PoolState[F]](PoolState.empty[F])
         connectionBag  <- ConcurrentBag[F, PooledConnection[F]]()
         circuitBreaker <- CircuitBreaker[F](CircuitBreaker.Config(maxFailures = 5, resetTimeout = 30.seconds))
@@ -832,14 +918,8 @@ object PooledDataSource:
         abandonedCreationCount = abandoned
       )
 
-      def createMinimumConnections(pool: PooledDataSource[F]): Resource[F, Unit] =
-        Resource.make(
-          (1 to config.minConnections).toList.traverse_ { _ =>
-            pool match
-              case impl: Impl[F] @unchecked => impl.createBlocking
-              case other                    => other.requestNewConnection()
-          }
-        )(_ => pool.close)
+      def createMinimumConnections(pool: Impl[F]): Resource[F, Unit] =
+        Resource.make((1 to config.minConnections).toList.traverse_(_ => pool.createBlocking))(_ => pool.close)
 
       def createBackgroundResources(pool: PooledDataSource[F]): Resource[F, Unit] =
         val houseKeeper       = HouseKeeper[F](config, tracker)
