@@ -247,8 +247,8 @@ case class ServerPreparedStatement[F[_]](
 
   override def executeLargeBatch(): F[Array[Long]] =
     checkClosed() *> checkNullOrEmptyQuery(sql) *> (
-      (sql.trim.toLowerCase, QueryRenderer.multiValuesTemplate(sql)) match
-        case (q, Some(template)) if q.startsWith("insert") =>
+      QueryRenderer.multiValuesTemplate(sql) match
+        case Some(template) =>
           exchange[F, Array[Long]](TelemetrySpanName.STMT_EXECUTE_BATCH_PREPARED) { (span: Span[F]) =>
             protocol.resetSequenceId *>
               batchedArgs.get.flatMap { args =>
@@ -289,7 +289,7 @@ case class ServerPreparedStatement[F[_]](
                   )
               }
           }.guarantee(params.set(SortedMap.empty) *> batchedArgs.set(Vector.empty))
-        case (q, _) if q.startsWith("insert") || q.startsWith("update") || q.startsWith("delete") =>
+        case None if !QueryRenderer.producesResultSet(sql) =>
           protocol
             .withMultiStatements(
               exchange[F, Array[Long]](TelemetrySpanName.STMT_EXECUTE_BATCH_PREPARED) { (span: Span[F]) =>
@@ -343,10 +343,8 @@ case class ServerPreparedStatement[F[_]](
               }
             )
             .guarantee(params.set(SortedMap.empty) *> batchedArgs.set(Vector.empty))
-        case _ =>
-          F.raiseError(
-            new IllegalArgumentException("The batch query must be an INSERT, UPDATE, or DELETE statement.")
-          )
+        case None =>
+          F.raiseError(new IllegalArgumentException(QueryRenderer.ResultSetInBatch))
     )
 
   override def close(): F[Unit] =

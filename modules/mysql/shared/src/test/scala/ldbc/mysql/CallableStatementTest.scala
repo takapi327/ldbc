@@ -188,6 +188,72 @@ class CallableStatementTest extends FTestPlatform:
     )
   }
 
+  /**
+   * As in MySQL Connector/J, an OUT parameter can be registered whether it is OUT or INOUT: registering only records it,
+   * and the OUT parameters are bound to session variables and read back when the statement is executed. Registering
+   * used to accept INOUT parameters only.
+   */
+  test("OUT-only parameters can be registered and read back after execution") {
+    assertFx(
+      connection.use { conn =>
+        for
+          callableStatement <- conn.prepareCall("CALL proc4(?, ?)")
+          _                 <- callableStatement.registerOutParameter(1, Types.INTEGER)
+          _                 <- callableStatement.registerOutParameter(2, Types.VARCHAR)
+          _                 <- callableStatement.execute()
+          param1            <- callableStatement.getInt(1)
+          param2            <- callableStatement.getString(2)
+        yield (param1, param2)
+      },
+      (-1, Some("hello"))
+    )
+  }
+
+  test("registering an IN parameter as an output parameter fails as in MySQL Connector/J") {
+    interceptFx[SQLException](
+      connection.use { conn =>
+        conn.prepareCall("CALL demoSp(?, ?)").flatMap(_.registerOutParameter(1, Types.VARCHAR))
+      }
+    ).map(error => assert(error.getMessage.contains("Parameter number 1 is not an OUT parameter"), error.getMessage))
+  }
+
+  /**
+   * MySQL Connector/J recognises a CALL after leading whitespace (`startsWithIgnoreCaseAndWs`) and turns the JDBC escape
+   * `{call ...}` into `CALL ...`. Otherwise the statement was not run as a call, and its OUT parameters were never
+   * read back.
+   */
+  test("a CALL after leading whitespace reads back its OUT parameters") {
+    assertFx(
+      connection.use { conn =>
+        for
+          callableStatement <- conn.prepareCall("  \n CALL demoSp(?, ?)")
+          _                 <- callableStatement.setString(1, "abcdefg")
+          _                 <- callableStatement.setInt(2, 1)
+          _                 <- callableStatement.registerOutParameter(2, Types.INTEGER)
+          _                 <- callableStatement.execute()
+          value             <- callableStatement.getInt(2)
+        yield value
+      },
+      2
+    )
+  }
+
+  test("a call written with the JDBC escape syntax reads back its OUT parameters") {
+    assertFx(
+      connection.use { conn =>
+        for
+          callableStatement <- conn.prepareCall("{call demoSp(?, ?)}")
+          _                 <- callableStatement.setString(1, "abcdefg")
+          _                 <- callableStatement.setInt(2, 1)
+          _                 <- callableStatement.registerOutParameter(2, Types.INTEGER)
+          _                 <- callableStatement.execute()
+          value             <- callableStatement.getInt(2)
+        yield value
+      },
+      2
+    )
+  }
+
   test("The result of calling a stored function with an empty parameter argument matches the specified value.") {
     assertFx(
       connection.use { conn =>

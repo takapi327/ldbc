@@ -89,6 +89,26 @@ class ComStmtExecutePacketTest extends FTestPlatform:
    * bitmap (8), the new-params-bound flag (8), two descriptors (32) and two values (64); without parameters it is the
    * command (8), the statement id (32), the flags (8) and the iteration count (32).
    */
+  /**
+   * The new-params-bound flag says whether the parameter types follow, so it must be set whenever they are sent. A
+   * single NULL parameter cleared it while still sending its type, against the protocol. MySQL Connector/J sets the flag
+   * whenever it sends the types, and ldbc sends them with every execution.
+   */
+  test("a single NULL parameter is sent with the new-params-bound flag set, followed by its type") {
+    val packet = ComStmtExecutePacket(
+      1L,
+      SortedMap(1 -> Parameter.NullParameter),
+      ComStmtExecutePacket.EnumCursorType.CURSOR_TYPE_NO_CURSOR,
+      queryAttributes = false
+    )
+    val bytes = packet.encode.toByteArray
+
+    // command (1) + statement id (4) + flags (1) + iteration count (4), then the NULL bitmap of one parameter
+    val flagIndex = 1 + 4 + 1 + 4 + 1
+    assertEquals(bytes(flagIndex).toInt, 1, "the new-params-bound flag")
+    assertEquals(bytes.length, flagIndex + 1 + 2, "the flag is followed by the 2-byte type, and a NULL has no value")
+  }
+
   test("without query attributes neither the parameter count nor the parameter names are sent") {
     val params = SortedMap(1 -> Parameter.int(1), 2 -> Parameter.int(2))
     val packet = ComStmtExecutePacket(

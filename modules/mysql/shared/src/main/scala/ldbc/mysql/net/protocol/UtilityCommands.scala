@@ -6,6 +6,8 @@
 
 package ldbc.mysql.net.protocol
 
+import scala.concurrent.duration.FiniteDuration
+
 import ldbc.mysql.data.EnumMySQLSetOption
 import ldbc.mysql.net.packet.response.*
 
@@ -39,6 +41,14 @@ trait UtilityCommands[F[_]]:
    * Check if the server is alive.
    */
   def comPing(): F[Boolean]
+
+  /**
+   * Check if the server is alive, waiting at most `readTimeout` for its answer.
+   *
+   * When the answer does not arrive in time, the ping fails with an [[ldbc.sql.SQLTimeoutException]] and
+   * the connection can no longer be used, since its reply is left unread.
+   */
+  def comPing(readTimeout: FiniteDuration): F[Boolean]
 
   /**
    * Reset the connection
