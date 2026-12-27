@@ -75,11 +75,9 @@ private[net] object PlatformTls:
   private def buildOptions(host: String, ssl: SSL): js.Dynamic =
     val options = js.Dynamic.literal()
     ssl match
-      case SSL.System                                                 => ()
-      case SSL.Trusted                                                => options.rejectUnauthorized = false
-      case SSL.Custom(trust, clientAuth, verifyHostname, tlsVersions) =>
-        if clientAuth.isDefined then
-          throw new UnsupportedOperationException("client certificates (mTLS) are not yet supported")
+      case SSL.System                                     => ()
+      case SSL.Trusted                                    => options.rejectUnauthorized = false
+      case SSL.Custom(trust, verifyHostname, tlsVersions) =>
         trust match
           case TrustSource.System            => ()
           case TrustSource.InsecureTrustAll  => options.rejectUnauthorized = false

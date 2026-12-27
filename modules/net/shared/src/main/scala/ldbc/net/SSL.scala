@@ -39,15 +39,13 @@ object SSL extends SSLPlatform:
    * [[Platform]] instead.
    *
    * @param trust          the source of trusted CA certificates
-   * @param clientAuth     an optional client certificate for mTLS, in PEM form (not yet supported)
    * @param verifyHostname whether to verify the server hostname against its certificate
    * @param tlsVersions    permitted protocol versions (empty = platform default)
    */
   final case class Custom(
     trust:          TrustSource,
-    clientAuth:     Option[ClientCertificatePem] = scala.None,
-    verifyHostname: Boolean                      = true,
-    tlsVersions:    List[String]                 = Nil
+    verifyHostname: Boolean      = true,
+    tlsVersions:    List[String] = Nil
   ) extends SSL
 
   /**
@@ -83,11 +81,3 @@ object TrustSource:
    * @param pem the PEM text of the trusted certificate(s)
    */
   final case class FromPemCerts(pem: String) extends TrustSource
-
-/**
- * A client certificate and its private key in PEM form, for mTLS.
- *
- * @param certPem the PEM-encoded client certificate (chain)
- * @param keyPem  the PEM-encoded PKCS#8 private key
- */
-final case class ClientCertificatePem(certPem: String, keyPem: String)

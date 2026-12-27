@@ -243,19 +243,17 @@ private[net] object PlatformTls:
     if ssl.verifyHostname then params.setEndpointIdentificationAlgorithm("HTTPS")
     if !HostnameMatcher.isIpLiteral(host) then params.setServerNames(List(new SNIHostName(host)).asJava)
     ssl match
-      case SSL.Custom(_, _, _, versions) if versions.nonEmpty => params.setProtocols(versions.toArray)
-      case _                                                  => ()
+      case SSL.Custom(_, _, versions) if versions.nonEmpty => params.setProtocols(versions.toArray)
+      case _                                               => ()
     engine.setSSLParameters(params)
     engine
 
   /** Resolves the trust managers for `ssl`; `null` selects the JDK default trust store. */
   private def trustManagers(ssl: SSL): Array[TrustManager] =
     ssl match
-      case SSL.System                          => null
-      case SSL.Trusted                         => Array(trustAll)
-      case SSL.Custom(trust, clientAuth, _, _) =>
-        if clientAuth.isDefined then
-          throw new UnsupportedOperationException("client certificates (mTLS) are not yet supported")
+      case SSL.System              => null
+      case SSL.Trusted             => Array(trustAll)
+      case SSL.Custom(trust, _, _) =>
         trust match
           case TrustSource.System            => null
           case TrustSource.InsecureTrustAll  => Array(trustAll)

@@ -61,17 +61,16 @@ export LD_LIBRARY_PATH=/home/linuxbrew/.linuxbrew/lib:$LD_LIBRARY_PATH
 | 信頼の設定を指定した `SSL.Custom`（`TrustSource.System` / `FromPemCerts` / `InsecureTrustAll`） | ✅ | ✅ | ✅ |
 | ホスト名の検証を切る（`SSL.Custom(trust, verifyHostname = false)`） | ✅ | ✅ | ✅ |
 | TLS のバージョンを選ぶ（`SSL.Custom(trust, tlsVersions = ...)`） | ✅ | ✅ | ❌ |
-| クライアント証明書（`SSL.Custom(trust, clientAuth = ...)`、相互 TLS） | ❌ | ❌ | ❌ |
 | JVM の `SSLContext` や `KeyStore`（`SSL.fromSSLContext` / `SSL.fromKeyStore*`） | ✅ | ❌ | ❌ |
 
 ❌ の設定は、接続を確立するときに `UnsupportedOperationException` で失敗します。
 
-JVM では、MySQL Connector/J と同じく、次の 2 つの方法でクライアント証明書を出せます。
+JVM では、MySQL Connector/J と同じく、次の 2 つの方法でクライアント証明書（相互 TLS）を出せます。
 
 - **接続で指定した KeyStore**: クライアントの鍵を入れた `KeyStore` や `SSLContext` を、`SSL.fromKeyStore*` / `SSL.fromSSLContext` に渡します。`KeyStore` は信頼する CA も兼ねるので、サーバーの CA を信頼する証明書として入れておいてください。
 - **JVM のシステムの KeyStore**: `SSL.System`・`SSL.Trusted`・`SSL.Custom` では、`javax.net.ssl.keyStore`（URL かファイルのパス。`javax.net.ssl.keyStorePassword` と `javax.net.ssl.keyStoreType` も使います）のクライアント証明書を出します。Connector/J（`fallbackToSystemKeyStore`）と同じく、設定は接続のたびに読み、鍵のパスワードにはストアのパスワードを使います。
 
-Scala.js と Scala Native では、クライアント証明書にはまだ対応していません。
+Scala.js と Scala Native では、クライアント証明書を出せません。
 
 ## どのプラットフォームでも未対応の機能
 

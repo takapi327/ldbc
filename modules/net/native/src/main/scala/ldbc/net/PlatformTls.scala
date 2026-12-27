@@ -238,9 +238,7 @@ private[net] object PlatformTls:
       case SSL.Trusted =>
         check(S2n.s2n_config_disable_x509_verification(config), "s2n_config_disable_x509_verification")
         -1L
-      case SSL.Custom(trust, clientAuth, verifyHostname, tlsVersions) =>
-        if clientAuth.isDefined then
-          throw new UnsupportedOperationException("client certificates (mTLS) are not yet supported")
+      case SSL.Custom(trust, verifyHostname, tlsVersions) =>
         if tlsVersions.nonEmpty then
           throw new UnsupportedOperationException("explicit tlsVersions are not yet supported on Native")
         trust match
