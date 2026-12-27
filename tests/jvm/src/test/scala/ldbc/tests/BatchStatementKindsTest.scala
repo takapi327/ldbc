@@ -6,8 +6,9 @@
 
 package ldbc.tests
 
-import cats.effect.IO
 import cats.syntax.all.*
+
+import cats.effect.IO
 
 import munit.CatsEffectSuite
 
@@ -71,7 +72,9 @@ class BatchStatementKindsTest extends CatsEffectSuite:
 
     test(s"a $kind batch of REPLACE statements is run") {
       withTable(useServerPrepStmts) { connection =>
-        batch(connection, "REPLACE INTO batch_kinds (id, v) VALUES (?, ?)", List(2 -> "B", 3 -> "c")) *> rows(connection)
+        batch(connection, "REPLACE INTO batch_kinds (id, v) VALUES (?, ?)", List(2 -> "B", 3 -> "c")) *> rows(
+          connection
+        )
       }.map(assertEquals(_, List(1 -> "a", 2 -> "B", 3 -> "c")))
     }
 
