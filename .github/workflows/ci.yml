@@ -146,6 +146,10 @@ jobs:
         if: matrix.java == 'corretto@17' && matrix.os == 'ubuntu-22.04'
         run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' doc
 
+      - name: Check headers and formatting and generate API documentation (Scala Native)
+        if: matrix.project == 'ldbcNative' && matrix.java == 'corretto@17'
+        run: sbt 'project ${{ matrix.project }}' '++ ${{ matrix.scala }}' headerCheckAll scalafmtCheckAll doc
+
       - name: Stop MySQL on Docker
         run: docker compose down
 
@@ -514,6 +518,12 @@ jobs:
 
       - name: sbt scripted
         run: sbt scripted
+
+      - name: sbt scripted (sbt 2.0.8)
+        run: sbt '++ 3.8.4' ldbc-plugin/scripted
+
+      - name: sbt scripted (sbt 2.1.4)
+        run: 'sbt ''++ 3.8.4'' ''set LocalProject("ldbc-plugin") / scriptedSbt := "2.1.4"'' ldbc-plugin/scripted'
 
   coverage:
     name: Generate coverage report

@@ -17,12 +17,14 @@ object LdbcVersions {
 object ScalaVersions {
   val scala2  = "2.12.21"
   val scala3  = "3.3.9"
-  val scala38 = "3.9.0"
+  val scala38 = "3.8.4"
+  val scala39 = "3.9.0"
 }
 
 object SbtVersions {
-  val sbt1 = "1.13.0"
-  val sbt2 = "2.0.8"
+  val sbt1      = "1.13.0"
+  val sbt2      = "2.0.8"
+  val sbtLatest = "2.1.4"
 }
 
 object JavaVersions {

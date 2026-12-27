@@ -15,7 +15,7 @@ ThisBuild / tlBaseVersion              := LdbcVersions.latest
 ThisBuild / tlFatalWarnings            := true
 ThisBuild / projectName                := "ldbc"
 ThisBuild / scalaVersion               := scala3
-ThisBuild / crossScalaVersions         := Seq(scala3, scala38)
+ThisBuild / crossScalaVersions         := Seq(scala3, scala39)
 ThisBuild / githubWorkflowJavaVersions := Seq(
   JavaSpec.corretto(java17),
   JavaSpec.corretto(java21),
@@ -37,7 +37,7 @@ ThisBuild / githubWorkflowBuild ~= { steps =>
   steps.flatMap {
     case step if step.name.contains("Test") => Seq(testMySQL9, testMySQL8)
     case step                               => Seq(step)
-  }
+  } :+ nativeChecks
 }
 ThisBuild / githubWorkflowTargetBranches        := Seq("**")
 ThisBuild / githubWorkflowPublishTargetBranches := Seq(RefPredicate.StartsWith(Ref.Tag("v")))
@@ -403,7 +403,7 @@ lazy val tests = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .in(file("tests"))
   .settings(
-    crossScalaVersions                      := Seq(scala3, scala38),
+    crossScalaVersions                      := Seq(scala3, scala39),
     name                                    := "tests",
     description                             := "Projects for testing",
     libraryDependencies += "org.typelevel" %%% "munit-cats-effect" % "2.2.1",
