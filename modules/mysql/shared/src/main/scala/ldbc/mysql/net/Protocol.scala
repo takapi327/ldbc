@@ -14,7 +14,7 @@ import scala.concurrent.duration.*
 import scodec.{ Attempt, Decoder, Err }
 import scodec.bits.BitVector
 
-import ldbc.sql.{ SQLException, SQLInvalidAuthorizationSpecException }
+import ldbc.sql.{ SQLException, SQLInvalidAuthorizationSpecException, SQLTimeoutException }
 import ldbc.sql.Attribute
 
 import ldbc.authentication.plugin.*
@@ -425,18 +425,36 @@ object Protocol:
           socket.receive(StatisticsPacket.decoder)
       }
 
-    override def comPing(): F[Boolean] =
+    override def comPing(): F[Boolean] = ping(None)
+
+    override def comPing(readTimeout: FiniteDuration): F[Boolean] = ping(Some(readTimeout))
+
+    /**
+     * Sends `COM_PING` and reads its answer, within `readTimeout` when one is given.
+     *
+     * The limit is put on the read itself, inside the exchange, as MySQL Connector/J sets the socket timeout
+     * for the ping: the exchange cannot be interrupted from outside. A read cut short leaves the packet
+     * half-read, which the packet socket records as a transport failure.
+     */
+    private def ping(readTimeout: Option[FiniteDuration]): F[Boolean] =
       exchange[F, Boolean](TelemetrySpanName.PING) { (span: Span[F]) =>
+        val answer = socket.receive(GenericResponsePackets.decoder(initialPacket.capabilityFlags))
         span.addAttributes(attributes*) *>
           socket.send(ComPingPacket()) *>
-          socket.receive(GenericResponsePackets.decoder(initialPacket.capabilityFlags)).flatMap {
-            case error: ERRPacket =>
-              val ex = error.toException
-              span.recordException(ex, error.attributes*) *>
-                span.setStatus(StatusCode.Error, ex.getMessage) *>
-                F.pure(false)
-            case ok: OKPacket => F.pure(true)
-          }
+          readTimeout
+            .fold(answer)(limit =>
+              F.timeout(answer, limit)(
+                new SQLTimeoutException(s"The server did not answer the ping within $limit.", sqlState = Some("08S01"))
+              )
+            )
+            .flatMap {
+              case error: ERRPacket =>
+                val ex = error.toException
+                span.recordException(ex, error.attributes*) *>
+                  span.setStatus(StatusCode.Error, ex.getMessage) *>
+                  F.pure(false)
+              case ok: OKPacket => F.pure(true)
+            }
       }
 
     override def comResetConnection(): F[Unit] =

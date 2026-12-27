@@ -87,13 +87,10 @@ object ComStmtExecutePacket:
 
     val paramCount = comStmtExecute.params.size
 
-    val newParamsBindFlag =
-      if paramCount == 1 && comStmtExecute.params.values
-          .map(_.columnDataType)
-          .toSeq
-          .contains(ColumnDataType.MYSQL_TYPE_NULL)
-      then BitVector(0)
-      else BitVector(1)
+    /**
+     * Set, as the types follow it in every execution. MySQL Connector/J sets it whenever it sends the types.
+     */
+    val newParamsBindFlag = BitVector(1)
 
     val flags =
       if withNames then comStmtExecute.enumCursorType.code

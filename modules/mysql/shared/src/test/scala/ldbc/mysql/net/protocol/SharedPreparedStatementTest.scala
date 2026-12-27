@@ -298,7 +298,7 @@ class SharedPreparedStatementTest extends SharedPreparedStatement[Fx], FTestPlat
     } yield ()
   }
 
-  test("buildBatchQuery should throw exception for non-DML statements") {
+  test("buildBatchQuery should throw exception for statements that produce result sets") {
     for {
       _      <- resetParams
       _      <- setInt(1, 100)
@@ -309,7 +309,7 @@ class SharedPreparedStatementTest extends SharedPreparedStatement[Fx], FTestPlat
       _ <- Fx.delay(
              assert(
                result.isLeft && result.left.exists(
-                 _.getMessage == "The batch query must be an INSERT, UPDATE, DELETE or CALL statement."
+                 _.getMessage == QueryRenderer.ResultSetInBatch
                )
              )
            )

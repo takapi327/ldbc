@@ -119,15 +119,73 @@ private[ldbc] object QueryRenderer:
         throw new IllegalArgumentException("The batch query contains an unterminated quoted string or comment.")
       )
     require(placeholders.size == params.size, "The number of parameters does not match the number of placeholders")
-    original.trim.toLowerCase match
-      case q if q.startsWith("insert") =>
-        multiValuesTemplate(original) match
-          case Some(template) => renderAt(template.row, template.rowPlaceholders, params, noBackslashEscapes)
-          case None           => renderAt(original, placeholders, params, noBackslashEscapes)
-      case q if q.startsWith("update") || q.startsWith("delete") || q.startsWith("call") =>
-        renderAt(original, placeholders, params, noBackslashEscapes)
-      case _ =>
-        throw new IllegalArgumentException("The batch query must be an INSERT, UPDATE, DELETE or CALL statement.")
+    if producesResultSet(original) then throw new IllegalArgumentException(ResultSetInBatch)
+    multiValuesTemplate(original) match
+      case Some(template) => renderAt(template.row, template.rowPlaceholders, params, noBackslashEscapes)
+      case None           => renderAt(original, placeholders, params, noBackslashEscapes)
+
+  /** The message MySQL Connector/J gives when a batch holds a statement that produces a result set. */
+  val ResultSetInBatch: String =
+    "Can not issue executeUpdate() or executeLargeUpdate() with statements that produce result sets"
+
+  /**
+   * The keyword the statement starts with, upper-cased, after any whitespace and comments, as MySQL
+   * Connector/J finds it (`QueryInfo.indexOfStatementKeyword`). `None` when the statement has none.
+   */
+  def statementKeyword(sql: String): Option[String] =
+    scan(sql, noBackslashEscapes = false).flatMap(_.tokens.headOption).collect {
+      case Token.Word(start, end, _) => sql.substring(start, end).toUpperCase
+    }
+
+  /**
+   * Whether the statement produces a result set, decided from its keyword as MySQL Connector/J decides
+   * it (`QueryInfo.getQueryReturnType`). A batch refuses such statements and takes every other one,
+   * including those that only may produce one, such as `CALL`.
+   *
+   * For `WITH`, the statement the common table expressions belong to decides: `WITH ... SELECT` produces
+   * a result set, while `WITH ... UPDATE` and `WITH ... DELETE` do not.
+   */
+  def producesResultSet(sql: String): Boolean =
+    scan(sql, noBackslashEscapes = false).exists { result =>
+      val words = result.tokens.collect { case Token.Word(start, end, 0) => sql.substring(start, end).toUpperCase }
+      words.headOption.exists {
+        case "ANALYZE" | "EXPLAIN" | "HELP" | "OPTIMIZE" | "REPAIR" | "SELECT" | "SHOW" | "TABLE" | "VALUES" => true
+        case keyword if keyword.startsWith("CHECK") || keyword.startsWith("DESC")                            => true
+        case "XA"   => words.lift(1).contains("RECOVER")
+        case "WITH" => withContext(sql, result.tokens).exists(Set("SELECT", "TABLE", "VALUES"))
+        case _      => false
+      }
+    }
+
+  /**
+   * The statement a `WITH` clause belongs to: the first keyword after the last common table expression.
+   * Each expression is `name [(columns)] AS (query)`, separated by commas, so the keyword is the first
+   * word outside parentheses that follows the closing parenthesis of a query and no comma.
+   */
+  private def withContext(sql: String, tokens: Vector[Token]): Option[String] =
+    def word(token: Token): Option[String] = token match
+      case Token.Word(start, end, 0) => Some(sql.substring(start, end).toUpperCase)
+      case _                         => None
+    def isPunct(token: Token, char: Char): Boolean = token match
+      case Token.Punct(_, `char`, 0) => true
+      case _                         => false
+    val afterWith = tokens.drop(1).dropWhile(token => word(token).contains("RECURSIVE"))
+    def loop(remaining: Vector[Token]): Option[String] =
+      remaining.indexWhere(token => word(token).contains("AS")) match
+        case -1 => None
+        case as =>
+          val open = as + 1
+          if !remaining.lift(open).exists(isPunct(_, '(')) then None
+          else
+            val close = matchingClose(remaining, open)
+            if close < 0 then None
+            else
+              val rest = remaining.drop(close + 1)
+              rest.headOption match
+                case Some(token) if isPunct(token, ',') => loop(rest.drop(1))
+                case Some(token)                        => word(token)
+                case None                               => None
+    loop(afterWith)
 
   /**
    * An INSERT statement split around the `( ... )` rows of its `VALUES` clause, so that a batch can be

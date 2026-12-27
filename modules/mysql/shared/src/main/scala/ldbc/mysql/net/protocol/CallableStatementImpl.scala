@@ -57,6 +57,12 @@ case class CallableStatementImpl[F[_]](
 
   override protected def F: Concurrent[F] = evF
 
+  /**
+   * Whether the statement is a `CALL`, found after any leading whitespace and comments as MySQL
+   * Connector/J finds it. Only a call binds its OUT parameters to session variables and reads them back.
+   */
+  private val isCall: Boolean = QueryRenderer.statementKeyword(sql).contains("CALL")
+
   private val baseAttributes    = buildBaseAttributes(protocol)
   private val metricsAttributes = buildMetricsAttributes(protocol)
 
@@ -80,7 +86,7 @@ case class CallableStatementImpl[F[_]](
         for
           _         <- span.addAttributes(queryAttributes*)
           resultSet <- withDurationMetrics(
-                         if sql.toUpperCase.startsWith("CALL") then
+                         if isCall then
                            executeCallStatement(span).flatMap {
                              case (resultSets, count) =>
                                retrieveOutParams() *> adoptCallResults(resultSets, count).flatMap { _ =>
@@ -140,7 +146,7 @@ case class CallableStatementImpl[F[_]](
 
         span.addAttributes(queryAttributes*) *>
           withDurationMetrics(
-            if sql.toUpperCase.startsWith("CALL") then
+            if isCall then
               executeCallStatement(span).flatMap {
                 case (resultSets, count) => retrieveOutParams() *> adoptCallResults(resultSets, count)
               } *> F.pure(-1L)
@@ -181,7 +187,7 @@ case class CallableStatementImpl[F[_]](
           Some(protocol.hostInfo.port)
         )
       ) { (span: Span[F]) =>
-        if sql.toUpperCase.startsWith("CALL") then
+        if isCall then
           executeCallStatement(span).flatMap {
             case (results, count) => retrieveOutParams() *> adoptCallResults(results, count)
           }
@@ -218,10 +224,8 @@ case class CallableStatementImpl[F[_]](
   override def addBatch(): F[Unit] =
     checkClosed() *>
       checkNullOrEmptyQuery(sql) *> (
-        sql.toUpperCase match
-          case q if q.startsWith("CALL") =>
-            setInOutParamsOnServer(paramInfo) *> setOutParams()
-          case _ => F.unit
+        if isCall then setInOutParamsOnServer(paramInfo) *> setOutParams()
+        else F.unit
       ) *>
       params.get.flatMap { params =>
         protocol.noBackslashEscapes.flatMap { noBackslashEscapes =>
@@ -253,8 +257,8 @@ case class CallableStatementImpl[F[_]](
 
             if args.isEmpty then F.pure(Array.empty)
             else
-              (sql.toUpperCase, QueryRenderer.multiValuesTemplate(sql)) match
-                case (q, Some(template)) if q.startsWith("INSERT") =>
+              QueryRenderer.multiValuesTemplate(sql) match
+                case Some(template) =>
                   withDurationMetrics(
                     span.addAttributes(batchAttributes*) *>
                       sendQuery(template.head + args.mkString(",") + template.tail)
@@ -275,9 +279,7 @@ case class CallableStatementImpl[F[_]](
                         },
                     metricsAttributes*
                   )
-                case (q, _)
-                  if q.startsWith("INSERT") || q.startsWith("UPDATE") || q.startsWith("DELETE") || q
-                    .startsWith("CALL") =>
+                case None if !QueryRenderer.producesResultSet(sql) =>
                   withDurationMetrics(
                     span.addAttributes(batchAttributes*) *>
                       protocol.resetSequenceId *>
@@ -291,10 +293,8 @@ case class CallableStatementImpl[F[_]](
                       readBatchResults(span),
                     metricsAttributes*
                   )
-                case _ =>
-                  F.raiseError(
-                    new SQLException("The batch query must be an INSERT, UPDATE, or DELETE, CALL statement.")
-                  )
+                case None =>
+                  F.raiseError(new SQLException(QueryRenderer.ResultSetInBatch))
           }
         }
       ) <* params.set(SortedMap.empty) <* batchedArgs.set(Vector.empty)
@@ -306,9 +306,9 @@ case class CallableStatementImpl[F[_]](
    * exchange too, so switching from inside would wait for itself.
    */
   private def sentAsSeveralStatements[A](fa: F[A]): F[A] =
-    (sql.toUpperCase, QueryRenderer.multiValuesTemplate(sql)) match
-      case (q, Some(_)) if q.startsWith("INSERT") => fa
-      case _                                      => protocol.withMultiStatements(fa)
+    QueryRenderer.multiValuesTemplate(sql) match
+      case Some(_) => fa
+      case None    => protocol.withMultiStatements(fa)
 
   /**
    * Reads the replies to the statements of a batch, which the server sends one after another, and returns the update
@@ -361,30 +361,9 @@ case class CallableStatementImpl[F[_]](
                  "The type specified for the parameter does not match the type registered as a procedure."
                )
              )
-          ) *> outputParametersRegistered.set(param.isOut) *> (
-            if param.isOut && param.isIn then
-              val paramName          = param.paramName.getOrElse("nullnp" + param.index)
-              val inOutParameterName = mangleParameterName(paramName)
-
-              val queryBuf = new StringBuilder(4 + inOutParameterName.length + 1)
-              queryBuf.append("SET ")
-              queryBuf.append(inOutParameterName)
-              queryBuf.append("=")
-
-              params.get.flatMap { params =>
-                protocol.noBackslashEscapes.flatMap { noBackslashEscapes =>
-                  val sql =
-                    queryBuf.toString ++ params
-                      .get(param.index)
-                      .fold("NULL")(QueryRenderer.render(_, noBackslashEscapes))
-                  sendQuery(sql).flatMap {
-                    case _: OKPacket      => F.unit
-                    case error: ERRPacket => F.raiseError(error.toException(Some(sql), None))
-                    case _: EOFPacket     => F.raiseError(new SQLException("Unexpected EOF packet"))
-                  }
-                }
-              }
-            else F.raiseError(new SQLException("No output parameters returned by procedure."))
+          ) *> (
+            if param.isOut then outputParametersRegistered.set(true)
+            else F.raiseError(new SQLException(s"Parameter number $parameterIndex is not an OUT parameter"))
           )
         case None =>
           F.raiseError(
@@ -775,25 +754,7 @@ case class CallableStatementImpl[F[_]](
           val paramName        = param.paramName.getOrElse("nullnp" + param.index)
           val outParameterName = mangleParameterName(paramName)
 
-          acc *> params.get.flatMap { params =>
-            for
-              outParamIndex <-
-                (
-                  if params.isEmpty then F.pure(param.index)
-                  else
-                    params.keys
-                      .find(_ == param.index)
-                      .fold(
-                        F.raiseError(
-                          new SQLException(
-                            s"Parameter ${ param.index } is not registered as an output parameter"
-                          )
-                        )
-                      )(F.pure(_))
-                )
-              _ <- setParameter(outParamIndex, outParameterName)
-            yield ()
-          }
+          acc *> setParameter(param.index, outParameterName)
         else acc
       }
     else F.unit
