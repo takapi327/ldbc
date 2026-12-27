@@ -14,11 +14,12 @@ package ldbc.pool
  * cannot each start a creation that the pool has no room for.
  */
 case class PoolState[F[_]](
-  connections:     Vector[PooledConnection[F]],
-  idleConnections: Set[String],
-  creating:        Int,
-  metrics:         PoolMetrics,
-  closed:          Boolean = false
+  connections:       Vector[PooledConnection[F]],
+  idleConnections:   Set[String],
+  creating:          Int,
+  metrics:           PoolMetrics,
+  closed:            Boolean = false,
+  creationsInFlight: Int     = 0
 )
 
 object PoolState:
