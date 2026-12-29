@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -194,17 +196,21 @@
     <h2 id="required-dependencies" class="section"><a class="anchor-link left" href="#required-dependencies"><i class="icofont-laika link">&#xef71;</i></a>Required Dependencies</h2>
     <p>Add the following dependencies to your project to use OpenTelemetry with ldbc:</p>
     <pre><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="comment">// ldbc connector (includes otel4s-core)
-</span><span>  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>,
+  </span><span class="comment">// MySQL driver and Cats Effect bridge
+</span><span>  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+
+  </span><span class="comment">// otel4s backend for the ldbc.telemetry SPI
+</span><span>  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-otel4s&quot;</span><span>      % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
 
   </span><span class="comment">// otel4s library (Scala wrapper for OpenTelemetry)
-</span><span>  </span><span class="string-literal">&quot;org.typelevel&quot;</span><span>    %% </span><span class="string-literal">&quot;otel4s-oteljava&quot;</span><span>                           % </span><span class="string-literal">&quot;0.15.1&quot;</span><span>,
+</span><span>  </span><span class="string-literal">&quot;org.typelevel&quot;</span><span>    %% </span><span class="string-literal">&quot;otel4s-oteljava&quot;</span><span>                           % </span><span class="string-literal">&quot;1.1.0&quot;</span><span>,
 
   </span><span class="comment">// OpenTelemetry exporter (for data transmission)
-</span><span>  </span><span class="string-literal">&quot;io.opentelemetry&quot;</span><span>  % </span><span class="string-literal">&quot;opentelemetry-exporter-otlp&quot;</span><span>               % </span><span class="string-literal">&quot;1.59.0&quot;</span><span> % </span><span class="type-name">Runtime</span><span>,
+</span><span>  </span><span class="string-literal">&quot;io.opentelemetry&quot;</span><span>  % </span><span class="string-literal">&quot;opentelemetry-exporter-otlp&quot;</span><span>               % </span><span class="string-literal">&quot;1.67.0&quot;</span><span> % </span><span class="type-name">Runtime</span><span>,
 
   </span><span class="comment">// Auto-configuration (configuration via environment variables and system properties)
-</span><span>  </span><span class="string-literal">&quot;io.opentelemetry&quot;</span><span>  % </span><span class="string-literal">&quot;opentelemetry-sdk-extension-autoconfigure&quot;</span><span> % </span><span class="string-literal">&quot;1.59.0&quot;</span><span> % </span><span class="type-name">Runtime</span><span>,
+</span><span>  </span><span class="string-literal">&quot;io.opentelemetry&quot;</span><span>  % </span><span class="string-literal">&quot;opentelemetry-sdk-extension-autoconfigure&quot;</span><span> % </span><span class="string-literal">&quot;1.67.0&quot;</span><span> % </span><span class="type-name">Runtime</span><span>,
 )</span></code></pre>
     
     <h2 id="basic-setup" class="section"><a class="anchor-link left" href="#basic-setup"><i class="icofont-laika link">&#xef71;</i></a>Basic Setup</h2>
@@ -212,18 +218,21 @@
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">io</span><span>.</span><span class="identifier">opentelemetry</span><span>.</span><span class="identifier">api</span><span>.</span><span class="type-name">GlobalOpenTelemetry</span><span>
 </span><span class="keyword">import</span><span> </span><span class="identifier">org</span><span>.</span><span class="identifier">typelevel</span><span>.</span><span class="identifier">otel4s</span><span>.</span><span class="identifier">oteljava</span><span>.</span><span class="type-name">OtelJava</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">otel4s</span><span>.</span><span class="type-name">Otel4sTelemetry</span><span>
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">serviceName</span><span> = </span><span class="string-literal">&quot;my-ldbc-app&quot;</span><span>
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">resource</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>]] =
+</span><span class="keyword">val</span><span> </span><span class="identifier">resource</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>]] =
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">otel</span><span>   &lt;- </span><span class="type-name">Resource</span><span>
                 .</span><span class="identifier">eval</span><span>(</span><span class="type-name">IO</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="type-name">GlobalOpenTelemetry</span><span>.</span><span class="identifier">get</span><span>))
-                .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">OtelJava</span><span>.</span><span class="identifier">forAsync</span><span>[</span><span class="type-name">IO</span><span>])
-    </span><span class="identifier">tracer</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">tracerProvider</span><span>.</span><span class="identifier">get</span><span>(</span><span class="identifier">serviceName</span><span>))
-    </span><span class="identifier">meter</span><span>  &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">meterProvider</span><span>.</span><span class="identifier">get</span><span>(</span><span class="identifier">serviceName</span><span>))
+                .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">OtelJava</span><span>.</span><span class="identifier">fromJOpenTelemetry</span><span>[</span><span class="type-name">IO</span><span>])
+    </span><span class="identifier">tracer</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">Otel4sTelemetry</span><span>.</span><span class="identifier">tracerProvider</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">tracerProvider</span><span>).</span><span class="identifier">tracer</span><span>(</span><span class="identifier">serviceName</span><span>).</span><span class="identifier">get</span><span>)
+    </span><span class="identifier">meter</span><span>  &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">Otel4sTelemetry</span><span>.</span><span class="identifier">meterProvider</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">meterProvider</span><span>).</span><span class="identifier">meter</span><span>(</span><span class="identifier">serviceName</span><span>).</span><span class="identifier">get</span><span>)
     </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
                    .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;user&quot;</span><span>)
                    .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
@@ -246,24 +255,34 @@
   .</span><span class="identifier">setMeter</span><span>(</span><span class="identifier">meter</span><span>)</span></code></pre>
     
     <h2 id="connection-pool-with-metrics" class="section"><a class="anchor-link left" href="#connection-pool-with-metrics"><i class="icofont-laika link">&#xef71;</i></a>Connection Pool with Metrics</h2>
-    <p>When using connection pooling, pass <code>meter</code> to the <code>pooling</code> method to automatically collect pool metrics (connection wait time, use time, timeout count, etc.).</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <p>Pass a <code>MySQLDataSource</code> configured with a tracer and meter to <code>PooledDataSource</code>, and give the pool the same <code>Meter</code>, to collect both the query operation metrics and the pool metrics (connection wait time, use time, timeout count, and the pool state gauges).</p>
+    <p>The <code>Meter</code> goes in two places because <code>ldbc-pool</code> is a standalone module that does not depend on any particular driver, so it cannot read the <code>MySQLDataSource</code> configuration.</p>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span> }
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">pool</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](
-  </span><span class="identifier">config</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-    .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>)
-    .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-    .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;user&quot;</span><span>)
-    .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
-    .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>),
-  </span><span class="identifier">meter</span><span>  = </span><span class="type-name">Some</span><span>(</span><span class="identifier">meter</span><span>),
-  </span><span class="identifier">tracer</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracer</span><span>)
-)</span></code></pre>
-    <p>For the full list of pool metrics, see <a href="../reference/Telemetry.html">Telemetry Reference - Connection Pool Metrics</a>.</p>
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;user&quot;</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+  .</span><span class="identifier">setTracer</span><span>(</span><span class="identifier">tracer</span><span>)
+  .</span><span class="identifier">setMeter</span><span>(</span><span class="identifier">meter</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(</span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">2</span><span>, </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">10</span><span>)
+
+</span><span class="comment">// PooledDataSource.fromDataSource returns an ldbc.effect.Resource.
+// Convert it with toIOResource to get a Cats Effect Resource.
+</span><span class="keyword">val</span><span> </span><span class="identifier">pool</span><span>: </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">Resource</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">PooledDataSource</span><span>[</span><span class="type-name">IO</span><span>]] =
+  </span><span class="identifier">toIOResource</span><span>(
+    </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>, </span><span class="identifier">datasource</span><span>, </span><span class="identifier">meter</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">meter</span><span>))
+  )</span></code></pre>
+    <p>For the full list of collected metrics, see <a href="../reference/Telemetry.html">Telemetry Reference - Metrics</a>.</p>
     
     <h2 id="customization-with-telemetryconfig" class="section"><a class="anchor-link left" href="#customization-with-telemetryconfig"><i class="icofont-laika link">&#xef71;</i></a>Customization with TelemetryConfig</h2>
     <p>Use <code>TelemetryConfig</code> to control telemetry behavior.</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">telemetry</span><span>.</span><span class="type-name">TelemetryConfig</span><span>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">telemetry</span><span>.</span><span class="type-name">TelemetryConfig</span><span>
 
 </span><span class="comment">// Default (spec-compliant, all features enabled)
 </span><span class="keyword">val</span><span> </span><span class="identifier">config</span><span> = </span><span class="type-name">TelemetryConfig</span><span>.</span><span class="identifier">default</span><span>
@@ -309,20 +328,23 @@
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">io</span><span>.</span><span class="identifier">opentelemetry</span><span>.</span><span class="identifier">api</span><span>.</span><span class="type-name">GlobalOpenTelemetry</span><span>
 </span><span class="keyword">import</span><span> </span><span class="identifier">org</span><span>.</span><span class="identifier">typelevel</span><span>.</span><span class="identifier">otel4s</span><span>.</span><span class="identifier">oteljava</span><span>.</span><span class="type-name">OtelJava</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">otel4s</span><span>.</span><span class="type-name">Otel4sTelemetry</span><span>
 
 </span><span class="keyword">object</span><span> </span><span class="type-name">Main</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">IOApp</span><span>.</span><span class="type-name">Simple</span><span>:
 
   </span><span class="keyword">private</span><span> </span><span class="keyword">val</span><span> </span><span class="identifier">serviceName</span><span> = </span><span class="string-literal">&quot;ldbc-otel-example&quot;</span><span>
 
-  </span><span class="keyword">private</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">setupObservability</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>]] =
+  </span><span class="keyword">private</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">setupObservability</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>]] =
     </span><span class="keyword">for</span><span>
       </span><span class="identifier">otel</span><span>   &lt;- </span><span class="type-name">Resource</span><span>
                   .</span><span class="identifier">eval</span><span>(</span><span class="type-name">IO</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="type-name">GlobalOpenTelemetry</span><span>.</span><span class="identifier">get</span><span>))
-                  .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">OtelJava</span><span>.</span><span class="identifier">forAsync</span><span>[</span><span class="type-name">IO</span><span>])
-      </span><span class="identifier">tracer</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">tracerProvider</span><span>.</span><span class="identifier">get</span><span>(</span><span class="identifier">serviceName</span><span>))
-      </span><span class="identifier">meter</span><span>  &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">meterProvider</span><span>.</span><span class="identifier">get</span><span>(</span><span class="identifier">serviceName</span><span>))
+                  .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">OtelJava</span><span>.</span><span class="identifier">fromJOpenTelemetry</span><span>[</span><span class="type-name">IO</span><span>])
+      </span><span class="identifier">tracer</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">Otel4sTelemetry</span><span>.</span><span class="identifier">tracerProvider</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">tracerProvider</span><span>).</span><span class="identifier">tracer</span><span>(</span><span class="identifier">serviceName</span><span>).</span><span class="identifier">get</span><span>)
+      </span><span class="identifier">meter</span><span>  &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">Otel4sTelemetry</span><span>.</span><span class="identifier">meterProvider</span><span>(</span><span class="identifier">otel</span><span>.</span><span class="identifier">meterProvider</span><span>).</span><span class="identifier">meter</span><span>(</span><span class="identifier">serviceName</span><span>).</span><span class="identifier">get</span><span>)
       </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
                      .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">13306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
                      .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)

@@ -1,6 +1,7 @@
 {
   "versions": [
-    { "displayValue": "0.8", "pathSegment": "latest", "fallbackLink": "/index.html", "label": "Stable", "canonical": true },
+    { "displayValue": "0.9", "pathSegment": "latest", "fallbackLink": "/index.html", "label": "Stable", "canonical": true },
+    { "displayValue": "0.8", "pathSegment": "0.8", "fallbackLink": "/index.html", "label": "EOL", "canonical": false },
     { "displayValue": "0.7", "pathSegment": "0.7", "fallbackLink": "/index.html", "label": "EOL", "canonical": false },
     { "displayValue": "0.6", "pathSegment": "0.6", "fallbackLink": "/index.html", "label": "EOL", "canonical": false },
     { "displayValue": "0.5", "pathSegment": "0.5", "fallbackLink": "/index.html", "label": "EOL", "canonical": false },
@@ -35,7 +36,9 @@
     { "path": "/en/qa/index.html", "versions": ["latest"] },
     { "path": "/en/reference/AuthenticationPlugin.html", "versions": ["latest"] },
     { "path": "/en/reference/Connector.html", "versions": ["latest"] },
+    { "path": "/en/reference/Fx.html", "versions": ["latest"] },
     { "path": "/en/reference/Performance.html", "versions": ["latest"] },
+    { "path": "/en/reference/Platforms.html", "versions": ["latest"] },
     { "path": "/en/reference/Pooling.html", "versions": ["latest"] },
     { "path": "/en/reference/Telemetry.html", "versions": ["latest"] },
     { "path": "/en/reference/index.html", "versions": ["latest"] },
@@ -80,7 +83,9 @@
     { "path": "/ja/qa/index.html", "versions": ["latest"] },
     { "path": "/ja/reference/AuthenticationPlugin.html", "versions": ["latest"] },
     { "path": "/ja/reference/Connector.html", "versions": ["latest"] },
+    { "path": "/ja/reference/Fx.html", "versions": ["latest"] },
     { "path": "/ja/reference/Performance.html", "versions": ["latest"] },
+    { "path": "/ja/reference/Platforms.html", "versions": ["latest"] },
     { "path": "/ja/reference/Pooling.html", "versions": ["latest"] },
     { "path": "/ja/reference/Telemetry.html", "versions": ["latest"] },
     { "path": "/ja/reference/index.html", "versions": ["latest"] },

@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -215,7 +217,11 @@
   </span><span class="string-literal">sql&quot;INSERT INTO user (name, email) VALUES (</span><span class="substitution">$name</span><span class="string-literal">, </span><span class="substitution">$email</span><span class="string-literal">)&quot;</span><span>
     .</span><span class="identifier">update</span></code></pre>
     <p>Let&#39;s use this method to actually insert data and check the result:</p>
-    <pre><code class="nohighlight"><span class="comment">// Create Connector
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
+</span><span class="comment">// Create Connector
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
 </span><span class="comment">// Execute the insert operation
@@ -350,8 +356,7 @@
 
 </span><span class="comment">// Bulk insert multiple users
 </span><span class="keyword">def</span><span> </span><span class="declaration-name">insertManyUsers</span><span>(</span><span class="identifier">users</span><span>: </span><span class="type-name">NonEmptyList</span><span>[(</span><span class="type-name">String</span><span>, </span><span class="type-name">String</span><span>)]): </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">Int</span><span>] =
-  </span><span class="keyword">val</span><span> </span><span class="identifier">values</span><span> = </span><span class="identifier">users</span><span>.</span><span class="identifier">map</span><span> { </span><span class="keyword">case</span><span> (</span><span class="identifier">name</span><span>, </span><span class="identifier">email</span><span>) =&gt; </span><span class="string-literal">sql&quot;(</span><span class="substitution">$name</span><span class="string-literal">, </span><span class="substitution">$email</span><span class="string-literal">)&quot;</span><span> }
-  (</span><span class="string-literal">sql&quot;INSERT INTO user (name, email) VALUES &quot;</span><span> ++ </span><span class="type-name">Fragments</span><span>.</span><span class="identifier">values</span><span>(</span><span class="identifier">values</span><span>)).</span><span class="identifier">update</span></code></pre>
+  (</span><span class="string-literal">sql&quot;INSERT INTO user (name, email) &quot;</span><span> ++ </span><span class="identifier">values</span><span>(</span><span class="identifier">users</span><span>)).</span><span class="identifier">update</span></code></pre>
     <p>Usage example:</p>
     <pre><code class="nohighlight"><span class="comment">// Define multiple users
 </span><span class="keyword">val</span><span> </span><span class="identifier">newUsers</span><span> = </span><span class="type-name">NonEmptyList</span><span>.</span><span class="identifier">of</span><span>(
@@ -402,7 +407,7 @@
 
 </span><span class="comment">// Multiple operations within a transaction (all succeed or all fail)
 </span><span>(</span><span class="keyword">for</span><span> {
-  </span><span class="identifier">userId</span><span> &lt;- </span><span class="identifier">insertUser</span><span>(</span><span class="string-literal">&quot;kate&quot;</span><span>, </span><span class="string-literal">&quot;kate@example.com&quot;</span><span>).</span><span class="identifier">returning</span><span>[</span><span class="type-name">Long</span><span>]
+  </span><span class="identifier">userId</span><span> &lt;- </span><span class="identifier">insertUserAndGetId</span><span>(</span><span class="string-literal">&quot;kate&quot;</span><span>, </span><span class="string-literal">&quot;kate@example.com&quot;</span><span>)
   </span><span class="identifier">_</span><span>      &lt;- </span><span class="string-literal">sql&quot;INSERT INTO user_roles (user_id, role_id) VALUES (</span><span class="substitution">$userId</span><span class="string-literal">, 2)&quot;</span><span>.</span><span class="identifier">update</span><span>
 } </span><span class="keyword">yield</span><span> </span><span class="identifier">userId</span><span>).</span><span class="identifier">transaction</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     

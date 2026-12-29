@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -171,25 +173,29 @@
   <ul class="nav-list">
     <li class="level1 nav-leaf"><a href="#packages">Packages</a></li>
     <li class="level1 nav-node"><a href="#key-changes">🎯 Key Changes</a></li>
-    <li class="level2 nav-leaf"><a href="#_1-sql-injection-under-no_backslash_escapes-fixed">1. SQL injection under <code>NO_BACKSLASH_ESCAPES</code> fixed</a></li>
-    <li class="level2 nav-leaf"><a href="#_2-jdbc-4-3-enquote-api-support">2. JDBC 4.3 enquote API support</a></li>
-    <li class="level2 nav-leaf"><a href="#_3-ldbc-plugin-now-supports-sbt-2">3. <code>ldbc-plugin</code> now supports sbt 2</a></li>
-    <li class="level2 nav-leaf"><a href="#_4-column-order-bug-in-insert-fixed">4. Column-order bug in <code>insert</code> fixed</a></li>
-    <li class="level2 nav-leaf"><a href="#_5-dependency-updates">5. Dependency updates</a></li>
+    <li class="level2 nav-leaf"><a href="#_1-effect-agnostic-tagless-final">1. Effect-agnostic (tagless-final)</a></li>
+    <li class="level2 nav-leaf"><a href="#_2-new-connector-layout-per-effect-bridges">2. New connector layout (per-effect bridges)</a></li>
+    <li class="level2 nav-leaf"><a href="#_3-streaming-is-native-per-effect">3. Streaming is native per effect</a></li>
+    <li class="level2 nav-leaf"><a href="#_4-telemetry-backends-are-separated">4. Telemetry backends are separated</a></li>
     <li class="level1 nav-node"><a href="#breaking-changes">Breaking Changes</a></li>
-    <li class="level2 nav-leaf"><a href="#parameter-is-now-a-sealed-trait-and-sql-has-been-removed"><code>Parameter</code> is now a <code>sealed trait</code> and <code>sql</code> has been removed</a></li>
-    <li class="level2 nav-leaf"><a href="#params-removed-from-sqlexception"><code>params</code> removed from <code>SQLException</code></a></li>
-    <li class="level2 nav-leaf"><a href="#four-abstract-methods-added-to-statement">Four abstract methods added to <code>Statement</code></a></li>
-    <li class="level2 nav-leaf"><a href="#twiddles-core-is-now-1-1-0">twiddles-core is now 1.1.0</a></li>
-    <li class="level2 nav-leaf"><a href="#what-has-not-changed">What has not changed</a></li>
-    <li class="level1 nav-leaf"><a href="#deprecated-apis">Deprecated APIs</a></li>
+    <li class="level2 nav-leaf"><a href="#_1-datasource-moved-to-ldbc-sql-and-getconnection-s-return-type-changed">1. <code>DataSource</code> moved to <code>ldbc.sql</code>, and <code>getConnection</code>&#39;s return type changed</a></li>
+    <li class="level2 nav-leaf"><a href="#_2-query-stream-moved-from-ldbc-dsl-to-ldbc-cats-effect">2. <code>Query#stream</code> moved from <code>ldbc-dsl</code> to <code>ldbc-cats-effect</code></a></li>
+    <li class="level2 nav-leaf"><a href="#_3-sync-dbio-became-monaderror-dbio-throwable">3. <code>Sync[DBIO]</code> became <code>MonadError[DBIO, Throwable]</code></a></li>
+    <li class="level2 nav-leaf"><a href="#_4-cats-effect-derived-operations-removed-from-dbio-the-free-algebra">4. cats-effect-derived operations removed from <code>DBIO</code> / the Free algebra</a></li>
+    <li class="level2 nav-leaf"><a href="#_5-transitive-dependency-changes">5. Transitive dependency changes</a></li>
+    <li class="level2 nav-leaf"><a href="#_6-a-connection-closed-mid-read-is-reported-as-eofexception">6. A connection closed mid-read is reported as <code>EofException</code></a></li>
+    <li class="level2 nav-leaf"><a href="#_7-server-sent-08xxx-errors-are-no-longer-transient">7. Server-sent <code>08xxx</code> errors are no longer transient</a></li>
+    <li class="level2 nav-leaf"><a href="#_8-execute-reports-whether-the-first-result-is-a-result-set">8. <code>execute</code> reports whether the first result is a result set</a></li>
+    <li class="level2 nav-leaf"><a href="#_9-failed-writes-are-reported-on-scala-js">9. Failed writes are reported on Scala.js</a></li>
+    <li class="level2 nav-leaf"><a href="#_10-ldbc-testkit-works-with-any-datasource-and-effect">10. <code>ldbc-testkit</code> works with any <code>DataSource</code> and effect</a></li>
+    <li class="level2 nav-leaf"><a href="#ldbc-mysql-s-parameter-is-a-new-implementation-for-the-effect-agnostic-driver"><code>ldbc-mysql</code>&#39;s <code>Parameter</code> is a new implementation for the effect-agnostic driver</a></li>
+    <li class="level2 nav-leaf"><a href="#dependencies">Dependencies</a></li>
+    <li class="level2 nav-leaf"><a href="#unchanged">Unchanged</a></li>
+    <li class="level1 nav-leaf"><a href="#behaviour-changes-and-new-settings">Behaviour Changes and New Settings</a></li>
     <li class="level1 nav-node"><a href="#migration-guide">Migration Guide</a></li>
-    <li class="level2 nav-leaf"><a href="#update-your-dependencies">Update your dependencies</a></li>
-    <li class="level2 nav-leaf"><a href="#replace-references-to-parameter-sql">Replace references to <code>Parameter#sql</code></a></li>
-    <li class="level2 nav-leaf"><a href="#fix-code-that-constructs-sqlexception-directly">Fix code that constructs <code>SQLException</code> directly</a></li>
-    <li class="level2 nav-leaf"><a href="#revisit-telemetry-that-relied-on-error-parameter">Revisit telemetry that relied on <code>error.parameter.*</code></a></li>
-    <li class="level2 nav-leaf"><a href="#assemble-sql-with-dynamic-identifiers-safely">Assemble SQL with dynamic identifiers safely</a></li>
-    <li class="level2 nav-leaf"><a href="#use-ldbc-plugin-from-an-sbt-2-project">Use <code>ldbc-plugin</code> from an sbt 2 project</a></li>
+    <li class="level2 nav-leaf"><a href="#keep-using-ldbc-connector">Keep using <code>ldbc-connector</code></a></li>
+    <li class="level2 nav-leaf"><a href="#migrate-to-the-effect-agnostic-driver-ldbc-mysql">Migrate to the effect-agnostic driver (<code>ldbc-mysql</code>)</a></li>
+    <li class="level2 nav-leaf"><a href="#enable-telemetry">Enable telemetry</a></li>
     <li class="level1 nav-leaf"><a href="#summary">Summary</a></li>
   </ul>
 
@@ -199,10 +205,16 @@
 
   <main class="content">
 
-    <h1 id="migration-notes-from-0-7-x-to-0-8-x" class="title">Migration Notes (from 0.7.x to 0.8.x)</h1>
+    <h1 id="migration-notes-0-8-x-to-0-9-x" class="title">Migration Notes (0.8.x to 0.9.x)</h1>
+    <p>0.9.x is a major change that re-architects ldbc to be effect-agnostic (tagless-final). The driver up to 0.8.x (<code>ldbc-connector</code>) was implemented on top of Cats Effect 3 (<code>IO</code>). In 0.9.x, ldbc introduces its own effect type-class hierarchy (<code>Async ⊂ Temporal ⊂ Concurrent</code>) and builds the driver, network layer, and connection pool on top of it. This lets <strong>Cats Effect (<code>IO</code>) / ZIO (<code>Task</code>) / <code>scala.concurrent.Future</code></strong> each run natively. In addition, a lightweight effect type <code>Fx</code> that depends on no external effect library is also newly introduced in 0.9.x (<code>ldbc-fx</code>), used as the <code>Future</code> backend and for standalone use.</p>
+    <blockquote>
+      <p><strong>Important</strong>: The existing <code>ldbc-connector</code> (the Cats Effect-based MySQL connector) and <code>ldbc-zio-interop</code> <strong>are deprecated</strong>. They are still published in 0.9.x so that existing code keeps working, but they will be removed in a future version. 0.9.x adds the <strong>effect-agnostic new driver <code>ldbc-mysql</code></strong>, together with per-effect bridges (<code>ldbc-cats-effect</code> / <code>ldbc-zio</code> / <code>ldbc-future</code>), as their successor.</p>
+      <p>However, making ldbc effect-agnostic <strong>did introduce breaking changes in the shared modules (<code>ldbc-sql</code> / <code>ldbc-core</code> / <code>ldbc-dsl</code>)</strong>. Even if you keep using <code>ldbc-connector</code>, code that acquires connections (<code>getConnection</code>) or requires <code>Sync[DBIO]</code> has to be updated (streaming keeps working as long as you have <code>import ldbc.connector.*</code>). See &quot;Breaking Changes&quot; below for details.</p>
+      <p>New projects should use <code>ldbc-mysql</code> (and the bridge for their effect) rather than <code>ldbc-connector</code> / <code>ldbc-zio-interop</code>, and existing projects should plan their migration to <code>ldbc-mysql</code> before the deprecated modules are removed.</p>
+    </blockquote>
     
     <h2 id="packages" class="section"><a class="anchor-link left" href="#packages"><i class="icofont-laika link">&#xef71;</i></a>Packages</h2>
-    <p><strong>All packages</strong></p>
+    <p><strong>Existing packages (carried over from 0.8.x)</strong></p>
     <table>
       <thead>
         <tr>
@@ -219,266 +231,547 @@
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-sql_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-sql_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-core</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-core_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-core_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
-          <td><code>ldbc-connector</code></td>
+          <td><code>ldbc-connector</code> <em>(legacy)</em></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-connector_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>jdbc-connector</code></td>
           <td>✅</td>
           <td>❌</td>
           <td>❌</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/jdbc-connector_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/jdbc-connector_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-dsl</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-statement</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-statement_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-statement_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-query-builder</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-query-builder_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-query-builder_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-schema</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-schema_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-schema_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-codegen</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-codegen_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-codegen_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-plugin</code></td>
           <td>✅</td>
           <td>❌</td>
           <td>❌</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-plugin_2.12_1.0"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-plugin_2.12_1.0"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-testkit</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-testkit_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-testkit_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-testkit-munit</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-testkit-munit_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-testkit-munit_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
-          <td><code>ldbc-zio-interop</code></td>
+          <td><code>ldbc-zio-interop</code> <em>(legacy)</em></td>
+          <td>✅</td>
           <td>✅</td>
           <td>❌</td>
-          <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-zio-interop_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-authentication-plugin</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-authentication-plugin_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-authentication-plugin_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
         </tr>
         <tr>
           <td><code>ldbc-aws-authentication-plugin</code></td>
           <td>✅</td>
           <td>✅</td>
           <td>✅</td>
-          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-aws-authentication-plugin_3"><img src="https://img.shields.io/badge/javadoc-0.8.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+          <td><a href="https://javadoc.io/doc/io.github.takapi327/ldbc-aws-authentication-plugin_3"><img src="https://img.shields.io/badge/javadoc-0.9.0-brightgreen.svg?label=Scaladoc" alt="Scaladoc"></a></td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>Packages newly added in 0.9.x</strong></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Module / Platform</th>
+          <th>JVM</th>
+          <th>Scala Native</th>
+          <th>Scala.js</th>
+          <th>Overview</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ldbc-effect</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>Effect type-class hierarchy (<code>Async</code> / <code>Temporal</code> / <code>Concurrent</code>) and concurrency primitives (Ref / Deferred / Semaphore / Resource)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-fx</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>The lightweight effect type <code>Fx</code> introduced in 0.9.x. A <code>Concurrent[Fx]</code> instance for the <code>Future</code> backend and standalone use</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-net</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>Effect-agnostic non-blocking transport (IoEngine + <code>Socket[F]</code>)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-pool</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>Effect-agnostic connection pool (<code>F: Concurrent</code>)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-mysql</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td><strong>Effect-agnostic MySQL driver</strong> (Cats Effect-free; the successor to <code>ldbc-connector</code>)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-telemetry</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>DB-agnostic OpenTelemetry tracing / metrics SPI (Tracer / Span / Meter)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-otel4s</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>otel4s backend implementation of the <code>ldbc-telemetry</code> SPI (for Cats Effect)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-zio-telemetry</code></td>
+          <td>✅</td>
+          <td>❌</td>
+          <td>❌</td>
+          <td>zio-telemetry backend implementation of the <code>ldbc-telemetry</code> SPI (JVM only)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-cats-effect</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>Cats Effect (<code>IO</code>) bridge. fs2 streaming and <code>Connector[IO]</code></td>
+        </tr>
+        <tr>
+          <td><code>ldbc-future</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td><code>scala.concurrent.Future</code> bridge (uses <code>Fx</code> as the backend internally)</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-zio</code></td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>✅</td>
+          <td>ZIO (<code>Task</code>) bridge. ZStream streaming and <code>Connector[Task]</code></td>
         </tr>
       </tbody>
     </table>
     
     <h2 id="key-changes" class="section"><a class="anchor-link left" href="#key-changes"><i class="icofont-laika link">&#xef71;</i></a>🎯 Key Changes</h2>
     
-    <h3 id="_1-sql-injection-under-no_backslash_escapes-fixed" class="section"><a class="anchor-link left" href="#_1-sql-injection-under-no_backslash_escapes-fixed"><i class="icofont-laika link">&#xef71;</i></a>1. SQL injection under <code>NO_BACKSLASH_ESCAPES</code> fixed</h3>
-    <p><strong>This is the most important change in 0.8.0. Upgrading is recommended if you use the ldbc connector.</strong></p>
-    <p>In 0.7.x and earlier, client-side prepared statements (<code>useServerPrepStmts = false</code>, the default) escaped string parameters with backslash escaping only (<code>&#39;</code> -&gt; <code>\&#39;</code>) and never consulted the server <code>sql_mode</code>.</p>
-    <p>When a session runs with the MySQL <code>NO_BACKSLASH_ESCAPES</code> sql_mode, a backslash is an ordinary character. <code>\&#39;</code> therefore does not neutralize the quote, and <strong>a string parameter can break out of its literal</strong>.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// 0.7.x and earlier, in a session with sql_mode = &#39;NO_BACKSLASH_ESCAPES&#39;
-</span><span class="identifier">ps</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;zzz&#39; OR 1=1 -- &quot;</span><span>)
-</span><span class="comment">// Rendered SQL: WHERE t.name = &#39;zzz\&#39; OR 1=1 -- &#39;
-//            =&gt; (name = &#39;zzz\&#39;) OR 1=1  ... always true</span></code></pre>
-    <p>0.8.0 fixes this in three parts.</p>
-    <p><strong>1. All escaping is centralised in <code>QueryRenderer</code></strong></p>
-    <p><code>QueryRenderer</code> is now the only path that turns a string parameter into a SQL literal. <code>Parameter</code> itself no longer exposes a SQL-text representation for strings, so a path that bypasses the sql_mode-aware logic cannot exist by construction.</p>
-    <p><strong>2. Escaping follows the server sql_mode</strong></p>
+    <h3 id="_1-effect-agnostic-tagless-final" class="section"><a class="anchor-link left" href="#_1-effect-agnostic-tagless-final"><i class="icofont-laika link">&#xef71;</i></a>1. Effect-agnostic (tagless-final)</h3>
+    <p>This is the central change in 0.9.x. The driver up to 0.8.x (<code>ldbc-connector</code>) was implemented assuming Cats Effect 3 (<code>IO</code>). In 0.9.x, ldbc introduces its own effect type-class hierarchy and builds the driver, network layer, and pool on top of it.</p>
+    <pre><code>Async ⊂ Temporal ⊂ Concurrent   (ldbc-effect)</code></pre>
+    <ul>
+      <li><strong>Effects that have <code>Concurrent</code> run natively</strong>: a <code>Concurrent[F]</code> instance is provided for each of <code>IO</code> / <code>Task</code> / <code>Fx</code>, and they run without any inter-effect conversion or bridge layer.</li>
+      <li><strong><code>Future</code> cannot satisfy <code>Concurrent</code></strong>, so it uses <code>Fx</code> as the backend internally and converts the result to <code>Future</code> exactly once (<code>ldbc-future</code>).</li>
+      <li>Cats Effect independence is achieved. The driver core (<code>ldbc-mysql</code> / <code>ldbc-net</code> / <code>ldbc-pool</code>) references only the <code>ldbc.effect</code> type classes and does not depend on cats-effect.</li>
+    </ul>
+    <p>From a user&#39;s perspective, the main difference is that <strong>the module you depend on and how you obtain a <code>Connector</code> change depending on which effect you use</strong>.</p>
+    
+    <h3 id="_2-new-connector-layout-per-effect-bridges" class="section"><a class="anchor-link left" href="#_2-new-connector-layout-per-effect-bridges"><i class="icofont-laika link">&#xef71;</i></a>2. New connector layout (per-effect bridges)</h3>
+    <p>The effect-agnostic driver <code>ldbc-mysql</code> is not tied to a specific effect on its own. The <code>Connector[F]</code> that actually runs queries is obtained from the bridge module corresponding to the effect you use.</p>
     <table>
       <thead>
         <tr>
-          <th>sql_mode</th>
-          <th>Escaping</th>
+          <th>Effect</th>
+          <th>Modules</th>
+          <th>Where to obtain <code>Connector</code></th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td>default</td>
-          <td><code>&#39;</code> -&gt; <code>\&#39;</code>, <code>&quot;</code> -&gt; <code>\&quot;</code>, `<code>-&gt;</code>`, control characters -&gt; <code>\0</code> <code>\b</code> <code>\n</code> <code>\r</code> <code>\Z</code></td>
+          <td>Cats Effect (<code>IO</code>)</td>
+          <td><code>ldbc-mysql</code> + <code>ldbc-cats-effect</code></td>
+          <td><code>ldbc.catseffect.Connector</code></td>
         </tr>
         <tr>
-          <td><code>NO_BACKSLASH_ESCAPES</code></td>
-          <td><code>&#39;</code> -&gt; <code>&#39;&#39;</code> (doubling the single quote)</td>
+          <td>ZIO (<code>Task</code>)</td>
+          <td><code>ldbc-mysql</code> + <code>ldbc-zio</code></td>
+          <td><code>ldbc.zio.Connector</code></td>
+        </tr>
+        <tr>
+          <td><code>scala.concurrent.Future</code></td>
+          <td><code>ldbc-mysql</code> + <code>ldbc-future</code></td>
+          <td><code>ldbc.future.Connector</code></td>
         </tr>
       </tbody>
     </table>
-    <p>Doubling the quote under <code>NO_BACKSLASH_ESCAPES</code> is the only way to embed a quote such that it can never be consumed by a preceding backslash.</p>
-    <p><strong>3. The sql_mode is tracked for the life of the session</strong></p>
-    <p><code>Protocol.noBackslashEscapes</code> has been added. It is seeded from the status flags of the initial handshake and then updated from the status flags of <strong>every OK / EOF packet received</strong>. A <code>SET SESSION sql_mode = ...</code> issued after connecting is therefore reflected in subsequent query construction.</p>
-    <p>No user code changes are required.</p>
+    <p>Every bridge provides the same <code>fromConnection</code> / <code>fromDataSource</code> as <code>ldbc-connector</code> (<code>fromConfig</code> is provided on each <code>MySQLDataSource</code>). The return type is always the common base type <code>ldbc.Connector[F]</code>.</p>
+    <p><strong>Cats Effect (<code>IO</code>) example:</strong></p>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;user&quot;</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
+
+</span><span class="string-literal">sql&quot;SELECT name FROM city LIMIT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
+    <p><strong>ZIO (<code>Task</code>) example:</strong></p>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.</span><span class="type-name">Task</span><span>
+
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="type-name">Connector</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="keyword">given</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">Task</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;user&quot;</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)</span></code></pre>
+    <blockquote><strong>If you do not migrate from <code>ldbc-connector</code></strong>: you can keep using <code>import ldbc.connector.*</code> with <code>MySQLDataSource</code> / <code>Connector.fromDataSource</code> as before. The query-building side APIs such as the DSL (<code>ldbc-dsl</code>) and schema (<code>ldbc-schema</code>) are shared, so you can switch between the two just by swapping the <code>Connector[F]</code>.</blockquote>
     
-    <h3 id="_2-jdbc-4-3-enquote-api-support" class="section"><a class="anchor-link left" href="#_2-jdbc-4-3-enquote-api-support"><i class="icofont-laika link">&#xef71;</i></a>2. JDBC 4.3 enquote API support</h3>
-    <p>Following MySQL Connector/J 9.7.0 (WL #17215), four methods have been added to <code>ldbc.sql.Statement</code>. Use them to safely quote values and identifiers when assembling SQL dynamically.</p>
-    <table>
-      <thead>
-        <tr>
-          <th>Method</th>
-          <th>Purpose</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td><code>enquoteLiteral(value)</code></td>
-          <td>Wrap a string in single quotes as a literal</td>
-        </tr>
-        <tr>
-          <td><code>enquoteIdentifier(identifier, alwaysQuote)</code></td>
-          <td>Quote an identifier</td>
-        </tr>
-        <tr>
-          <td><code>enquoteNCharLiteral(value)</code></td>
-          <td>Produce an <code>N</code>-prefixed national character literal</td>
-        </tr>
-        <tr>
-          <td><code>isSimpleIdentifier(identifier)</code></td>
-          <td>Report whether an identifier can be used without quoting</td>
-        </tr>
-      </tbody>
-    </table>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">for</span><span>
-  </span><span class="identifier">stmt</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
-  </span><span class="identifier">a</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">enquoteLiteral</span><span>(</span><span class="string-literal">&quot;G&#39;Day&quot;</span><span>)              </span><span class="comment">// &#39;G&#39;&#39;Day&#39;
-</span><span>  </span><span class="identifier">b</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">enquoteIdentifier</span><span>(</span><span class="string-literal">&quot;my table&quot;</span><span>, </span><span class="boolean-literal">false</span><span>) </span><span class="comment">// `my table`
-</span><span>  </span><span class="identifier">c</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">enquoteIdentifier</span><span>(</span><span class="string-literal">&quot;user&quot;</span><span>, </span><span class="boolean-literal">true</span><span>)      </span><span class="comment">// `user`
-</span><span>  </span><span class="identifier">d</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">enquoteNCharLiteral</span><span>(</span><span class="string-literal">&quot;Hello&quot;</span><span>)         </span><span class="comment">// N&#39;Hello&#39;
-</span><span>  </span><span class="identifier">e</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">isSimpleIdentifier</span><span>(</span><span class="string-literal">&quot;user_name&quot;</span><span>)      </span><span class="comment">// true
-</span><span>  </span><span class="identifier">f</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">isSimpleIdentifier</span><span>(</span><span class="string-literal">&quot;select&quot;</span><span>)         </span><span class="comment">// false (reserved word)
-</span><span class="keyword">yield</span><span> ()</span></code></pre>
-    <p>Following the MySQL rules, <code>isSimpleIdentifier</code> treats an identifier as simple when it consists only of <code>[0-9a-zA-Z$_]</code> or extended characters (<code>U+0080</code> and above), is not made up solely of digits, is at most 64 characters long, and is not a reserved word.</p>
-    <p>When the <code>ANSI_QUOTES</code> sql_mode is enabled, the identifier quote character is <code>&quot;</code> rather than <code>`</code>.</p>
-    <p>The methods are available on both <code>Statement</code> and <code>PreparedStatement</code>, for the ldbc connector as well as the jdbc connector.</p>
-    <blockquote><strong>Note</strong>: the existing <code>ident()</code> helper is for embedding identifiers inside the <code>sql</code> interpolator and remains available. Use <code>enquoteIdentifier</code> when you need compatibility with the standard JDBC API, or control over <code>alwaysQuote</code>.</blockquote>
+    <h3 id="_3-streaming-is-native-per-effect" class="section"><a class="anchor-link left" href="#_3-streaming-is-native-per-effect"><i class="icofont-laika link">&#xef71;</i></a>3. Streaming is native per effect</h3>
+    <p>Query-result streaming is provided with each effect&#39;s native stream type.</p>
+    <ul>
+      <li>Cats Effect (<code>IO</code>): <code>fs2.Stream</code> (<code>ldbc-cats-effect</code>)</li>
+      <li>ZIO (<code>Task</code>): <code>zio.stream.ZStream</code> (<code>ldbc-zio</code>)</li>
+    </ul>
+    <p>As part of this, <code>ldbc-dsl</code> dropped its fs2 dependency and <code>Query#stream</code> was removed from it. <strong>If you keep using <code>ldbc-connector</code>, <code>query.stream</code> keeps working as long as you have <code>import ldbc.connector.*</code></strong> — <code>ldbc-connector</code> depends on <code>ldbc-cats-effect</code> and re-exports <code>stream</code>. Only <code>ldbc-mysql</code> users need to add <code>ldbc-cats-effect</code>. See item 2 under &quot;Breaking Changes&quot; for details.</p>
     
-    <h3 id="_3-ldbc-plugin-now-supports-sbt-2" class="section"><a class="anchor-link left" href="#_3-ldbc-plugin-now-supports-sbt-2"><i class="icofont-laika link">&#xef71;</i></a>3. <code>ldbc-plugin</code> now supports sbt 2</h3>
-    <p><code>ldbc-plugin</code> is cross-built for both sbt 1 and sbt 2. Artifacts for sbt 1 (Scala 2.12) and sbt 2 (Scala 3) are published side by side.</p>
-    <p>The declaration is identical for either version; sbt resolves the right artifact.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// project/plugins.sbt — the same for sbt 1.x and sbt 2.x
-</span><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.0&quot;</span><span>)</span></code></pre>
-    
-    <h3 id="_4-column-order-bug-in-insert-fixed" class="section"><a class="anchor-link left" href="#_4-column-order-bug-in-insert-fixed"><i class="icofont-laika link">&#xef71;</i></a>4. Column-order bug in <code>insert</code> fixed</h3>
-    <p>The tuple overload of <code>insert</code> now goes through the entity mapping defined by the table&#39;s <code>*</code> projection.</p>
-    <p>In 0.7.x the tuple was cast onto the column encoder directly, so <strong>values could be inserted into the wrong columns whenever the field order of the model differed from the column order of the <code>*</code> projection</strong>.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">userTable</span><span>.</span><span class="identifier">insert</span><span>((</span><span class="number-literal">1L</span><span>, </span><span class="string-literal">&quot;Alice&quot;</span><span>, </span><span class="type-name">Some</span><span>(</span><span class="number-literal">20</span><span>)))</span></code></pre>
-    <p>If the <code>*</code> projection is not ordered as <code>id *: name *: age</code>, code like the above produces a different parameter order in 0.8.0 than in 0.7.x. The change makes the result correct, but <strong>verifying it with your tests after upgrading is recommended</strong>.</p>
-    
-    <h3 id="_5-dependency-updates" class="section"><a class="anchor-link left" href="#_5-dependency-updates"><i class="icofont-laika link">&#xef71;</i></a>5. Dependency updates</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Library</th>
-          <th>Before (0.7.x)</th>
-          <th>After (0.8.0)</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>MySQL Connector/J</td>
-          <td>9.6.0</td>
-          <td>9.7.0</td>
-        </tr>
-        <tr>
-          <td>twiddles-core</td>
-          <td>0.10.0</td>
-          <td>1.1.0</td>
-        </tr>
-      </tbody>
-    </table>
-    <p><code>ldbc.connector.data.Constants.DRIVER_VERSION</code> has been updated to <code>0.8.0</code> as well.</p>
+    <h3 id="_4-telemetry-backends-are-separated" class="section"><a class="anchor-link left" href="#_4-telemetry-backends-are-separated"><i class="icofont-laika link">&#xef71;</i></a>4. Telemetry backends are separated</h3>
+    <p>The tracing / metrics SPI is extracted into the DB-agnostic <code>ldbc-telemetry</code>, and the actual backends are separate modules.</p>
+    <ul>
+      <li><code>ldbc-otel4s</code>: otel4s backend (for Cats Effect; spans run natively on the effect <code>F</code>, so there is no round-trip overhead)</li>
+      <li><code>ldbc-zio-telemetry</code>: zio-telemetry backend (JVM only)</li>
+    </ul>
+    <p>By default it is a no-op (emits nothing); you add the corresponding backend module only when you use telemetry. Telemetry for <code>ldbc-connector</code> (otel4s-based) is unchanged.</p>
     
     <h2 id="breaking-changes" class="section"><a class="anchor-link left" href="#breaking-changes"><i class="icofont-laika link">&#xef71;</i></a>Breaking Changes</h2>
+    <p>0.9.x is a release that adds new modules, but making ldbc effect-agnostic <strong>did introduce breaking changes in the shared modules (<code>ldbc-sql</code> / <code>ldbc-core</code> / <code>ldbc-dsl</code>)</strong>. Even if you keep using <code>ldbc-connector</code> / <code>jdbc-connector</code> as-is, any code matching the items below has to be updated.</p>
+    <p>On the other hand, <strong>the query-building APIs are the same as in 0.8.x</strong>: the <code>sql&quot;...&quot;</code> interpolator, <code>query</code> / <code>to[List]</code> / <code>unsafe</code> / <code>option</code> / <code>nel</code>, <code>readOnly</code> / <code>commit</code> / <code>transaction</code> / <code>rollback</code>, the query builder (<code>ldbc-query-builder</code>), schema definitions (<code>ldbc-schema</code>), and code generation (<code>ldbc-codegen</code>) are unchanged.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Change</th>
+          <th>Affects</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><code>DataSource</code> moved, and <code>getConnection</code>&#39;s return type changed</td>
+          <td>Code calling <code>getConnection</code> directly / custom <code>DataSource</code> implementations</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><code>Query#stream</code> moved to <code>ldbc-cats-effect</code></td>
+          <td>Code using fs2 streaming (no impact when using <code>ldbc-connector</code>)</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><code>Sync[DBIO]</code> became <code>MonadError[DBIO, Throwable]</code></td>
+          <td>Code requiring <code>Sync</code> for <code>DBIO</code></td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>cats-effect-derived operations removed from the Free algebra</td>
+          <td>Code implementing its own interpreter (<code>Visitor</code>)</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>Transitive dependency changes</td>
+          <td>Code relying on fs2 / cats-effect coming in via <code>ldbc-dsl</code> / <code>ldbc-core</code></td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>A connection closed mid-read is reported as <code>EofException</code></td>
+          <td>Code catching <code>SQLTimeoutException</code> to detect a closed connection (<code>ldbc-mysql</code>)</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>Server-sent <code>08xxx</code> errors are no longer transient</td>
+          <td>Code catching <code>SQLTransientConnectionException</code> for errors the server reports (<code>ldbc-mysql</code>)</td>
+        </tr>
+        <tr>
+          <td>8</td>
+          <td><code>execute</code> reports whether the first result is a result set</td>
+          <td>Code relying on <code>execute()</code> returning whether rows were found</td>
+        </tr>
+        <tr>
+          <td>9</td>
+          <td>Failed writes are reported on Scala.js</td>
+          <td>Scala.js code that relied on a failed write looking successful (<code>ldbc-net</code>)</td>
+        </tr>
+        <tr>
+          <td>10</td>
+          <td><code>ldbc-testkit</code> works with any <code>DataSource</code> and effect</td>
+          <td>Code calling <code>RollbackHandler</code> directly / builds relying on <code>ldbc-testkit</code> bringing in <code>ldbc-connector</code></td>
+        </tr>
+      </tbody>
+    </table>
     
-    <h3 id="parameter-is-now-a-sealed-trait-and-sql-has-been-removed" class="section"><a class="anchor-link left" href="#parameter-is-now-a-sealed-trait-and-sql-has-been-removed"><i class="icofont-laika link">&#xef71;</i></a><code>Parameter</code> is now a <code>sealed trait</code> and <code>sql</code> has been removed</h3>
-    <p><code>ldbc.connector.data.Parameter</code> is now a <code>sealed trait</code> with one case class per type, and <code>def sql: String</code> has been removed.</p>
-    <p><strong>Before (0.7.x):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">trait</span><span> </span><span class="type-name">Parameter</span><span>:
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">columnDataType</span><span>: </span><span class="type-name">ColumnDataType</span><span>
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">sql</span><span>:            </span><span class="type-name">String</span><span>
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">encode</span><span>:         </span><span class="type-name">BitVector</span></code></pre>
-    <p><strong>After (0.8.0):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">sealed</span><span> </span><span class="keyword">trait</span><span> </span><span class="type-name">Parameter</span><span>:
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">columnDataType</span><span>: </span><span class="type-name">ColumnDataType</span><span>
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">encode</span><span>:         </span><span class="type-name">BitVector</span></code></pre>
-    <p>This is part of Key Change 1 (the SQL injection fix). Rendering a string into a SQL literal depends on the sql_mode, so that representation was removed from <code>Parameter</code> to leave <code>QueryRenderer</code> as the only route.</p>
-    <ul>
-      <li><strong>Custom <code>Parameter</code> implementations</strong> are no longer possible now that the trait is <code>sealed</code>. Use the factory methods such as <code>Parameter.string(...)</code></li>
-      <li><strong>Code that read <code>param.sql</code></strong> should use <code>param.toString</code>. Note that <code>toString</code> is a sql_mode-independent literal intended for display and diagnostics, and <strong>must not be used to assemble SQL for execution</strong></li>
-    </ul>
-    
-    <h3 id="params-removed-from-sqlexception" class="section"><a class="anchor-link left" href="#params-removed-from-sqlexception"><i class="icofont-laika link">&#xef71;</i></a><code>params</code> removed from <code>SQLException</code></h3>
-    <p>The <code>params: SortedMap[Int, Parameter]</code> parameter has been removed from <code>SQLException</code> and its subclasses, as well as from the signature of <code>ERRPacket.toException</code>.</p>
-    <p>As a result, the following are no longer emitted:</p>
-    <ul>
-      <li>The OpenTelemetry attributes <code>error.parameter.$i.type</code> / <code>error.parameter.$i.value</code></li>
-      <li>The &quot;and the arguments were&quot; section of the exception message</li>
-    </ul>
-    <p>This closes the paths by which bound values could leak through exception messages and telemetry. <strong>If you build dashboards or alerts on those attributes, you are affected.</strong></p>
-    
-    <h3 id="four-abstract-methods-added-to-statement" class="section"><a class="anchor-link left" href="#four-abstract-methods-added-to-statement"><i class="icofont-laika link">&#xef71;</i></a>Four abstract methods added to <code>Statement</code></h3>
-    <p>The four methods from Key Change 2 are added as abstract members of <code>ldbc.sql.Statement</code>. There is no impact as long as you use the connectors that ldbc provides, but <strong>implementing <code>Statement</code> or <code>PreparedStatement</code> yourself will now fail to compile.</strong></p>
-    
-    <h3 id="twiddles-core-is-now-1-1-0" class="section"><a class="anchor-link left" href="#twiddles-core-is-now-1-1-0"><i class="icofont-laika link">&#xef71;</i></a>twiddles-core is now 1.1.0</h3>
-    <p>The twiddles-core dependency of <code>ldbc-dsl</code> and <code>ldbc-connector</code> moved from 0.10.0 to 1.1.0. Align the version if your project uses twiddles directly.</p>
-    
-    <h3 id="what-has-not-changed" class="section"><a class="anchor-link left" href="#what-has-not-changed"><i class="icofont-laika link">&#xef71;</i></a>What has not changed</h3>
-    <p>For reference, these requirements are unchanged from 0.7.x.</p>
+    <h3 id="_1-datasource-moved-to-ldbc-sql-and-getconnection-s-return-type-changed" class="section"><a class="anchor-link left" href="#_1-datasource-moved-to-ldbc-sql-and-getconnection-s-return-type-changed"><i class="icofont-laika link">&#xef71;</i></a>1. <code>DataSource</code> moved to <code>ldbc.sql</code>, and <code>getConnection</code>&#39;s return type changed</h3>
     <table>
       <thead>
         <tr>
           <th></th>
-          <th>0.7.x</th>
-          <th>0.8.0</th>
+          <th>0.8.x</th>
+          <th>0.9.0</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Type</td>
+          <td><code>ldbc.DataSource</code></td>
+          <td><code>ldbc.sql.DataSource</code></td>
+        </tr>
+        <tr>
+          <td><code>getConnection</code></td>
+          <td><code>Resource[F, Connection[F]]</code></td>
+          <td><code>F[(Connection[F], F[Unit])]</code> (allocated form)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><code>ldbc.DataSource</code> was removed and is now <code>ldbc.sql.DataSource</code>. If you use <code>import ldbc.connector.*</code> / <code>import jdbc.connector.*</code>, the type name still resolves because each package object re-exports <code>ldbc.sql.DataSource</code>. If you wrote <code>import ldbc.DataSource</code> directly, the import has to change.</p>
+    <p><code>getConnection</code> now returns <strong>the connection together with its release action</strong> rather than a <code>Resource</code>. <code>Resource</code> is a different type per effect (<code>cats.effect.Resource</code> / ZIO&#39;s <code>Scope</code> / <code>ldbc.effect.Resource</code>), so putting it in the signature would pin <code>DataSource</code> to one particular effect. With the allocated form, Cats Effect / ZIO / Fx / Future can all share the same <code>DataSource[F]</code>.</p>
+    <p><strong>Before:</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">setCatalog</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>) *&gt; </span><span class="identifier">conn</span><span>.</span><span class="identifier">getCatalog</span><span>()
+}</span></code></pre>
+    <p><strong>After (<code>ldbc-connector</code>):</strong> import the <code>use</code> extension method. It is implemented with a bracket, so the release runs on success, error, and cancellation alike.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">syntax</span><span>.*
+
+</span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">setCatalog</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>) *&gt; </span><span class="identifier">conn</span><span>.</span><span class="identifier">getCatalog</span><span>()
+}</span></code></pre>
+    <p>With the effect-agnostic driver (<code>ldbc-mysql</code>), <code>import ldbc.mysql.syntax.*</code> (or <code>import ldbc.pool.*</code>) brings in an equivalent <code>use</code>.</p>
+    <p><strong>If you want a <code>Resource</code></strong>, or if you use <code>jdbc-connector</code> alone and therefore cannot reach <code>ldbc.connector.syntax</code>, build it yourself:</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">connection</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">F</span><span>, </span><span class="type-name">Connection</span><span>[</span><span class="type-name">F</span><span>]] =
+  </span><span class="type-name">Resource</span><span>.</span><span class="identifier">make</span><span>(</span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>)(</span><span class="identifier">_</span><span class="number-literal">._2</span><span>).</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span>)</span></code></pre>
+    <p><strong>If you implement your own <code>DataSource</code></strong>, update the <code>getConnection</code> implementation. An existing <code>Resource</code>-based implementation migrates by appending <code>.allocated</code>.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// Before
+</span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">getConnection</span><span>: </span><span class="type-name">Resource</span><span>[</span><span class="type-name">F</span><span>, </span><span class="type-name">Connection</span><span>[</span><span class="type-name">F</span><span>]] =
+  </span><span class="type-name">Resource</span><span>.</span><span class="identifier">fromAutoCloseable</span><span>(...).</span><span class="identifier">map</span><span>(</span><span class="type-name">ConnectionImpl</span><span>(</span><span class="identifier">_</span><span>))
+
+</span><span class="comment">// After
+</span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">getConnection</span><span>: </span><span class="type-name">F</span><span>[(</span><span class="type-name">Connection</span><span>[</span><span class="type-name">F</span><span>], </span><span class="type-name">F</span><span>[</span><span class="type-name">Unit</span><span>])] =
+  </span><span class="type-name">Resource</span><span>.</span><span class="identifier">fromAutoCloseable</span><span>(...).</span><span class="identifier">map</span><span>(</span><span class="type-name">ConnectionImpl</span><span>(</span><span class="identifier">_</span><span>)).</span><span class="identifier">allocated</span></code></pre>
+    
+    <h3 id="_2-query-stream-moved-from-ldbc-dsl-to-ldbc-cats-effect" class="section"><a class="anchor-link left" href="#_2-query-stream-moved-from-ldbc-dsl-to-ldbc-cats-effect"><i class="icofont-laika link">&#xef71;</i></a>2. <code>Query#stream</code> moved from <code>ldbc-dsl</code> to <code>ldbc-cats-effect</code></h3>
+    <p><code>ldbc-dsl</code> dropped its fs2 dependency and removed <code>stream</code> / <code>stream(fetchSize)</code> from <code>Query</code>. fs2 streaming is now provided as an extension method in <code>ldbc-cats-effect</code>. <strong>What you have to do depends on which driver you use.</strong></p>
+    
+    <h4 id="using-ldbc-connector-the-existing-driver" class="section"><a class="anchor-link left" href="#using-ldbc-connector-the-existing-driver"><i class="icofont-laika link">&#xef71;</i></a>Using <code>ldbc-connector</code> (the existing driver)</h4>
+    <p><strong>No dependency to add.</strong> <code>ldbc-connector</code> depends on <code>ldbc-cats-effect</code>, and the <code>ldbc.connector</code> package object re-exports <code>stream</code> and <code>syncDBIO</code>, so <code>query.stream</code> keeps working as long as you have <code>import ldbc.connector.*</code>.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+
+</span><span class="string-literal">sql&quot;SELECT name FROM city&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">stream</span><span>(</span><span class="number-literal">100</span><span>)</span></code></pre>
+    <p>Only if you referred to the package in qualified form (<code>ldbc.connector.MySQLDataSource</code>) rather than importing it with a wildcard do you need to add <code>import ldbc.connector.*</code> — in 0.8.x, <code>stream</code> came in from <code>import ldbc.dsl.*</code>.</p>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p>When you use <code>ldbc-connector</code>, <strong>you cannot import both <code>ldbc.connector.*</code> and <code>ldbc.catseffect.*</code> in the same file</strong>. <code>stream</code>, <code>syncDBIO</code> and <code>Connector</code> all come in from both and every one of them becomes ambiguous. Stick to one of the two, or import only the names you need.</p>
+    </div>
+    
+    <h4 id="using-ldbc-mysql-the-effect-agnostic-driver" class="section"><a class="anchor-link left" href="#using-ldbc-mysql-the-effect-agnostic-driver"><i class="icofont-laika link">&#xef71;</i></a>Using <code>ldbc-mysql</code> (the effect-agnostic driver)</h4>
+    <p>You need to add <code>ldbc-cats-effect</code> and <code>import ldbc.catseffect.{ *, given }</code>. The <code>given</code> brings in the <code>Concurrent[IO]</code> instance the driver runs on; Scala 3 does not include givens in a wildcard import.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p><strong>Before:</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+
+</span><span class="string-literal">sql&quot;SELECT name FROM city&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">stream</span><span>(</span><span class="number-literal">100</span><span>)</span></code></pre>
+    <p><strong>After:</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
+</span><span class="string-literal">sql&quot;SELECT name FROM city&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">stream</span><span>(</span><span class="number-literal">100</span><span>)</span></code></pre>
+    <p>To use <code>ZStream</code> with ZIO, add <code>ldbc-zio</code> and call <code>query.stream(connector)</code>. (<code>ZStream</code> is always a ZIO type, so it cannot be built on top of <code>DBIO</code>; it takes the connector as an argument instead.)</p>
+    
+    <h3 id="_3-sync-dbio-became-monaderror-dbio-throwable" class="section"><a class="anchor-link left" href="#_3-sync-dbio-became-monaderror-dbio-throwable"><i class="icofont-laika link">&#xef71;</i></a>3. <code>Sync[DBIO]</code> became <code>MonadError[DBIO, Throwable]</code></h3>
+    <p><code>ldbc-dsl</code> dropped its cats-effect dependency and changed the instance it provides for <code>DBIO</code>. The instance brought implicitly into scope by <code>import ldbc.dsl.*</code> changes accordingly.</p>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>0.8.x</th>
+          <th>0.9.0</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Provided by <code>import ldbc.dsl.*</code></td>
+          <td><code>implicit val syncDBIO: Sync[DBIO]</code></td>
+          <td><code>implicit val monadErrorDBIO: MonadError[DBIO, Throwable]</code></td>
+        </tr>
+        <tr>
+          <td>When you need <code>Sync[DBIO]</code></td>
+          <td><code>ldbc.dsl.DBIO.syncDBIO</code></td>
+          <td><code>ldbc.catseffect.syncDBIO</code> (<code>ldbc-cats-effect</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>If you only use cats error-handling combinators such as <code>raiseError</code> / <code>handleErrorWith</code> / <code>attempt</code> / <code>onError</code> on <code>DBIO</code>, no change is needed. Where <code>Sync[DBIO]</code> is explicitly required (for example when combining with fs2), add <code>import ldbc.catseffect.*</code>.</p>
+    <p>Note that <code>ldbc.catseffect.syncDBIO</code> has <code>rootCancelScope = Uncancelable</code>. <code>DBIO</code> is a Free program and cannot express real cancellation, so <code>MonadCancel</code> operations behave as their uncancelable identities.</p>
+    
+    <h3 id="_4-cats-effect-derived-operations-removed-from-dbio-the-free-algebra" class="section"><a class="anchor-link left" href="#_4-cats-effect-derived-operations-removed-from-dbio-the-free-algebra"><i class="icofont-laika link">&#xef71;</i></a>4. cats-effect-derived operations removed from <code>DBIO</code> / the Free algebra</h3>
+    <p>The following were removed from <code>ConnectionOp</code> / <code>StatementOp</code> / <code>PreparedStatementOp</code>:</p>
+    <ul>
+      <li><code>Monotonic</code> / <code>Realtime</code> (and constructors such as <code>ConnectionIO.monotonic</code> / <code>realtime</code>)</li>
+      <li><code>ForceR</code> / <code>Uncancelable</code> / <code>Poll1</code> / <code>Canceled</code> / <code>OnCancel</code> (and <code>capturePoll</code>)</li>
+      <li>the <code>given Sync[PreparedStatementIO]</code> on <code>PreparedStatementIO</code></li>
+      <li><code>Suspend(hint: Sync.Type, thunk)</code>. Only <code>ConnectionOp</code> keeps a <code>Suspend(thunk)</code> that takes no <code>Sync.Type</code>; it was removed from <code>StatementOp</code> / <code>PreparedStatementOp</code></li>
+    </ul>
+    <p>In addition, <code>drainRows</code> was added to <code>ResultSetOp.Visitor</code> (an operation that decodes a fully materialized result set in a single effect).</p>
+    <p><code>KleisliInterpreter</code>&#39;s constraint was relaxed from <code>Sync[F]</code> to <code>MonadError[F, Throwable]</code>. Since <code>Sync[F]</code> satisfies <code>MonadError[F, Throwable]</code>, callers of <code>KleisliInterpreter</code> need no change.</p>
+    <p><strong>Impact</strong>: code that calls <code>ConnectionIO.monotonic</code> and friends directly, and code that implements <code>ConnectionOp.Visitor</code> / <code>StatementOp.Visitor</code> / <code>PreparedStatementOp.Visitor</code> / <code>ResultSetOp.Visitor</code> itself (i.e. a custom interpreter), will fail to compile. Ordinary DSL usage is unaffected.</p>
+    
+    <h3 id="_5-transitive-dependency-changes" class="section"><a class="anchor-link left" href="#_5-transitive-dependency-changes"><i class="icofont-laika link">&#xef71;</i></a>5. Transitive dependency changes</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>0.8.x</th>
+          <th>0.9.0</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ldbc-core</code></td>
+          <td><code>cats-free</code> + <code>cats-effect</code></td>
+          <td><code>cats-free</code> only</td>
+        </tr>
+        <tr>
+          <td><code>ldbc-dsl</code></td>
+          <td><code>twiddles-core</code> + <code>fs2-core</code></td>
+          <td><code>twiddles-core</code> only</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>If you relied on cats-effect or fs2 reaching your classpath via <code>ldbc-dsl</code> / <code>ldbc-core</code>, add those dependencies explicitly, or add <code>ldbc-cats-effect</code>. <code>ldbc-connector</code> still depends on cats-effect / fs2, and in 0.9.x it additionally depends on <code>ldbc-cats-effect</code>, so nothing is missing from your classpath if you use <code>ldbc-connector</code>.</p>
+    
+    <h3 id="_6-a-connection-closed-mid-read-is-reported-as-eofexception" class="section"><a class="anchor-link left" href="#_6-a-connection-closed-mid-read-is-reported-as-eofexception"><i class="icofont-laika link">&#xef71;</i></a>6. A connection closed mid-read is reported as <code>EofException</code></h3>
+    <p>When the server closes the connection before a whole packet has been read, <code>ldbc-mysql</code> raises <code>ldbc.mysql.exception.EofException</code> (a <code>ldbc.sql.SQLException</code>), so that it can be told apart from a timeout. <code>ldbc-connector</code> reported the same situation as <code>SQLTimeoutException</code>. Code that caught <code>SQLTimeoutException</code> to detect a closed connection should catch <code>EofException</code> (or <code>SQLException</code>) instead.</p>
+    
+    <h3 id="_7-server-sent-08xxx-errors-are-no-longer-transient" class="section"><a class="anchor-link left" href="#_7-server-sent-08xxx-errors-are-no-longer-transient"><i class="icofont-laika link">&#xef71;</i></a>7. Server-sent <code>08xxx</code> errors are no longer transient</h3>
+    <p>Errors the server sends with an SQLSTATE of class <code>08</code> (connection exception) are now <code>SQLNonTransientConnectionException</code>, as in JDBC and MySQL Connector/J; <code>08000</code> used to be <code>SQLTransientConnectionException</code>. Failures of the connection detected on the client side, such as a broken socket, are still <code>SQLTransientConnectionException</code>, so &quot;may succeed on retry with another connection&quot; stays on the transient side.</p>
+    
+    <h3 id="_8-execute-reports-whether-the-first-result-is-a-result-set" class="section"><a class="anchor-link left" href="#_8-execute-reports-whether-the-first-result-is-a-result-set"><i class="icofont-laika link">&#xef71;</i></a>8. <code>execute</code> reports whether the first result is a result set</h3>
+    <p><code>Statement.execute(sql)</code> and <code>PreparedStatement.execute()</code> now return <code>true</code> exactly when the first result is a result set, as JDBC defines it. They used to return whether the result set had any rows, and chose how to read the reply from the first word of the SQL, so a <code>CALL</code> was read as an update. The kind of result is now taken from the server&#39;s reply, in both <code>ldbc-mysql</code> and <code>ldbc-connector</code>.</p>
+    
+    <h3 id="_9-failed-writes-are-reported-on-scala-js" class="section"><a class="anchor-link left" href="#_9-failed-writes-are-reported-on-scala-js"><i class="icofont-laika link">&#xef71;</i></a>9. Failed writes are reported on Scala.js</h3>
+    <p>On Scala.js, a write that Node.js reported as failed used to be treated as successful. <code>ldbc-net</code> now raises the error, so the failure surfaces at the write instead of at a later read.</p>
+    
+    <h3 id="_10-ldbc-testkit-works-with-any-datasource-and-effect" class="section"><a class="anchor-link left" href="#_10-ldbc-testkit-works-with-any-datasource-and-effect"><i class="icofont-laika link">&#xef71;</i></a>10. <code>ldbc-testkit</code> works with any <code>DataSource</code> and effect</h3>
+    <p><code>ldbc-testkit</code> and <code>ldbc-testkit-munit</code> no longer depend on <code>ldbc-connector</code>. They take any <code>ldbc.sql.DataSource[F]</code>, so they test both <code>ldbc-mysql</code> and <code>ldbc-connector</code>, with any effect that has an <code>ldbc.effect.Async</code> instance.</p>
+    <ul>
+      <li><strong>Add the driver yourself.</strong> <code>ldbc-testkit</code> used to bring in <code>ldbc-connector</code>. Add <code>ldbc-mysql</code> (or <code>ldbc-connector</code>) to the test dependencies.</li>
+      <li><strong><code>LdbcSuite#dataSource</code> is a <code>DataSource[IO]</code>.</strong> Overriding it with a <code>MySQLDataSource[IO, Unit]</code> of either driver still compiles.</li>
+      <li><strong><code>RollbackHandler.resource</code> returns an <code>ldbc.effect.Resource</code></strong> instead of a <code>cats.effect.Resource</code>, and requires an <code>ldbc.effect.Async[F]</code> instance (for <code>IO</code>, <code>import ldbc.catseffect.given</code>). Call <code>.use</code> on it as before, or convert it with <code>ldbc.catseffect.toIOResource</code>. An effect other than <code>IO</code>, <code>Task</code> or <code>Fx</code> (an arbitrary <code>F[_]: cats.effect.Async</code>) is no longer supported.</li>
+      <li><strong>For effects other than <code>IO</code></strong>, extend the new <code>LdbcFunSuite[F]</code> and implement <code>unsafeToFuture</code>, which tells MUnit how to run an <code>F</code> value. <code>RollbackHandler.connection</code> gives the rolled-back connection itself, for building the connector of a bridge such as <code>ldbc.future.Connector.fromConnection</code>.</li>
+    </ul>
+    
+    <h3 id="ldbc-mysql-s-parameter-is-a-new-implementation-for-the-effect-agnostic-driver" class="section"><a class="anchor-link left" href="#ldbc-mysql-s-parameter-is-a-new-implementation-for-the-effect-agnostic-driver"><i class="icofont-laika link">&#xef71;</i></a><code>ldbc-mysql</code>&#39;s <code>Parameter</code> is a new implementation for the effect-agnostic driver</h3>
+    <p><code>ldbc.mysql.data.Parameter</code> follows the same design as <code>ldbc-connector</code>&#39;s <code>Parameter</code> (which became a <code>sealed trait</code> with <code>sql</code> removed in 0.8.0). Turning a string into a SQL literal is done only through <code>ldbc.mysql.data.QueryRenderer</code>, and <code>Parameter</code> itself only exposes a sql_mode-independent <code>toString</code> (for diagnostics). This is an internal API of the new <code>ldbc-mysql</code> module and does not affect typical user code.</p>
+    
+    <h3 id="dependencies" class="section"><a class="anchor-link left" href="#dependencies"><i class="icofont-laika link">&#xef71;</i></a>Dependencies</h3>
+    <p>When using the <code>ldbc-mysql</code> effect bridges, the following are additionally required.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Effect</th>
+          <th>Main additional dependencies</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Cats Effect</td>
+          <td><code>cats-effect</code> / <code>fs2</code> (brought in transitively by <code>ldbc-cats-effect</code>)</td>
+        </tr>
+        <tr>
+          <td>ZIO</td>
+          <td><code>zio</code> / <code>zio-streams</code> (brought in transitively by <code>ldbc-zio</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3 id="unchanged" class="section"><a class="anchor-link left" href="#unchanged"><i class="icofont-laika link">&#xef71;</i></a>Unchanged</h3>
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>0.8.x</th>
+          <th>0.9.0</th>
         </tr>
       </thead>
       <tbody>
@@ -490,96 +783,203 @@
         <tr>
           <td>Scala versions</td>
           <td>3.3.x / 3.8.x</td>
-          <td>unchanged</td>
+          <td>3.3.x / 3.9.x</td>
         </tr>
       </tbody>
     </table>
     
-    <h2 id="deprecated-apis" class="section"><a class="anchor-link left" href="#deprecated-apis"><i class="icofont-laika link">&#xef71;</i></a>Deprecated APIs</h2>
-    <p>The following APIs deprecated in 0.7.0 remain available in 0.8.0, but are scheduled for removal in a future version.</p>
+    <h2 id="behaviour-changes-and-new-settings" class="section"><a class="anchor-link left" href="#behaviour-changes-and-new-settings"><i class="icofont-laika link">&#xef71;</i></a>Behaviour Changes and New Settings</h2>
+    <p>These do not require code changes, but they change what you observe or add settings.</p>
+    <p><strong>Connections</strong></p>
+    <ul>
+      <li><strong>Login timeout</strong>: <code>MySQLConfig</code> / <code>MySQLDataSource</code> / <code>Connection</code> gain <code>loginTimeout</code> (<code>setLoginTimeout</code>), which bounds the handshake once the TCP connection is established (the server&#39;s greeting, TLS and authentication). As in MySQL Connector/J there is no limit by default. <code>readTimeout</code> now also bounds waiting for the greeting. <code>ldbc-connector</code> has the same setting.</li>
+      <li><strong><code>DataSource#withLoginTimeout</code></strong>: the <code>ldbc.sql.DataSource</code> SPI gains <code>withLoginTimeout</code>, next to <code>withConnectTimeout</code>. A pool calls it so that a connection attempt it has given up on still ends; implementations that cannot bound the handshake keep the default, which returns the data source unchanged.</li>
+      <li><strong>Older servers and proxies</strong>: the client now requests only the capabilities the server announces, so servers or proxies without <code>CLIENT_DEPRECATE_EOF</code> (MySQL before 5.7.5) or <code>CLIENT_QUERY_ATTRIBUTES</code> (MySQL before 8.0.23) are read correctly, including server-side prepared statements.</li>
+    </ul>
+    <p><strong>Statements and results</strong></p>
+    <ul>
+      <li><strong>Multiple results</strong>: results after the first one, such as the result sets of a <code>CALL</code>, are kept and handed out through <code>getMoreResults</code> / <code>getResultSet</code> / <code>getUpdateCount</code>, as in MySQL Connector/J. A <code>CallableStatement</code> no longer returns its first result set twice.</li>
+      <li><strong><code>CallableStatement</code> batches</strong>: <code>addBatch</code> / <code>executeBatch</code> now work for <code>CALL</code>. As in Connector/J, a batch is refused when output parameters are registered.</li>
+      <li><strong>Metadata</strong>: <code>supportsResultSetConcurrency</code> answers <code>false</code> for <code>CONCUR_UPDATABLE</code>, since updatable result sets are not implemented. <code>getColumnDisplaySize</code> / <code>getPrecision</code> now report the column length (they used to report a fixed field of the protocol), and column flags such as <code>AUTO_INCREMENT</code> are read in full.</li>
+    </ul>
+    <p><strong>Cats Effect imports</strong></p>
+    <ul>
+      <li>With <code>ldbc-mysql</code>, write <code>import ldbc.catseffect.{ *, given }</code>: the <code>Concurrent[IO]</code> instance the driver runs on is a <code>given</code>, which a wildcard import does not bring in.</li>
+    </ul>
+    <p><strong>Connection pool</strong></p>
+    <ul>
+      <li>See <a href="reference/Pooling.html">Connection Pooling</a> for how <code>connectionTimeout</code> now also bounds establishing a connection, the new <code>PoolStatus.creating</code>, retries within the acquisition window, and the circuit breaker counting consecutive failures.</li>
+    </ul>
+    
+    <h2 id="migration-guide" class="section"><a class="anchor-link left" href="#migration-guide"><i class="icofont-laika link">&#xef71;</i></a>Migration Guide</h2>
+    
+    <h3 id="keep-using-ldbc-connector" class="section"><a class="anchor-link left" href="#keep-using-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>Keep using <code>ldbc-connector</code></h3>
+    <p><code>ldbc-connector</code>&#39;s <code>MySQLDataSource</code> / <code>Connector</code> / pooling APIs are the same as in 0.8.x. Start by bumping the version.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p>Then update the places matching these three items from &quot;Breaking Changes&quot;. For most projects this completes the migration.</p>
+    <ol class="arabic">
+      <li><code>datasource.getConnection.use { ... }</code> → add <code>import ldbc.connector.syntax.*</code> and use <code>datasource.use { ... }</code></li>
+      <li>Using <code>query.stream</code> → with <code>ldbc-connector</code>, nothing to do as long as you have <code>import ldbc.connector.*</code>. With <code>ldbc-mysql</code>, add <code>ldbc-cats-effect</code> and <code>import ldbc.catseffect.*</code></li>
+      <li>Requiring <code>Sync[DBIO]</code> → likewise <code>import ldbc.catseffect.*</code></li>
+    </ol>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// If 2 or 3 applies
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    
+    <h3 id="migrate-to-the-effect-agnostic-driver-ldbc-mysql" class="section"><a class="anchor-link left" href="#migrate-to-the-effect-agnostic-driver-ldbc-mysql"><i class="icofont-laika link">&#xef71;</i></a>Migrate to the effect-agnostic driver (<code>ldbc-mysql</code>)</h3>
+    <p>Add <code>ldbc-mysql</code> and a bridge module depending on the effect you use.</p>
+    <p><strong>Cats Effect (<code>IO</code>):</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span>         % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p><strong>ZIO (<code>Task</code>):</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p><strong><code>scala.concurrent.Future</code>:</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span>    % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>  % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-future&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p>On the code side, replace <code>import ldbc.connector.*</code> with the corresponding bridge (<code>ldbc.catseffect.Connector</code> / <code>ldbc.zio.Connector</code> / <code>ldbc.future.Connector</code>) and <code>ldbc.mysql.MySQLDataSource</code>. Query building (<code>sql&quot;...&quot;</code> / <code>query</code> / <code>readOnly</code> / <code>commit</code>, etc.) is shared and needs no changes.</p>
+    
+    <h4 id="api-mapping-from-ldbc-connector" class="section"><a class="anchor-link left" href="#api-mapping-from-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>API mapping from <code>ldbc-connector</code></h4>
+    <p>Most of <code>MySQLDataSource</code> / <code>MySQLConfig</code> keeps the same names (<code>build</code>, <code>fromConfig</code>, <code>setHost</code> … <code>setUseServerPrepStmts</code>, <code>setPlugins</code>, <code>withBefore</code> / <code>withAfter</code>, and so on). The following differ.</p>
+    <p><strong>Pooling</strong> moved out of the driver into the separate module <code>ldbc-pool</code> (<code>&quot;io.github.takapi327&quot; %%% &quot;ldbc-pool&quot; % &quot;0.9.0&quot;</code>). The pool settings are no longer part of <code>MySQLConfig</code>; they are fields of <code>ldbc.pool.ConnectionPoolConfig</code>, and the pool is built over a <code>MySQLDataSource</code>.</p>
     <table>
       <thead>
         <tr>
-          <th>API</th>
-          <th>Deprecated in</th>
-          <th>Replacement</th>
+          <th><code>ldbc-connector</code></th>
+          <th><code>ldbc-mysql</code> + <code>ldbc-pool</code></th>
         </tr>
       </thead>
       <tbody>
         <tr>
-          <td><code>sc(identifier)</code></td>
-          <td>0.7.0</td>
-          <td><code>ident(identifier)</code></td>
+          <td><code>MySQLDataSource.pooling[F](config, metricsTracker, plugins)</code></td>
+          <td><code>PooledDataSource.fromDataSource[F](poolConfig, MySQLDataSource.fromConfig[F](config).setPlugins(...), metricsTracker)</code></td>
         </tr>
         <tr>
-          <td><code>Connection.fromSocketGroup(...)</code></td>
-          <td>0.7.0</td>
-          <td><code>Connection.fromNetwork(...)</code></td>
+          <td><code>MySQLDataSource.poolingWithBeforeAfter[F](config, ..., before, after)</code></td>
+          <td><code>PooledDataSource.fromDataSourceWithBeforeAfter[F](poolConfig, dataSource, before, after)</code></td>
         </tr>
         <tr>
-          <td><code>SSL.fromKeyStoreFile(java.nio.file.Path, ...)</code></td>
-          <td>0.7.0</td>
-          <td><code>SSL.fromKeyStoreFile(fs2.io.file.Path, ...)</code></td>
+          <td><code>config.setMinConnections(n)</code> / <code>setMaxConnections(n)</code></td>
+          <td><code>ConnectionPoolConfig(minConnections = n, maxConnections = m)</code> (both required)</td>
+        </tr>
+        <tr>
+          <td><code>setConnectionTimeout</code> / <code>setIdleTimeout</code> / <code>setMaxLifetime</code> / <code>setValidationTimeout</code></td>
+          <td><code>connectionTimeout</code> / <code>idleTimeout</code> / <code>maxLifetime</code> / <code>validationTimeout</code></td>
+        </tr>
+        <tr>
+          <td><code>setLeakDetectionThreshold</code> / <code>setKeepaliveTime</code></td>
+          <td><code>leakDetectionThreshold</code> / <code>keepaliveTime</code> (<code>Option[FiniteDuration]</code>)</td>
+        </tr>
+        <tr>
+          <td><code>setMaintenanceInterval</code> / <code>setAdaptiveSizing</code> / <code>setAdaptiveInterval</code> / <code>setAliveBypassWindow</code> / <code>setPoolName</code></td>
+          <td><code>maintenanceInterval</code> / <code>adaptiveSizing</code> / <code>adaptiveInterval</code> / <code>aliveBypassWindow</code> / <code>poolName</code></td>
+        </tr>
+        <tr>
+          <td><code>setConnectionTestQuery(query)</code></td>
+          <td>The <code>connectionTestQuery = Some(query)</code> argument of <code>PooledDataSource.fromDataSource</code></td>
+        </tr>
+        <tr>
+          <td><code>setLogPoolState(true)</code> / <code>setPoolStateLogInterval(d)</code></td>
+          <td><code>debug = true</code>; the pool state is logged every <code>maintenanceInterval</code></td>
         </tr>
       </tbody>
     </table>
-    <p>See the <a href="https://takapi327.github.io/ldbc/0.7/en/migration-notes.html">0.7.x migration notes</a> for how to migrate.</p>
+    <p><code>PooledDataSource.fromDataSource</code> returns an <code>ldbc.effect.Resource</code>. With Cats Effect, turn it into a <code>cats.effect.Resource</code> with <code>ldbc.catseffect.toIOResource</code>:</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.{ </span><span class="type-name">MySQLConfig</span><span>, </span><span class="type-name">MySQLDataSource</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span> }
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">dataSource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">fromConfig</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(</span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">5</span><span>, </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">10</span><span>)
+
+</span><span class="identifier">toIOResource</span><span>(</span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>, </span><span class="identifier">dataSource</span><span>)).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
+  </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>)
+  ...
+}</span></code></pre>
+    <p>See <a href="reference/Pooling.html">Connection Pooling</a> for the settings themselves.</p>
+    <p><strong>Network settings</strong> moved from fs2 to <code>ldbc-net</code>, so these are not source-compatible.</p>
+    <table>
+      <thead>
+        <tr>
+          <th><code>ldbc-connector</code></th>
+          <th><code>ldbc-mysql</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ldbc.connector.SSL</code></td>
+          <td><code>ldbc.net.SSL</code> (<code>None</code> / <code>Trusted</code> / <code>System</code>, plus <code>SSL.Custom(...)</code>)</td>
+        </tr>
+        <tr>
+          <td><code>SSL.fromKeyStoreFile</code> / <code>fromKeyStoreResource</code> / <code>fromKeyStore</code> / <code>fromSSLContext</code> (JVM)</td>
+          <td>The same names on <code>ldbc.net.SSL</code> (JVM only)</td>
+        </tr>
+        <tr>
+          <td><code>SSL.fromSecureContext</code> (Scala.js)</td>
+          <td>No counterpart; use <code>SSL.Custom(TrustSource.FromPemCerts(...))</code> for a custom CA</td>
+        </tr>
+        <tr>
+          <td><code>ssl.withTLSParameters(TLSParameters(...))</code></td>
+          <td>No counterpart. The TLS versions can be chosen with <code>SSL.Custom(trust, tlsVersions = List(&quot;TLSv1.3&quot;))</code> (not on Scala Native); other fs2 <code>TLSParameters</code> settings cannot be set</td>
+        </tr>
+        <tr>
+          <td><code>ssl.withFallback(true)</code></td>
+          <td>No counterpart. When TLS is requested and the server does not support it, the connection fails</td>
+        </tr>
+        <tr>
+          <td><code>setSocketOptions(List(SocketOption.noDelay(true), ...))</code> (fs2 <code>SocketOption</code>)</td>
+          <td><code>setSocketOptions(SocketOptions(noDelay = true, keepAlive = ..., sendBufferSize = ..., receiveBufferSize = ...))</code> (<code>ldbc.net.SocketOptions</code>)</td>
+        </tr>
+        <tr>
+          <td>(no TCP connect timeout)</td>
+          <td><code>setConnectTimeout(d)</code> (new)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The supported TLS settings differ by platform; see <a href="reference/Platforms.html">Platform Support</a>.</p>
+    <p><strong>Telemetry and logging</strong></p>
+    <table>
+      <thead>
+        <tr>
+          <th><code>ldbc-connector</code></th>
+          <th><code>ldbc-mysql</code></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>given TracerProvider[F]</code> / <code>given MeterProvider[F]</code> (otel4s) required by <code>pooling</code></td>
+          <td>Not required. Pass the tracer and meter to the data source and the pool explicitly</td>
+        </tr>
+        <tr>
+          <td><code>setTracer(tracer)</code> with an otel4s <code>Tracer</code></td>
+          <td><code>setTracer(tracer)</code> with an <code>ldbc.telemetry.Tracer</code>; from otel4s: <code>Otel4sTelemetry.tracerProvider(otel.tracerProvider).tracer(name).get</code> (<code>ldbc-otel4s</code>)</td>
+        </tr>
+        <tr>
+          <td><code>Connector.fromDataSource(dataSource, Some(logHandler))</code></td>
+          <td><code>Connector.fromDataSource(dataSource, logHandler)</code> (not wrapped in <code>Option</code>)</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>See <a href="reference/Telemetry.html">Telemetry</a> for the details.</p>
     
-    <h2 id="migration-guide" class="section"><a class="anchor-link left" href="#migration-guide"><i class="icofont-laika link">&#xef71;</i></a>Migration Guide</h2>
-    
-    <h3 id="update-your-dependencies" class="section"><a class="anchor-link left" href="#update-your-dependencies"><i class="icofont-laika link">&#xef71;</i></a>Update your dependencies</h3>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span>       % </span><span class="string-literal">&quot;0.8.0&quot;</span><span>
-</span><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.0&quot;</span></code></pre>
-    <p>Use <code>%%%</code> for cross-platform builds.</p>
-    
-    <h3 id="replace-references-to-parameter-sql" class="section"><a class="anchor-link left" href="#replace-references-to-parameter-sql"><i class="icofont-laika link">&#xef71;</i></a>Replace references to <code>Parameter#sql</code></h3>
-    <p><strong>Before (0.7.x):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">literal</span><span>: </span><span class="type-name">String</span><span> = </span><span class="identifier">parameter</span><span>.</span><span class="identifier">sql</span></code></pre>
-    <p><strong>After (0.8.0):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">display</span><span>: </span><span class="type-name">String</span><span> = </span><span class="identifier">parameter</span><span>.</span><span class="identifier">toString</span></code></pre>
-    <p><code>toString</code> is for display and diagnostics. Do not use it to assemble SQL for execution. To build SQL dynamically, use placeholders with <code>setXxx</code>, or the enquote API.</p>
-    
-    <h3 id="fix-code-that-constructs-sqlexception-directly" class="section"><a class="anchor-link left" href="#fix-code-that-constructs-sqlexception-directly"><i class="icofont-laika link">&#xef71;</i></a>Fix code that constructs <code>SQLException</code> directly</h3>
-    <p><strong>Before (0.7.x):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="type-name">SQLException</span><span>(
-  </span><span class="identifier">message</span><span> = </span><span class="string-literal">&quot;...&quot;</span><span>,
-  </span><span class="identifier">sql</span><span>     = </span><span class="type-name">Some</span><span>(</span><span class="identifier">sql</span><span>),
-  </span><span class="identifier">params</span><span>  = </span><span class="identifier">params</span><span>
-)</span></code></pre>
-    <p><strong>After (0.8.0):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="type-name">SQLException</span><span>(
-  </span><span class="identifier">message</span><span> = </span><span class="string-literal">&quot;...&quot;</span><span>,
-  </span><span class="identifier">sql</span><span>     = </span><span class="type-name">Some</span><span>(</span><span class="identifier">sql</span><span>)
-)</span></code></pre>
-    
-    <h3 id="revisit-telemetry-that-relied-on-error-parameter" class="section"><a class="anchor-link left" href="#revisit-telemetry-that-relied-on-error-parameter"><i class="icofont-laika link">&#xef71;</i></a>Revisit telemetry that relied on <code>error.parameter.*</code></h3>
-    <p>Bound-value attributes are no longer emitted. Use the <code>db.query.text</code> attribute to identify a query. See <a href="reference/Telemetry.html">Telemetry</a> for how query text is sanitized.</p>
-    
-    <h3 id="assemble-sql-with-dynamic-identifiers-safely" class="section"><a class="anchor-link left" href="#assemble-sql-with-dynamic-identifiers-safely"><i class="icofont-laika link">&#xef71;</i></a>Assemble SQL with dynamic identifiers safely</h3>
-    <p><strong>Inside the <code>sql</code> interpolator (as before):</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="string-literal">sql&quot;SELECT * FROM </span><span class="substitution">${ident(tableName)}</span><span class="string-literal">&quot;</span></code></pre>
-    <p><strong>When you need the standard JDBC API:</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">for</span><span>
-  </span><span class="identifier">stmt</span><span>      &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
-  </span><span class="identifier">isSimple</span><span>  &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">isSimpleIdentifier</span><span>(</span><span class="identifier">tableName</span><span>)
-  </span><span class="identifier">quoted</span><span>    &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">enquoteIdentifier</span><span>(</span><span class="identifier">tableName</span><span>, </span><span class="identifier">alwaysQuote</span><span> = </span><span class="boolean-literal">true</span><span>)
-  </span><span class="identifier">resultSet</span><span> &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">s&quot;SELECT * FROM </span><span class="substitution">$quoted</span><span class="string-literal">&quot;</span><span>)
-</span><span class="keyword">yield</span><span> </span><span class="identifier">resultSet</span></code></pre>
-    
-    <h3 id="use-ldbc-plugin-from-an-sbt-2-project" class="section"><a class="anchor-link left" href="#use-ldbc-plugin-from-an-sbt-2-project"><i class="icofont-laika link">&#xef71;</i></a>Use <code>ldbc-plugin</code> from an sbt 2 project</h3>
-    <p>The <code>project/plugins.sbt</code> declaration is the same as for sbt 1. The artifact matching your sbt version is resolved automatically.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.0&quot;</span><span>)</span></code></pre>
+    <h3 id="enable-telemetry" class="section"><a class="anchor-link left" href="#enable-telemetry"><i class="icofont-laika link">&#xef71;</i></a>Enable telemetry</h3>
+    <p><strong>Cats Effect (otel4s):</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-otel4s&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
+    <p><strong>ZIO (zio-telemetry, JVM only):</strong></p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio-telemetry&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
     
     <h2 id="summary" class="section"><a class="anchor-link left" href="#summary"><i class="icofont-laika link">&#xef71;</i></a>Summary</h2>
-    <p>Migrating to 0.8.x gives you:</p>
+    <p>0.9.x delivers the following.</p>
     <ol class="arabic">
-      <li><strong>Improved security</strong>: the SQL injection in client-side prepared statements under the <code>NO_BACKSLASH_ESCAPES</code> sql_mode is fixed, and escaping is centralised in one place</li>
-      <li><strong>Alignment with the JDBC standard</strong>: enquote APIs matching MySQL Connector/J 9.7.0</li>
-      <li><strong>A smaller disclosure surface</strong>: bound values are no longer emitted in exception messages or telemetry</li>
-      <li><strong>A more correct <code>insert</code></strong>: values no longer shift when the field order of a model differs from its column order</li>
-      <li><strong>sbt 2 support</strong>: <code>ldbc-plugin</code> is usable from both sbt 1 and sbt 2</li>
+      <li><strong>Effect-agnostic</strong>: the <code>Async</code> / <code>Temporal</code> / <code>Concurrent</code> type-class hierarchy lets you handle <code>IO</code> / <code>Task</code> / <code>Future</code> / <code>Fx</code> natively</li>
+      <li><strong>Multi-effect support</strong>: bridges for Cats Effect / ZIO / Future are added. Streaming is also provided natively via fs2 / ZStream</li>
+      <li><strong>Telemetry separation</strong>: a DB-agnostic SPI (<code>ldbc-telemetry</code>) separated from the otel4s / zio-telemetry backends</li>
+      <li><strong>The existing driver stays usable</strong>: <code>ldbc-connector</code> still works in 0.9.x; moving to the effect-agnostic driver is optional</li>
     </ol>
-    <p>The impact on user code is limited to places that used <code>Parameter#sql</code> or the <code>params</code> argument of <code>SQLException</code> directly. Most projects can migrate by updating dependency versions alone.</p>
+    <p>That said, making ldbc effect-agnostic introduced breaking changes in the shared modules (<code>ldbc-sql</code> / <code>ldbc-core</code> / <code>ldbc-dsl</code>). Even projects that keep using <code>ldbc-connector</code> need to update the places that call <code>getConnection</code>, use <code>Query#stream</code>, or require <code>Sync[DBIO]</code>. See &quot;Breaking Changes&quot; below for details. The query-building APIs are unchanged, so the edits are confined to the connection-acquisition and streaming boundaries.</p>
 
     
 <hr class="footer-rule"/>

@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -210,7 +212,11 @@
 
 </span><span class="string-literal">sql&quot;SELECT name, email FROM user WHERE id = </span><span class="substitution">$id</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">query</span><span>[(</span><span class="type-name">String</span><span>, </span><span class="type-name">String</span><span>)].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>]</span></code></pre>
     <p>When we execute the query using a connection, it works without issues.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// Create Connector
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
+</span><span class="comment">// Create Connector
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
 </span><span class="string-literal">sql&quot;SELECT name, email FROM user WHERE id = </span><span class="substitution">$id</span><span class="string-literal">&quot;</span><span>
@@ -258,7 +264,7 @@
 </span><span class="comment">// Create Connector
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
-(</span><span class="string-literal">sql&quot;SELECT name, email FROM user WHERE &quot;</span><span> ++ </span><span class="identifier">in</span><span>(</span><span class="string-literal">&quot;id&quot;</span><span>, </span><span class="identifier">ids</span><span>))
+(</span><span class="string-literal">sql&quot;SELECT name, email FROM user WHERE &quot;</span><span> ++ </span><span class="identifier">in</span><span>(</span><span class="string-literal">sql&quot;id&quot;</span><span>, </span><span class="identifier">ids</span><span>))
   .</span><span class="identifier">query</span><span>[(</span><span class="type-name">String</span><span>, </span><span class="type-name">String</span><span>)]
   .</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>]
   .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>

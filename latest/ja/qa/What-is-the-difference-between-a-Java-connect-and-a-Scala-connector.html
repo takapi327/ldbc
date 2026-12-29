@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -169,9 +171,9 @@
   <p class="header"><a href="#">Q: JavaのコネクトとScalaのコネクタの違いは何ですか？</a></p>
 
   <ul class="nav-list">
-    <li class="level1 nav-node"><a href="#a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-connector-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります">A: Javaのコネクト（jdbc-connector）とScalaのコネクタ（ldbc-connector）は、どちらもデータベースへの接続を提供しますが、以下の点で異なります。</a></li>
+    <li class="level1 nav-node"><a href="#a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-mysql-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります">A: Javaのコネクト（jdbc-connector）とScalaのコネクタ（ldbc-mysql）は、どちらもデータベースへの接続を提供しますが、以下の点で異なります。</a></li>
     <li class="level2 nav-leaf"><a href="#a-javaのコネクト-jdbc-connector">A: Javaのコネクト（jdbc-connector）</a></li>
-    <li class="level2 nav-leaf"><a href="#a-scalaのコネクタ-ldbc-connector">A: Scalaのコネクタ（ldbc-connector）</a></li>
+    <li class="level2 nav-leaf"><a href="#a-scalaのコネクタ-ldbc-mysql">A: Scalaのコネクタ（ldbc-mysql）</a></li>
     <li class="level2 nav-leaf"><a href="#a-主な違い">A: 主な違い</a></li>
     <li class="level1 nav-leaf"><a href="#参考資料">参考資料</a></li>
   </ul>
@@ -184,7 +186,7 @@
 
     <h1 id="q-javaのコネクトとscalaのコネクタの違いは何ですか" class="title">Q: JavaのコネクトとScalaのコネクタの違いは何ですか？</h1>
     
-    <h2 id="a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-connector-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります" class="section"><a class="anchor-link left" href="#a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-connector-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります"><i class="icofont-laika link">&#xef71;</i></a>A: Javaのコネクト（jdbc-connector）とScalaのコネクタ（ldbc-connector）は、どちらもデータベースへの接続を提供しますが、以下の点で異なります。</h2>
+    <h2 id="a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-mysql-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります" class="section"><a class="anchor-link left" href="#a-javaのコネクト-jdbc-connector-とscalaのコネクタ-ldbc-mysql-は-どちらもデータベースへの接続を提供しますが-以下の点で異なります"><i class="icofont-laika link">&#xef71;</i></a>A: Javaのコネクト（jdbc-connector）とScalaのコネクタ（ldbc-mysql）は、どちらもデータベースへの接続を提供しますが、以下の点で異なります。</h2>
     
     <h3 id="a-javaのコネクト-jdbc-connector" class="section"><a class="anchor-link left" href="#a-javaのコネクト-jdbc-connector"><i class="icofont-laika link">&#xef71;</i></a>A: Javaのコネクト（jdbc-connector）</h3>
     <p>Javaのコネクトは、従来のJDBC APIを利用してデータベースに接続します。<br></p>
@@ -208,19 +210,21 @@
 
 </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(()).</span><span class="identifier">commit</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
-    <h3 id="a-scalaのコネクタ-ldbc-connector" class="section"><a class="anchor-link left" href="#a-scalaのコネクタ-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>A: Scalaのコネクタ（ldbc-connector）</h3>
+    <h3 id="a-scalaのコネクタ-ldbc-mysql" class="section"><a class="anchor-link left" href="#a-scalaのコネクタ-ldbc-mysql"><i class="icofont-laika link">&#xef71;</i></a>A: Scalaのコネクタ（ldbc-mysql）</h3>
     <p>Scalaのコネクタは、型安全性と関数型プログラミングを活かしてデータベース接続を管理します。<br></p>
     <ul>
       <li>Cats Effectの<code>Resource</code>や<code>IO</code>を利用し、接続の獲得・解放が安全に行えます。<br></li>
       <li>DSLやクエリビルダーと組み合わせることで、直感的なコードでデータ操作が可能です。<br></li>
-      <li>また、ldbc-connectorはJVMだけでなく、Scala.jsやScala NativeといったJVM以外のプラットフォームでも動作します。<br>
+      <li>また、ldbc-mysqlはJVMだけでなく、Scala.jsやScala NativeといったJVM以外のプラットフォームでも動作します。<br>
       これにより、クロスプラットフォームな開発環境でのデータベース接続が容易に実現できます。</li>
     </ul>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="type-name">DBIO</span><span>
 
-</span><span class="comment">// ldbc-connectorを利用してデータソースを作成する例（JVM, Scala.js, Scala Native対応）
+</span><span class="comment">// ldbc-mysqlを利用してデータソースを作成する例（JVM, Scala.js, Scala Native対応）
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)

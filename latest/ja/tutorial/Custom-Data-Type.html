@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -248,7 +250,7 @@
     
     <h3 id="基本的な使い方-3" class="section"><a class="anchor-link left" href="#基本的な使い方-3"><i class="icofont-laika link">&#xef71;</i></a>基本的な使い方</h3>
     <p>以下のコード例では、<code>Codec</code>を使用して先ほどの<code>Encoder</code>と<code>Decoder</code>を統合した方法を示しています：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Status</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Boolean</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">done</span><span>)(</span><span class="type-name">Status</span><span>(</span><span class="identifier">_</span><span>))</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Status</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Boolean</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="identifier">done</span><span> =&gt; </span><span class="keyword">if</span><span> </span><span class="identifier">done</span><span> </span><span class="keyword">then</span><span> </span><span class="type-name">Status</span><span>.</span><span class="type-name">InActive</span><span> </span><span class="keyword">else</span><span> </span><span class="type-name">Status</span><span>.</span><span class="type-name">Active</span><span>)(</span><span class="identifier">_</span><span>.</span><span class="identifier">done</span><span>)</span></code></pre>
     
     <h3 id="複合型のcodec" class="section"><a class="anchor-link left" href="#複合型のcodec"><i class="icofont-laika link">&#xef71;</i></a>複合型のCodec</h3>
     <p>Codecも複数の型を合成して新しい型を作成することができます：</p>
@@ -275,7 +277,7 @@
     SELECT c.id, c.name, c.country_code, co.code, co.name 
     FROM city c 
     JOIN country co ON c.country_code = co.code
-  &quot;&quot;&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">CityWithCountry</span><span>].</span><span class="identifier">list</span></code></pre>
+  &quot;&quot;&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">CityWithCountry</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>]</span></code></pre>
     <p>上記の例では、クエリの結果から自動的に<code>CityWithCountry</code>オブジェクトが構築されます。ldbcはコンパイル時に型を解決し、適切なエンコーダーとデコーダーを生成します。</p>
     
     <h2 id="大きなオブジェクトの扱い" class="section"><a class="anchor-link left" href="#大きなオブジェクトの扱い"><i class="icofont-laika link">&#xef71;</i></a>大きなオブジェクトの扱い</h2>
@@ -335,7 +337,7 @@
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">UserId</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">email</span><span>: </span><span class="type-name">Email</span><span>, </span><span class="identifier">status</span><span>: </span><span class="type-name">Status</span><span>)
 </span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
   </span><span class="comment">// ユーザーID用のCodec
-</span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">UserId</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Long</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="identifier">_</span><span>.</span><span class="identifier">value</span><span>)
+</span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">UserId</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Long</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">unapply</span><span>)
   
   </span><span class="comment">// メールアドレス用のCodec
 </span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Email</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">Email</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="type-name">Email</span><span>.</span><span class="identifier">unapply</span><span>)

@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="index.html">はじめに</a></li>
     <li class="level2 active nav-leaf"><a href="#">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -185,7 +187,6 @@
     <li class="level2 nav-leaf"><a href="#com-ping">COM PING</a></li>
     <li class="level2 nav-leaf"><a href="#com-change-user">COM CHANGE USER</a></li>
     <li class="level2 nav-leaf"><a href="#com-reset-connection">COM RESET CONNECTION</a></li>
-    <li class="level2 nav-leaf"><a href="#com-set-option">COM SET OPTION</a></li>
     <li class="level1 nav-node"><a href="#バッチコマンド">バッチコマンド</a></li>
     <li class="level2 nav-leaf"><a href="#statementとpreparedstatementの違い">StatementとPreparedStatementの違い</a></li>
     <li class="level1 nav-leaf"><a href="#ストアドプロシージャの実行">ストアドプロシージャの実行</a></li>
@@ -212,9 +213,15 @@
     今後このコネクタを使用してより高レイヤーのAPIを提供する予定です。また既存の高レイヤーのAPIとの互換性を持たせることも予定しています。</p>
     <p>使用するにはプロジェクトに以下の依存関係を設定する必要があります。</p>
     <p><strong>JVM</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+)</span></code></pre>
     <p><strong>JS/Native</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+)</span></code></pre>
     <p><strong>サポートバージョン</strong></p>
     <p>現在のバージョンは以下のバージョンのMySQLをサポートしています。</p>
     <ul>
@@ -227,7 +234,9 @@
     <h2 id="接続" class="section"><a class="anchor-link left" href="#接続"><i class="icofont-laika link">&#xef71;</i></a>接続</h2>
     <p>ldbcコネクタを使用してMySQLへの接続を行うためには、<code>MySQLDataSource</code>を使用します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](
@@ -318,15 +327,18 @@
       </tbody>
     </table>
     <p><code>MySQLDataSource</code>から<code>Connector</code>を作成してデータベース操作を実行します。<code>Connector</code>は<code>DBIO</code>モナドを実際のデータベース操作に変換するインターフェースです。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="comment">// Connectorを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
 </span><span class="comment">// DBIOを実行
 </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">unsafe</span><span>.</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
-    <p>また、低レベルのConnection APIを使用する必要がある場合は、<code>getConnection</code>を使用して<code>Resource</code>を取得できます：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <p>また、低レベルのConnection APIを直接使用する必要がある場合は、<code>ldbc.mysql.syntax.*</code>の<code>use</code>拡張メソッドでコネクションを取得できます：</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*
+
+</span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="comment">// Connection APIを直接使用
 </span><span>}</span></code></pre>
     
@@ -357,6 +369,16 @@
   </span><span class="identifier">name</span><span> </span><span class="type-name">VARCHAR</span><span>(</span><span class="number-literal">255</span><span>) </span><span class="keyword">NOT</span><span> </span><span class="literal-value">NULL</span><span>,
   </span><span class="identifier">age</span><span> </span><span class="type-name">INT</span><span> </span><span class="literal-value">NULL</span><span>
 );</span></code></pre>
+    <p>以降の例では、MySQL 固有の<code>LdbcConnection</code>（<code>Statement</code>/<code>PreparedStatement</code>の生成メソッドを提供）を<code>ldbc.mysql.Connection</code>ファクトリで取得し、<code>use</code>で利用します。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">Connection</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">telemetry</span><span>.</span><span class="type-name">Tracer</span><span>
+
+</span><span class="keyword">given</span><span> </span><span class="type-name">Tracer</span><span>[</span><span class="type-name">IO</span><span>] = </span><span class="type-name">Tracer</span><span>.</span><span class="identifier">noop</span><span>[</span><span class="type-name">IO</span><span>]
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connection</span><span> = </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>, </span><span class="identifier">password</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>), </span><span class="identifier">ssl</span><span> = </span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)</span></code></pre>
     
     <h3 id="statement" class="section"><a class="anchor-link left" href="#statement"><i class="icofont-laika link">&#xef71;</i></a>Statement</h3>
     <p><code>Statement</code>は動的なパラメーターを使用しないSQLを実行するためのAPIです。</p>
@@ -366,33 +388,32 @@
     <h4 id="読み取りクエリ-1" class="section"><a class="anchor-link left" href="#読み取りクエリ-1"><i class="icofont-laika link">&#xef71;</i></a>読み取りクエリ</h4>
     <p>読み取り専用のSQLを実行する場合は<code>executeQuery</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値は<code>ResultSet</code>に格納されて戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>)
-  </span><span class="keyword">yield</span><span>
-    </span><span class="comment">// ResultSetを使用した処理
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span> </span><span class="comment">// ResultSetを使用した処理
 </span><span>}</span></code></pre>
     
     <h4 id="書き込みクエリ-1" class="section"><a class="anchor-link left" href="#書き込みクエリ-1"><i class="icofont-laika link">&#xef71;</i></a>書き込みクエリ</h4>
     <p>書き込みを行うSQLを実行する場合は<code>executeUpdate</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値は影響を受けた行数が戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20)&quot;</span><span>)
-  </span><span class="keyword">yield</span><span>
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span>
 }</span></code></pre>
     
     <h4 id="auto_incrementの値を取得-1" class="section"><a class="anchor-link left" href="#auto_incrementの値を取得-1"><i class="icofont-laika link">&#xef71;</i></a>AUTO_INCREMENTの値を取得</h4>
     <p><code>Statement</code>を使用してクエリ実行後にAUTO_INCREMENTの値を取得する場合は<code>getGeneratedKeys</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値はAUTO_INCREMENTに生成された値が戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20)&quot;</span><span>, </span><span class="type-name">Statement</span><span>.</span><span class="type-name">RETURN_GENERATED_KEYS</span><span>)
-    </span><span class="identifier">gereatedKeys</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">getGeneratedKeys</span><span>()
-  </span><span class="keyword">yield</span><span>
+    </span><span class="identifier">generatedKeys</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">getGeneratedKeys</span><span>()
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">generatedKeys</span><span>
 }</span></code></pre>
     
     <h4 id="値と識別子のクォート" class="section"><a class="anchor-link left" href="#値と識別子のクォート"><i class="icofont-laika link">&#xef71;</i></a>値と識別子のクォート</h4>
@@ -423,14 +444,14 @@
         </tr>
       </tbody>
     </table>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">literal</span><span>   &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">enquoteLiteral</span><span>(</span><span class="string-literal">&quot;G&#39;Day&quot;</span><span>)              </span><span class="comment">// &#39;G&#39;&#39;Day&#39;
 </span><span>    </span><span class="identifier">quoted</span><span>    &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">enquoteIdentifier</span><span>(</span><span class="string-literal">&quot;my table&quot;</span><span>, </span><span class="boolean-literal">false</span><span>) </span><span class="comment">// `my table`
 </span><span>    </span><span class="identifier">nchar</span><span>     &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">enquoteNCharLiteral</span><span>(</span><span class="string-literal">&quot;Hello&quot;</span><span>)         </span><span class="comment">// N&#39;Hello&#39;
 </span><span>    </span><span class="identifier">isSimple</span><span>  &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">isSimpleIdentifier</span><span>(</span><span class="string-literal">&quot;user_name&quot;</span><span>)      </span><span class="comment">// true
-</span><span>  </span><span class="keyword">yield</span><span>
+</span><span>  </span><span class="keyword">yield</span><span> </span><span class="identifier">isSimple</span><span>
 }</span></code></pre>
     <p><code>isSimpleIdentifier</code>はMySQLの規則に従い、<code>[0-9a-zA-Z$_]</code>と<code>U+0080</code>以上の拡張文字のみで構成され、数字のみではなく、64文字以内で、予約語でないものを単純な識別子と判定します。</p>
     <p><code>ANSI_QUOTES</code> sql_modeが有効な場合、識別子のクォート文字はバッククォートではなく<code>&quot;</code>になります。</p>
@@ -454,7 +475,7 @@
     
     <h4 id="client-preparedstatement" class="section"><a class="anchor-link left" href="#client-preparedstatement"><i class="icofont-laika link">&#xef71;</i></a>Client PreparedStatement</h4>
     <p><code>Connection</code>の<code>clientPreparedStatement</code>メソッドを使用して<code>Client PreparedStatement</code>を構築します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users WHERE id = ?&quot;</span><span>)
     ...
@@ -463,7 +484,7 @@
     
     <h4 id="server-preparedstatement" class="section"><a class="anchor-link left" href="#server-preparedstatement"><i class="icofont-laika link">&#xef71;</i></a>Server PreparedStatement</h4>
     <p><code>Connection</code>の<code>serverPreparedStatement</code>メソッドを使用して<code>Server PreparedStatement</code>を構築します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">serverPreparedStatement</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users WHERE id = ?&quot;</span><span>)
     ...
@@ -473,13 +494,12 @@
     <h4 id="読み取りクエリ-2" class="section"><a class="anchor-link left" href="#読み取りクエリ-2"><i class="icofont-laika link">&#xef71;</i></a>読み取りクエリ</h4>
     <p>読み取り専用のSQLを実行する場合は<code>executeQuery</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値は<code>ResultSet</code>に格納されて戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users WHERE id = ?&quot;</span><span>) </span><span class="comment">// or conn.serverPreparedStatement(&quot;SELECT * FROM users WHERE id = ?&quot;)
 </span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">setLong</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="number-literal">1</span><span>)
     </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeQuery</span><span>()
-  </span><span class="keyword">yield</span><span>
-    </span><span class="comment">// ResultSetを使用した処理
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span> </span><span class="comment">// ResultSetを使用した処理
 </span><span>}</span></code></pre>
     <p>動的なパラメーターを使用する場合は<code>setXXX</code>メソッドを使用してパラメーターを設定します。
     <code>setXXX</code>メソッドは<code>Option</code>型を使用することもできます。<code>None</code>が渡された場合パラメーターにはNULLがセットされます。</p>
@@ -581,7 +601,7 @@
     <h4 id="書き込みクエリ-2" class="section"><a class="anchor-link left" href="#書き込みクエリ-2"><i class="icofont-laika link">&#xef71;</i></a>書き込みクエリ</h4>
     <p>書き込みを行うSQLを実行する場合は<code>executeUpdate</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値は影響を受けた行数が戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;</span><span>) </span><span class="comment">// or conn.serverPreparedStatement(&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;)
 </span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;Alice&quot;</span><span>)
@@ -593,7 +613,7 @@
     <h4 id="auto_incrementの値を取得-2" class="section"><a class="anchor-link left" href="#auto_incrementの値を取得-2"><i class="icofont-laika link">&#xef71;</i></a>AUTO_INCREMENTの値を取得</h4>
     <p>クエリ実行後にAUTO_INCREMENTの値を取得する場合は<code>getGeneratedKeys</code>メソッドを使用します。</p>
     <p>クエリを実行した結果MySQLサーバーから返される値はAUTO_INCREMENTに生成された値が戻り値として返却されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;</span><span>, </span><span class="type-name">Statement</span><span>.</span><span class="type-name">RETURN_GENERATED_KEYS</span><span>) </span><span class="comment">// or conn.serverPreparedStatement(&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;, Statement.RETURN_GENERATED_KEYS)
 </span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;Alice&quot;</span><span>)
@@ -611,9 +631,9 @@
     <p><code>next</code>メソッドは次のレコードが存在する場合は<code>true</code>を返却し、次のレコードが存在しない場合は<code>false</code>を返却します。</p>
     <p><code>getXXX</code>メソッドはレコードから値を取得するためのAPIです。</p>
     <p><code>getXXX</code>メソッドは取得するカラムのインデックスを指定する方法とカラム名を指定する方法があります。</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">syntax</span><span>.*  </span><span class="comment">// whileM拡張メソッドを有効化
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*  </span><span class="comment">// whileM拡張メソッドを有効化
 </span><span>
-</span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+</span><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span> 
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;SELECT `id`, `name`, `age` FROM users WHERE id = ?&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">setLong</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="number-literal">1</span><span>)
@@ -640,7 +660,7 @@
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setAutoCommit</span><span>(</span><span class="boolean-literal">false</span><span>)
   </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeUpdate</span><span>()
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">commit</span><span>()
-</span><span class="keyword">yield</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">result</span></code></pre>
     <p>もしくは、<code>rollback</code>メソッドを使用してトランザクションをロールバックします。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">for</span><span>
   </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;</span><span>)
@@ -649,7 +669,7 @@
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setAutoCommit</span><span>(</span><span class="boolean-literal">false</span><span>)
   </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeUpdate</span><span>()
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">rollback</span><span>()
-</span><span class="keyword">yield</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">result</span></code></pre>
     <p><code>setAutoCommit</code>メソッドを使用してトランザクションの自動コミットを無効にした場合、コネクションのResourceを解放する際に自動的にロールバックが行われます。</p>
     
     <h3 id="トランザクション分離レベル" class="section"><a class="anchor-link left" href="#トランザクション分離レベル"><i class="icofont-laika link">&#xef71;</i></a>トランザクション分離レベル</h3>
@@ -663,13 +683,13 @@
       <li>SERIALIZABLE</li>
     </ul>
     <p>MySQLのトランザクション分離レベルについては<a href="https://dev.mysql.com/doc/refman/8.0/ja/innodb-transaction-isolation-levels.html">公式ドキュメント</a>を参照してください。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="type-name">Connection</span><span>.</span><span class="type-name">TransactionIsolationLevel</span><span>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Connection</span><span>
 
-</span><span class="identifier">conn</span><span>.</span><span class="identifier">setTransactionIsolation</span><span>(</span><span class="type-name">TransactionIsolationLevel</span><span>.</span><span class="type-name">REPEATABLE_READ</span><span>)</span></code></pre>
+</span><span class="identifier">conn</span><span>.</span><span class="identifier">setTransactionIsolation</span><span>(</span><span class="type-name">Connection</span><span>.</span><span class="type-name">TRANSACTION_REPEATABLE_READ</span><span>)</span></code></pre>
     <p>現在設定されているトランザクション分離レベルを取得するには<code>getTransactionIsolation</code>メソッドを使用します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">for</span><span>
   </span><span class="identifier">isolationLevel</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">getTransactionIsolation</span><span>()
-</span><span class="keyword">yield</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">isolationLevel</span></code></pre>
     
     <h3 id="セーブポイント" class="section"><a class="anchor-link left" href="#セーブポイント"><i class="icofont-laika link">&#xef71;</i></a>セーブポイント</h3>
     <p>より高度なトランザクション管理のために「Savepoint機能」を使用することができます。これにより、データベース操作中に特定のポイントをマークしておくことが可能になり、何か問題が発生した場合にも、そのポイントまでデータベースの状態を巻き戻すことができます。これは、複雑なデータベース操作や、長いトランザクションの中での安全なポイント設定を必要とする場合に特に役立ちます。</p>
@@ -688,7 +708,7 @@
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">for</span><span>
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setAutoCommit</span><span>(</span><span class="boolean-literal">false</span><span>)
   </span><span class="identifier">savepoint</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setSavepoint</span><span>(</span><span class="string-literal">&quot;savepoint1&quot;</span><span>)
-</span><span class="keyword">yield</span><span> </span><span class="identifier">savepoint</span><span>.</span><span class="identifier">getSavepointName</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">savepoint</span><span>.</span><span class="identifier">getSavepointName</span><span>()</span></code></pre>
     <p><strong>セーブポイントのロールバック</strong></p>
     <p>Savepointを使用してトランザクションの一部をロールバックするには、<code>rollback</code>メソッドにSavepointを渡すことでロールバックを行います。
     Savepointを使用して部分的にロールバックをした後、トランザクション全体をコミットするとそのSavepoint以降のトランザクションはコミットされません。</p>
@@ -697,7 +717,7 @@
   </span><span class="identifier">savepoint</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setSavepoint</span><span>(</span><span class="string-literal">&quot;savepoint1&quot;</span><span>)
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">rollback</span><span>(</span><span class="identifier">savepoint</span><span>)
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">commit</span><span>()
-</span><span class="keyword">yield</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">savepoint</span></code></pre>
     <p><strong>セーブポイントのリリース</strong></p>
     <p>Savepointをリリースするには、<code>releaseSavepoint</code>メソッドにSavepointを渡すことでリリースを行います。
     Savepointをリリースした後、トランザクション全体をコミットするとそのSavepoint以降のトランザクションはコミットされます。</p>
@@ -706,7 +726,7 @@
   </span><span class="identifier">savepoint</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">setSavepoint</span><span>(</span><span class="string-literal">&quot;savepoint1&quot;</span><span>)
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">releaseSavepoint</span><span>(</span><span class="identifier">savepoint</span><span>)
   </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">commit</span><span>()
-</span><span class="keyword">yield</span></code></pre>
+</span><span class="keyword">yield</span><span> </span><span class="identifier">savepoint</span></code></pre>
     
     <h2 id="ユーティリティコマンド" class="section"><a class="anchor-link left" href="#ユーティリティコマンド"><i class="icofont-laika link">&#xef71;</i></a>ユーティリティコマンド</h2>
     <p>MySQLにはいくつかのユーティリティコマンドがあります。(<a href="https://dev.mysql.com/doc/dev/mysql-server/latest/page_protocol_command_phase_utility.html">参照</a>)</p>
@@ -762,27 +782,37 @@
         </tr>
       </tbody>
     </table>
+    <p>これらのユーティリティコマンドは、MySQL 固有の<code>LdbcConnection</code>が提供します。<code>ldbc.mysql.Connection</code>ファクトリは<code>Resource[F, LdbcConnection[F]]</code>を返すため、以下の例ではこの<code>connection</code>を使用します（<code>getStatistics</code>/<code>changeUser</code>/<code>resetServerState</code>などは<code>LdbcConnection</code>のメソッドです）。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">Connection</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">telemetry</span><span>.</span><span class="type-name">Tracer</span><span>
+
+</span><span class="keyword">given</span><span> </span><span class="type-name">Tracer</span><span>[</span><span class="type-name">IO</span><span>] = </span><span class="type-name">Tracer</span><span>.</span><span class="identifier">noop</span><span>[</span><span class="type-name">IO</span><span>]
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connection</span><span> = </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>, </span><span class="identifier">password</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>), </span><span class="identifier">ssl</span><span> = </span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)</span></code></pre>
     
     <h3 id="com-quit" class="section"><a class="anchor-link left" href="#com-quit"><i class="icofont-laika link">&#xef71;</i></a>COM QUIT</h3>
     <p><code>COM_QUIT</code>はクライアントが接続を閉じることをサーバーに要求していることを伝えるためのコマンドです。</p>
     <p>ldbcでは<code>Connection</code>の<code>close</code>メソッドを使用して接続を閉じることができます。
     <code>close</code>メソッドを使用すると接続が閉じられるため、その後の処理で接続を使用することはできません。</p>
     <p>※ <code>Connection</code>は<code>Resource</code>を使用してリソース管理を行います。そのため<code>close</code>メソッドを使用してリソースの解放を行う必要はありません。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="identifier">conn</span><span>.</span><span class="identifier">close</span><span>()
 }</span></code></pre>
     
     <h3 id="com-init-db" class="section"><a class="anchor-link left" href="#com-init-db"><i class="icofont-laika link">&#xef71;</i></a>COM INIT DB</h3>
     <p><code>COM_INIT_DB</code>は接続のデフォルト・スキーマを変更するためのコマンドです。</p>
     <p>ldbcでは<code>Connection</code>の<code>setSchema</code>メソッドを使用してデフォルト・スキーマを変更することができます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="identifier">conn</span><span>.</span><span class="identifier">setSchema</span><span>(</span><span class="string-literal">&quot;test&quot;</span><span>)
 }</span></code></pre>
     
     <h3 id="com-statistics" class="section"><a class="anchor-link left" href="#com-statistics"><i class="icofont-laika link">&#xef71;</i></a>COM STATISTICS</h3>
     <p><code>COM_STATISTICS</code>は内部ステータスの文字列を可読形式で取得するためのコマンドです。</p>
     <p>ldbcでは<code>Connection</code>の<code>getStatistics</code>メソッドを使用して内部ステータスの文字列を取得することができます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="identifier">conn</span><span>.</span><span class="identifier">getStatistics</span><span>
 }</span></code></pre>
     <p>取得できるステータスは以下のようになります。</p>
@@ -801,8 +831,8 @@
     <p><code>COM_PING</code>はサーバーが生きているかチェックするためのコマンドです。</p>
     <p>ldbcでは<code>Connection</code>の<code>isValid</code>メソッドを使用してサーバーが生きているかチェックすることができます。
     サーバーが生きている場合は<code>true</code>を返却し、生きていない場合は<code>false</code>を返却します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-  </span><span class="identifier">conn</span><span>.</span><span class="identifier">isValid</span><span>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">isValid</span><span>(</span><span class="number-literal">5</span><span>)
 }</span></code></pre>
     
     <h3 id="com-change-user" class="section"><a class="anchor-link left" href="#com-change-user"><i class="icofont-laika link">&#xef71;</i></a>COM CHANGE USER</h3>
@@ -815,7 +845,7 @@
       <li>etc...</li>
     </ul>
     <p>ldbcでは<code>Connection</code>の<code>changeUser</code>メソッドを使用してユーザーを変更することができます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="identifier">conn</span><span>.</span><span class="identifier">changeUser</span><span>(</span><span class="string-literal">&quot;root&quot;</span><span>, </span><span class="string-literal">&quot;password&quot;</span><span>)
 }</span></code></pre>
     
@@ -827,25 +857,15 @@
       <li>接続を閉じない。</li>
     </ul>
     <p>ldbcでは<code>Connection</code>の<code>resetServerState</code>メソッドを使用してセッションの状態をリセットすることができます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="identifier">conn</span><span>.</span><span class="identifier">resetServerState</span><span>
-}</span></code></pre>
-    
-    <h3 id="com-set-option" class="section"><a class="anchor-link left" href="#com-set-option"><i class="icofont-laika link">&#xef71;</i></a>COM SET OPTION</h3>
-    <p><code>COM_SET_OPTION</code>は現在の接続のオプションを設定するためのコマンドです。</p>
-    <p>ldbcでは<code>Connection</code>の<code>enableMultiQueries</code>メソッドと<code>disableMultiQueries</code>メソッドを使用してオプションを設定することができます。</p>
-    <p><code>enableMultiQueries</code>メソッドを使用すると、複数のクエリを一度に実行することができます。
-    <code>disableMultiQueries</code>メソッドを使用すると、複数のクエリを一度に実行することができなくなります。</p>
-    <p>※ これは、Insert、Update、および Delete ステートメントによるバッチ処理にのみ使用できます。Selectステートメントで使用を行なったとしても、最初のクエリの結果のみが返されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-  </span><span class="identifier">conn</span><span>.</span><span class="identifier">enableMultiQueries</span><span> *&gt; </span><span class="identifier">conn</span><span>.</span><span class="identifier">disableMultiQueries</span><span>
 }</span></code></pre>
     
     <h2 id="バッチコマンド" class="section"><a class="anchor-link left" href="#バッチコマンド"><i class="icofont-laika link">&#xef71;</i></a>バッチコマンド</h2>
     <p>ldbcではバッチコマンドを使用して複数のクエリを一度に実行することができます。
     バッチコマンドを使用することで、複数のクエリを一度に実行することができるため、ネットワークラウンドトリップの回数を減らすことができます。</p>
     <p>バッチコマンドを使用するには<code>Statement</code>または<code>PreparedStatement</code>の<code>addBatch</code>メソッドを使用してクエリを追加し、<code>executeBatch</code>メソッドを使用してクエリを実行します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20)&quot;</span><span>)
@@ -860,14 +880,14 @@
     <p>上記の例では、<code>Alice</code>のデータは1行追加され、<code>Bob</code>のデータも1行追加されるため、戻り値は<code>List(1, 1)</code>となります。</p>
     <p>バッチコマンドを実行した後は、今まで<code>addBatch</code>メソッドで追加したクエリがクリアされます。</p>
     <p>手動でクリアする場合は<code>clearBatch</code>メソッドを使用してクリアを行います。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">clearBatch</span><span>()
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Bob&#39;, 30)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeBatch</span><span>()
-  </span><span class="keyword">yield</span><span>
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">statement</span><span>
 }</span></code></pre>
     <p>上記の例では、<code>Alice</code>のデータは追加されませんが、<code>Bob</code>のデータは追加されます。</p>
     
@@ -876,19 +896,16 @@
     <p><code>Statement</code>を使用してINSERT文をバッチコマンドで実行した場合、複数のクエリが一度に実行されます。
     しかし、<code>PreparedStatement</code>を使用してINSERT文をバッチコマンドで実行した場合、1つのクエリが実行されます。</p>
     <p>例えば、以下のクエリをバッチコマンドで実行した場合、<code>Statement</code>を使用しているため、複数のクエリが一度に実行されます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (&#39;Bob&#39;, 30)&quot;</span><span>)
     </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeBatch</span><span>()
   </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span>
-}
-
-</span><span class="comment">// 実行されるクエリ
-// INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20);INSERT INTO users (name, age) VALUES (&#39;Bob&#39;, 30);</span></code></pre>
+}</span></code></pre>
     <p>しかし、以下のクエリをバッチコマンドで実行した場合、<code>PreparedStatement</code>を使用しているため、1つのクエリが実行されます。</p>
-    <pre><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">statement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">clientPreparedStatement</span><span>(</span><span class="string-literal">&quot;INSERT INTO users (name, age) VALUES (?, ?)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;Alice&quot;</span><span>)
@@ -899,10 +916,7 @@
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">addBatch</span><span>()
     </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">statement</span><span>.</span><span class="identifier">executeBatch</span><span>()
   </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span>
-}
-
-</span><span class="comment">// 実行されるクエリ
-// INSERT INTO users (name, age) VALUES (&#39;Alice&#39;, 20), (&#39;Bob&#39;, 30);</span></code></pre>
+}</span></code></pre>
     <p>これは、<code>PreparedStatement</code>を使用している場合、クエリのパラメーターを設定した後に<code>addBatch</code>メソッドを使用することで、1つのクエリに複数のパラメーターを設定することができるためです。</p>
     
     <h2 id="ストアドプロシージャの実行" class="section"><a class="anchor-link left" href="#ストアドプロシージャの実行"><i class="icofont-laika link">&#xef71;</i></a>ストアドプロシージャの実行</h2>
@@ -920,7 +934,7 @@
     </span><span class="keyword">SELECT</span><span> </span><span class="identifier">CONCAT</span><span>(</span><span class="string-literal">&#39;zyxw&#39;</span><span>, </span><span class="identifier">inputParam</span><span>);
 </span><span class="keyword">END</span></code></pre>
     <p>上記のストアドプロシージャを実行する場合は以下のようになります。</p>
-    <pre><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">callableStatement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">prepareCall</span><span>(</span><span class="string-literal">&quot;CALL demoSp(?, ?)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;abcdefg&quot;</span><span>)
@@ -932,18 +946,19 @@
           </span><span class="keyword">case</span><span> </span><span class="type-name">Some</span><span>(</span><span class="identifier">rs</span><span>) =&gt; </span><span class="type-name">IO</span><span>.</span><span class="identifier">pure</span><span>(</span><span class="identifier">rs</span><span>)
           </span><span class="keyword">case</span><span> </span><span class="type-name">None</span><span>     =&gt; </span><span class="type-name">IO</span><span>.</span><span class="identifier">raiseError</span><span>(</span><span class="keyword">new</span><span> </span><span class="type-name">Exception</span><span>(</span><span class="string-literal">&quot;No result set&quot;</span><span>))
         }
-      </span><span class="keyword">yield</span><span> </span><span class="identifier">resultSet</span><span>.</span><span class="identifier">getString</span><span>(</span><span class="number-literal">1</span><span>)
+        </span><span class="identifier">value</span><span> &lt;- </span><span class="identifier">resultSet</span><span>.</span><span class="identifier">getString</span><span>(</span><span class="number-literal">1</span><span>)
+      </span><span class="keyword">yield</span><span> </span><span class="type-name">Option</span><span>(</span><span class="identifier">value</span><span>)
     }
   </span><span class="keyword">yield</span><span> </span><span class="identifier">values</span><span> </span><span class="comment">// List(Some(&quot;abcdefg&quot;), Some(&quot;zyxwabcdefg&quot;))
 </span><span>}</span></code></pre>
     <p>出力パラメータ（ストアド・プロシージャを作成したときにOUTまたはINOUTとして指定したパラメータ）の値を取得するには、JDBCでは、CallableStatementインターフェイスのさまざまな<code>registerOutputParameter()</code>メソッドを使用して、ステートメント実行前にパラメータを指定する必要がありますが、ldbcでは<code>setXXX</code>メソッドを使用してパラメータを設定することだけクエリ実行時にパラメーターの設定も行なってくれます。</p>
     <p>ただし、ldbcでも<code>registerOutputParameter()</code>メソッドを使用してパラメータを指定することもできます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">connection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
     </span><span class="identifier">callableStatement</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">prepareCall</span><span>(</span><span class="string-literal">&quot;CALL demoSp(?, ?)&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">setString</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;abcdefg&quot;</span><span>)
     </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">setInt</span><span>(</span><span class="number-literal">2</span><span>, </span><span class="number-literal">1</span><span>)
-    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">registerOutParameter</span><span>(</span><span class="number-literal">2</span><span>, </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">data</span><span>.</span><span class="type-name">Types</span><span>.</span><span class="type-name">INTEGER</span><span>)
+    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">registerOutParameter</span><span>(</span><span class="number-literal">2</span><span>, </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Types</span><span>.</span><span class="type-name">INTEGER</span><span>)
     </span><span class="identifier">hasResult</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">execute</span><span>()
     </span><span class="identifier">value</span><span> &lt;- </span><span class="identifier">callableStatement</span><span>.</span><span class="identifier">getInt</span><span>(</span><span class="number-literal">2</span><span>)
   </span><span class="keyword">yield</span><span> </span><span class="identifier">value</span><span> </span><span class="comment">// 2

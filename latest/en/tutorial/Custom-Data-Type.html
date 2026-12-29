@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -248,7 +250,7 @@
     
     <h3 id="basic-usage-3" class="section"><a class="anchor-link left" href="#basic-usage-3"><i class="icofont-laika link">&#xef71;</i></a>Basic Usage</h3>
     <p>The code example below shows how to use <code>Codec</code> to integrate the <code>Encoder</code> and <code>Decoder</code> from earlier:</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Status</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Boolean</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">done</span><span>)(</span><span class="type-name">Status</span><span>(</span><span class="identifier">_</span><span>))</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Status</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Boolean</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="identifier">done</span><span> =&gt; </span><span class="keyword">if</span><span> </span><span class="identifier">done</span><span> </span><span class="keyword">then</span><span> </span><span class="type-name">Status</span><span>.</span><span class="type-name">InActive</span><span> </span><span class="keyword">else</span><span> </span><span class="type-name">Status</span><span>.</span><span class="type-name">Active</span><span>)(</span><span class="identifier">_</span><span>.</span><span class="identifier">done</span><span>)</span></code></pre>
     
     <h3 id="composite-type-codec" class="section"><a class="anchor-link left" href="#composite-type-codec"><i class="icofont-laika link">&#xef71;</i></a>Composite Type Codec</h3>
     <p>Codecs can also create new types by composing multiple types:</p>
@@ -275,7 +277,7 @@
     SELECT c.id, c.name, c.country_code, co.code, co.name 
     FROM city c 
     JOIN country co ON c.country_code = co.code
-  &quot;&quot;&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">CityWithCountry</span><span>].</span><span class="identifier">list</span></code></pre>
+  &quot;&quot;&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">CityWithCountry</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>]</span></code></pre>
     <p>In the example above, <code>CityWithCountry</code> objects are automatically constructed from the query results. ldbc resolves types at compile time and generates appropriate encoders and decoders.</p>
     
     <h2 id="handling-large-objects" class="section"><a class="anchor-link left" href="#handling-large-objects"><i class="icofont-laika link">&#xef71;</i></a>Handling Large Objects</h2>
@@ -335,7 +337,7 @@
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">UserId</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">email</span><span>: </span><span class="type-name">Email</span><span>, </span><span class="identifier">status</span><span>: </span><span class="type-name">Status</span><span>)
 </span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
   </span><span class="comment">// Codec for User ID
-</span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">UserId</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Long</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="identifier">_</span><span>.</span><span class="identifier">value</span><span>)
+</span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">UserId</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Long</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="type-name">UserId</span><span>.</span><span class="identifier">unapply</span><span>)
   
   </span><span class="comment">// Codec for Email
 </span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Email</span><span>] = </span><span class="type-name">Codec</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">imap</span><span>(</span><span class="type-name">Email</span><span>.</span><span class="identifier">apply</span><span>)(</span><span class="type-name">Email</span><span>.</span><span class="identifier">unapply</span><span>)

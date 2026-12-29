@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -206,7 +208,9 @@
     <p>Now that we&#39;ve learned about <a href="Parameterized-Queries.html">Parameterized Queries</a>, let&#39;s look at how to retrieve data in various formats. This page explains how to efficiently fetch data using SELECT queries and map them to Scala types.</p>
     <p>One of ldbc&#39;s most powerful features is its ability to easily map database results to Scala types. It can handle various data formats, from simple primitive types to complex case classes.</p>
     <p><em>Note: In this tutorial, we use a <code>Connector</code> to execute database operations. Create it as follows:</em></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="comment">// Create Connector
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)</span></code></pre>
@@ -470,14 +474,14 @@
 </span><span>    .</span><span class="identifier">map</span><span> { </span><span class="keyword">case</span><span> (</span><span class="identifier">id</span><span>, </span><span class="identifier">name</span><span>, </span><span class="identifier">email</span><span>, </span><span class="identifier">_</span><span>) =&gt; 
       </span><span class="string-literal">s&quot;New user: </span><span class="substitution">$name</span><span class="string-literal"> (</span><span class="substitution">$email</span><span class="string-literal">)&quot;</span><span>
     }
-    .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>)       </span><span class="comment">// Output results sequentially
+    .</span><span class="identifier">evalMap</span><span>(</span><span class="identifier">line</span><span> =&gt; </span><span class="type-name">Sync</span><span>[</span><span class="type-name">DBIO</span><span>].</span><span class="identifier">delay</span><span>(</span><span class="identifier">println</span><span>(</span><span class="identifier">line</span><span>))) </span><span class="comment">// Output results sequentially
 </span><span>    .</span><span class="identifier">compile</span><span>.</span><span class="identifier">drain</span><span>             </span><span class="comment">// Execute the stream
 </span><span>    .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
     <h3 id="optimizing-behavior-with-usecursorfetch" class="section"><a class="anchor-link left" href="#optimizing-behavior-with-usecursorfetch"><i class="icofont-laika link">&#xef71;</i></a>Optimizing Behavior with UseCursorFetch</h3>
     <p>In MySQL, the efficiency of streaming changes significantly depending on the <code>UseCursorFetch</code> setting:</p>
     <pre><code class="nohighlight"><span class="comment">// UseCursorFetch=true (recommended) - True streaming
-</span><span class="keyword">val</span><span> </span><span class="identifier">efficientProvider</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">val</span><span> </span><span class="identifier">efficientDatasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="identifier">password</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="identifier">database</span><span>)
@@ -485,7 +489,7 @@
 </span><span>  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">None</span><span>)
 
 </span><span class="comment">// UseCursorFetch=false (default) - Limited streaming
-</span><span class="keyword">val</span><span> </span><span class="identifier">standardProvider</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">val</span><span> </span><span class="identifier">standardDatasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="identifier">password</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="identifier">database</span><span>)
@@ -515,7 +519,7 @@
 </span><span class="comment">// Create Connector
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">processMillionRecords</span><span>: </span><span class="type-name">IO</span><span>[</span><span class="type-name">Long</span><span>] = 
+</span><span class="keyword">val</span><span> </span><span class="identifier">processMillionRecords</span><span>: </span><span class="type-name">IO</span><span>[</span><span class="type-name">BigDecimal</span><span>] = 
   </span><span class="string-literal">sql&quot;SELECT id, amount FROM transactions WHERE year = 2024&quot;</span><span>
     .</span><span class="identifier">query</span><span>[(</span><span class="type-name">Long</span><span>, </span><span class="type-name">BigDecimal</span><span>)]
     .</span><span class="identifier">stream</span><span>(</span><span class="number-literal">1000</span><span>)          </span><span class="comment">// Process 1000 rows at a time
@@ -541,7 +545,7 @@
     .</span><span class="identifier">query</span><span>[(</span><span class="type-name">String</span><span>, </span><span class="type-name">Int</span><span>)]
     .</span><span class="identifier">stream</span><span>(</span><span class="number-literal">10</span><span>)
     .</span><span class="identifier">find</span><span>(</span><span class="identifier">_</span><span class="number-literal">._2</span><span> &gt; </span><span class="number-literal">5000000</span><span>)      </span><span class="comment">// First city with population over 5 million
-</span><span>    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span>))          </span><span class="comment">// Extract only city name
+</span><span>    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span>)               </span><span class="comment">// Extract only city name
 </span><span>    .</span><span class="identifier">compile</span><span>.</span><span class="identifier">last</span><span>
     .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
@@ -556,9 +560,11 @@
     </ol>
     
     <h3 id="basic-decoder-operations" class="section"><a class="anchor-link left" href="#basic-decoder-operations"><i class="icofont-laika link">&#xef71;</i></a>Basic Decoder Operations</h3>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// Basic type Decoders (implicitly provided)
-</span><span class="keyword">val</span><span> </span><span class="identifier">longDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="type-name">Decoder</span><span>.</span><span class="identifier">long</span><span>
-</span><span class="keyword">val</span><span> </span><span class="identifier">stringDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="type-name">Decoder</span><span>.</span><span class="identifier">string</span><span>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">Decoder</span><span>
+
+</span><span class="comment">// Basic type Decoders (implicitly provided)
+</span><span class="keyword">val</span><span> </span><span class="identifier">longDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>]
+</span><span class="keyword">val</span><span> </span><span class="identifier">stringDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>]
 
 </span><span class="comment">// Composing multiple Decoders
 </span><span class="keyword">val</span><span> </span><span class="identifier">tupleDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[(</span><span class="type-name">Long</span><span>, </span><span class="type-name">String</span><span>)] = 

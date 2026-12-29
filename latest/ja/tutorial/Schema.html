@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -216,7 +218,7 @@
     
     <h2 id="準備" class="section"><a class="anchor-link left" href="#準備"><i class="icofont-laika link">&#xef71;</i></a>準備</h2>
     <p>プロジェクトに以下の依存関係を設定する必要があります。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-schema:0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-schema:0.9.0&quot;</span></code></pre>
     <p>以下のコード例では、以下のimportを想定しています。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">schema</span><span>.*</span></code></pre>
     
@@ -272,14 +274,16 @@
     <p>カラム名を明示的に指定したい場合は以下のようにします：</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="identifier">bigint</span><span>(</span><span class="string-literal">&quot;user_id&quot;</span><span>).</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span><span>
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">name</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="identifier">varchar</span><span>(</span><span class="string-literal">&quot;user_name&quot;</span><span>, </span><span class="number-literal">255</span><span>)
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">name</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="identifier">varchar</span><span>(</span><span class="number-literal">255</span><span>, </span><span class="string-literal">&quot;user_name&quot;</span><span>)
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">age</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Option</span><span>[</span><span class="type-name">Int</span><span>]] = </span><span class="identifier">int</span><span>(</span><span class="string-literal">&quot;user_age&quot;</span><span>).</span><span class="identifier">defaultNull</span><span>
 
   </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> * : </span><span class="type-name">Column</span><span>[</span><span class="type-name">User</span><span>] = (</span><span class="identifier">id</span><span> *: </span><span class="identifier">name</span><span> *: </span><span class="identifier">age</span><span>).</span><span class="identifier">to</span><span>[</span><span class="type-name">User</span><span>]</span></code></pre>
     
     <h3 id="カラム命名規則の設定" class="section"><a class="anchor-link left" href="#カラム命名規則の設定"><i class="icofont-laika link">&#xef71;</i></a>カラム命名規則の設定</h3>
     <p><code>Naming</code>を使用して、カラムの命名規則を変更できます：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">statement</span><span>.</span><span class="identifier">formatter</span><span>.</span><span class="type-name">Naming</span><span>
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
   </span><span class="comment">// パスカルケースのカラム名に変換（例：userId → UserId）
 </span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Naming</span><span> = </span><span class="type-name">Naming</span><span>.</span><span class="type-name">PASCAL</span><span>
   
@@ -354,7 +358,9 @@
     
     <h3 id="vector型" class="section"><a class="anchor-link left" href="#vector型"><i class="icofont-laika link">&#xef71;</i></a>VECTOR型</h3>
     <p>MySQL 9.0以降で利用可能な <code>VECTOR</code> 型をサポートしています。ベクトル検索やAIの埋め込みベクトルの格納に使用できます。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">EmbeddingTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">Embedding</span><span>](</span><span class="string-literal">&quot;embeddings&quot;</span><span>):
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">Embedding</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Long</span><span>, </span><span class="identifier">embedding</span><span>: </span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>])
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">EmbeddingTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">Embedding</span><span>](</span><span class="string-literal">&quot;embeddings&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>:        </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>]         = </span><span class="identifier">bigint</span><span>().</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span><span>
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">embedding</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>]] = </span><span class="identifier">column</span><span>[</span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>]](</span><span class="string-literal">&quot;embedding&quot;</span><span>, </span><span class="type-name">VECTOR</span><span>(</span><span class="number-literal">1536</span><span>))
 
@@ -378,7 +384,9 @@
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="identifier">bigint</span><span>().</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span></code></pre>
     
     <h3 id="複合主キーの定義" class="section"><a class="anchor-link left" href="#複合主キーの定義"><i class="icofont-laika link">&#xef71;</i></a>複合主キーの定義</h3>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">OrderItemTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">OrderItem</span><span>](</span><span class="string-literal">&quot;order_item&quot;</span><span>):
+    <pre><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">OrderItem</span><span>(</span><span class="identifier">orderId</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">itemId</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">quantity</span><span>: </span><span class="type-name">Int</span><span>)
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">OrderItemTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">OrderItem</span><span>](</span><span class="string-literal">&quot;order_item&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">orderId</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>()
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">itemId</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>()
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">quantity</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>().</span><span class="identifier">default</span><span>(</span><span class="number-literal">1</span><span>)
@@ -504,7 +512,9 @@
 </span><span class="keyword">val</span><span> </span><span class="identifier">schema</span><span> = </span><span class="identifier">users</span><span>.</span><span class="identifier">schema</span><span> ++ </span><span class="identifier">profiles</span><span>.</span><span class="identifier">schema</span><span> ++ </span><span class="identifier">orders</span><span>.</span><span class="identifier">schema</span><span>
 
 </span><span class="comment">// Connectorを作成
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
 
 </span><span class="comment">// スキーマを適用

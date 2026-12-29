@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -229,7 +231,7 @@
     
     <h3 id="依存関係の追加-1" class="section"><a class="anchor-link left" href="#依存関係の追加-1"><i class="icofont-laika link">&#xef71;</i></a>依存関係の追加</h3>
     <p>まず、必要な依存関係を追加します。jdbcコネクタを使用する場合は、MySQLのコネクタも一緒に追加する必要があります。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.8.1&quot;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.9.0&quot;
 //&gt; dep &quot;com.mysql&quot;:&quot;mysql-connector-j&quot;:&quot;9.7.0&quot;</span></code></pre>
     
     <h3 id="datasourceを用いたコネクション" class="section"><a class="anchor-link left" href="#datasourceを用いたコネクション"><i class="icofont-laika link">&#xef71;</i></a>DataSourceを用いたコネクション</h3>
@@ -251,8 +253,8 @@
   .</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">ds</span><span>, </span><span class="type-name">ExecutionContexts</span><span>.</span><span class="identifier">synchronous</span><span>)
 
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">flatMap</span><span> { (</span><span class="identifier">conn</span><span>, </span><span class="identifier">release</span><span>) =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)).</span><span class="identifier">guarantee</span><span>(</span><span class="identifier">release</span><span>)
 }</span></code></pre>
     
     <h3 id="drivermanagerを用いたコネクション" class="section"><a class="anchor-link left" href="#drivermanagerを用いたコネクション"><i class="icofont-laika link">&#xef71;</i></a>DriverManagerを用いたコネクション</h3>
@@ -263,7 +265,8 @@
 
 </span><span class="comment">// DriverManagerからデータソースを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
-  .</span><span class="identifier">fromDriverManager</span><span>[</span><span class="type-name">IO</span><span>](
+  .</span><span class="identifier">fromDriverManager</span><span>[</span><span class="type-name">IO</span><span>]
+  .</span><span class="identifier">apply</span><span>(
     </span><span class="string-literal">&quot;com.mysql.cj.jdbc.Driver&quot;</span><span>,
     </span><span class="string-literal">&quot;jdbc:mysql://127.0.0.1:13306/world&quot;</span><span>,
     </span><span class="string-literal">&quot;ldbc&quot;</span><span>,
@@ -271,21 +274,25 @@
   )
 
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">flatMap</span><span> { (</span><span class="identifier">conn</span><span>, </span><span class="identifier">release</span><span>) =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)).</span><span class="identifier">guarantee</span><span>(</span><span class="identifier">release</span><span>)
 }</span></code></pre>
     
     <h3 id="既存のconnectionを使用" class="section"><a class="anchor-link left" href="#既存のconnectionを使用"><i class="icofont-laika link">&#xef71;</i></a>既存のConnectionを使用</h3>
     <p>すでに確立されている<code>java.sql.Connection</code>オブジェクトがある場合は、それをラップして使用することもできます：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// 既存のjava.sql.Connection
+    <pre><code class="nohighlight"><span class="comment">// 必要なインポート
+</span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">jdbc</span><span>.</span><span class="identifier">connector</span><span>.*
+
+</span><span class="comment">// 既存のjava.sql.Connection
 </span><span class="keyword">val</span><span> </span><span class="identifier">jdbcConnection</span><span>: </span><span class="identifier">java</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Connection</span><span> = ???
 
 </span><span class="comment">// ldbcのデータソースに変換
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">fromConnection</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">jdbcConnection</span><span>)
 
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">flatMap</span><span> { (</span><span class="identifier">conn</span><span>, </span><span class="identifier">release</span><span>) =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)).</span><span class="identifier">guarantee</span><span>(</span><span class="identifier">release</span><span>)
 }</span></code></pre>
     
     <h2 id="ldbcコネクタの使用" class="section"><a class="anchor-link left" href="#ldbcコネクタの使用"><i class="icofont-laika link">&#xef71;</i></a>ldbcコネクタの使用</h2>
@@ -293,12 +300,16 @@
     
     <h3 id="依存関係の追加-2" class="section"><a class="anchor-link left" href="#依存関係の追加-2"><i class="icofont-laika link">&#xef71;</i></a>依存関係の追加</h3>
     <p>まず、必要な依存関係を追加します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-connector:0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-mysql:0.9.0&quot;
+//&gt; dep &quot;io.github.takapi327::ldbc-cats-effect:0.9.0&quot;</span></code></pre>
     
     <h3 id="基本的な設定でのコネクション" class="section"><a class="anchor-link left" href="#基本的な設定でのコネクション"><i class="icofont-laika link">&#xef71;</i></a>基本的な設定でのコネクション</h3>
     <p>最もシンプルな設定から始めましょう：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*
 
 </span><span class="comment">// 基本的な設定でデータソースを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
@@ -307,8 +318,8 @@
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
 
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>))
 }</span></code></pre>
     
     <h3 id="ssl設定を使用したコネクション" class="section"><a class="anchor-link left" href="#ssl設定を使用したコネクション"><i class="icofont-laika link">&#xef71;</i></a>SSL設定を使用したコネクション</h3>
@@ -316,7 +327,10 @@
     <p>※ Trustedは全ての証明書を受け入れることに注意してください。これは開発環境向けの設定です。</p>
     <p>※ MySQL クリアテキストプラガブル認証などの一部の認証プラグインでは、セキュリティ上の理由からSSL/TLS接続が必須です。詳細は<a href="../reference/Connector.html#認証">リファレンスの認証セクション</a>を参照してください。</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
@@ -325,8 +339,8 @@
   .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>) </span><span class="comment">// 開発 / 自己署名専用 — 下記の注意を参照
 </span><span>
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>))
 }</span></code></pre>
     <blockquote><strong>⚠️ セキュリティ注意:</strong> <code>SSL.Trusted</code> は<strong>すべての証明書を信頼</strong>します。通信は暗号化されますが、サーバーの検証を行わないため <strong>中間者攻撃(MITM)を防げません</strong>。開発や自己署名証明書でのみ使用してください。<strong>本番では <code>SSL.System</code></strong>(CA署名証明書をシステムトラストストアで検証)を使用してください。</blockquote>
     <p>ldbcはfs2が提供するすべてのTLSモードをサポートしています。以下は、利用可能なSSLモードのリストです：</p>
@@ -391,8 +405,10 @@
     <p>さらに多くの設定オプションを活用することができます：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">fs2</span><span>.</span><span class="identifier">io</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SocketOption</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.{ </span><span class="type-name">SocketOptions</span><span>, </span><span class="type-name">SSL</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
@@ -400,20 +416,23 @@
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
   .</span><span class="identifier">setDebug</span><span>(</span><span class="boolean-literal">true</span><span>)
   .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">None</span><span>)
-  .</span><span class="identifier">addSocketOption</span><span>(</span><span class="type-name">SocketOption</span><span>.</span><span class="identifier">receiveBufferSize</span><span>(</span><span class="number-literal">4096</span><span>))
+  .</span><span class="identifier">setSocketOptions</span><span>(</span><span class="type-name">SocketOptions</span><span>.</span><span class="identifier">default</span><span>.</span><span class="identifier">copy</span><span>(</span><span class="identifier">receiveBufferSize</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">4096</span><span>)))
   .</span><span class="identifier">setReadTimeout</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)
   .</span><span class="identifier">setAllowPublicKeyRetrieval</span><span>(</span><span class="boolean-literal">true</span><span>)
-  .</span><span class="identifier">setLogHandler</span><span>(</span><span class="identifier">customLogHandler</span><span>) </span><span class="comment">// 独自のログハンドラを設定
-</span><span>
+
+</span><span class="comment">// LogHandler は Connector 生成時に渡す
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>, </span><span class="identifier">customLogHandler</span><span>)
+
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
-}</span></code></pre>
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
     <h3 id="before-after処理の追加" class="section"><a class="anchor-link left" href="#before-after処理の追加"><i class="icofont-laika link">&#xef71;</i></a>Before/After処理の追加</h3>
     <p>コネクション確立後、または切断前に特定の処理を実行したい場合は、<code>withBefore</code>と<code>withAfter</code>メソッドを使用できます：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
@@ -421,16 +440,16 @@
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
   .</span><span class="identifier">withBefore</span><span> { </span><span class="identifier">connection</span><span> =&gt;
     </span><span class="comment">// コネクション確立後に実行される処理
-</span><span>    </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SET time_zone = &#39;+09:00&#39;&quot;</span><span>)
+</span><span>    </span><span class="identifier">connection</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">&quot;SET time_zone = &#39;+09:00&#39;&quot;</span><span>))
   }
   .</span><span class="identifier">withAfter</span><span> { (</span><span class="identifier">result</span><span>, </span><span class="identifier">connection</span><span>) =&gt;
     </span><span class="comment">// コネクション切断前に実行される処理
-</span><span>    </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;RESET time_zone&quot;</span><span>)
+</span><span>    </span><span class="identifier">connection</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">&quot;RESET time_zone&quot;</span><span>)).</span><span class="identifier">void</span><span>
   }
 
 </span><span class="comment">// コネクションを使用する
-</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT NOW()&quot;</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT NOW()&quot;</span><span>))
 }</span></code></pre>
     
     <h2 id="設定可能なパラメータ一覧" class="section"><a class="anchor-link left" href="#設定可能なパラメータ一覧"><i class="icofont-laika link">&#xef71;</i></a>設定可能なパラメータ一覧</h2>
@@ -522,24 +541,31 @@
     
     <h3 id="useメソッド" class="section"><a class="anchor-link left" href="#useメソッド"><i class="icofont-laika link">&#xef71;</i></a>useメソッド</h3>
     <p>シンプルに使う場合は<code>use</code>メソッドが便利です：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="identifier">syntax</span><span>.*
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="comment">// コネクションを利用した処理
-</span><span>  </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>)
+</span><span>  </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>().</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>))
 }</span></code></pre>
     
     <h3 id="getconnectionメソッド" class="section"><a class="anchor-link left" href="#getconnectionメソッド"><i class="icofont-laika link">&#xef71;</i></a>getConnectionメソッド</h3>
-    <p>より細かいリソース管理が必要な場合は<code>getConnection</code>メソッドを使用します：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="keyword">for</span><span>
-  </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-    </span><span class="comment">// コネクションを利用した処理
-</span><span>    </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>)
-  }
-  </span><span class="comment">// 他の処理...
-</span><span class="keyword">yield</span><span> </span><span class="identifier">result</span></code></pre>
+    <p>より細かいリソース管理が必要な場合は<code>getConnection</code>メソッドを使用します。<code>getConnection</code>はコネクションと解放処理のペア<code>(Connection[F], F[Unit])</code>を返すため、取得と解放を明示的に扱えます：</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">program</span><span> = </span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">flatMap</span><span> { (</span><span class="identifier">connection</span><span>, </span><span class="identifier">release</span><span>) =&gt;
+  </span><span class="identifier">connection</span><span>
+    .</span><span class="identifier">createStatement</span><span>()
+    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>))
+    .</span><span class="identifier">guarantee</span><span>(</span><span class="identifier">release</span><span>)
+}</span></code></pre>
     <p>これらの方法を用いることで、コネクションのオープン/クローズを安全に管理しながらデータベース操作を行うことができます。</p>
     
     <h2 id="コネクションプーリング" class="section"><a class="anchor-link left" href="#コネクションプーリング"><i class="icofont-laika link">&#xef71;</i></a>コネクションプーリング</h2>
-    <p>バージョン0.4.0から、ldbc-connectorは組み込みのコネクションプーリング機能を提供しています。コネクションプーリングは、リクエストごとに新しいデータベース接続を作成する代わりに、既存のデータベース接続を再利用することで、パフォーマンスを大幅に向上させるため、本番アプリケーションには不可欠です。</p>
+    <p>0.9.x では、コネクションプーリングは独立したモジュール <code>ldbc-pool</code> として提供されます。<code>ldbc-mysql</code> ドライバと組み合わせて使用し、リクエストごとに新しいデータベース接続を作成する代わりに、既存のデータベース接続を再利用することで、パフォーマンスを大幅に向上させます。本番アプリケーションには不可欠な機能です。</p>
+    <p><code>ldbc-pool</code> はエフェクト非依存（<code>F: Concurrent</code>）に実装されており、Cats Effect（<code>IO</code>）・ZIO（<code>Task</code>）・<code>Fx</code> のいずれでも利用できます。以下の例では Cats Effect を使用します。依存関係には <code>ldbc-mysql</code>・エフェクトブリッジ（<code>ldbc-cats-effect</code>）・<code>ldbc-pool</code> を追加します。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-pool&quot;</span><span>        % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+)</span></code></pre>
     
     <h3 id="なぜコネクションプーリングを使うのか" class="section"><a class="anchor-link left" href="#なぜコネクションプーリングを使うのか"><i class="icofont-laika link">&#xef71;</i></a>なぜコネクションプーリングを使うのか？</h3>
     <p>新しいデータベース接続の作成は、以下のような高コストな操作です：</p>
@@ -558,198 +584,222 @@
     </ul>
     
     <h3 id="コネクションプールの作成" class="section"><a class="anchor-link left" href="#コネクションプールの作成"><i class="icofont-laika link">&#xef71;</i></a>コネクションプールの作成</h3>
-    <p>ldbc connectorでプールされたデータソースを作成する方法：</p>
+    <p>接続情報を持つ <code>MySQLDataSource</code> と、プールの挙動を定義する <code>ConnectionPoolConfig</code> を用意し、<code>PooledDataSource.fromDataSource</code> でプールを作成します。</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 
-</span><span class="comment">// 基本的なプール設定
-</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-  .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;localhost&quot;</span><span>)
-  .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-  .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;myuser&quot;</span><span>)
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span> }
+
+</span><span class="comment">// 接続情報
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;myuser&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;mypassword&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
-  </span><span class="comment">// プール固有の設定
-</span><span>  .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">5</span><span>)          </span><span class="comment">// 最低5つの接続を準備
-</span><span>  .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">20</span><span>)         </span><span class="comment">// 最大20接続まで
-</span><span>  .</span><span class="identifier">setConnectionTimeout</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)  </span><span class="comment">// 接続取得を最大30秒待機
-</span><span>
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="comment">// 基本的なプール設定
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(
+  </span><span class="identifier">minConnections</span><span>    = </span><span class="number-literal">5</span><span>,             </span><span class="comment">// 最低5つの接続を準備
+</span><span>  </span><span class="identifier">maxConnections</span><span>    = </span><span class="number-literal">20</span><span>,            </span><span class="comment">// 最大20接続まで
+</span><span>  </span><span class="identifier">connectionTimeout</span><span> = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>     </span><span class="comment">// 接続取得を最大30秒待機
+</span><span>)
+
 </span><span class="comment">// プールされたデータソースを作成
-</span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="comment">// プールから接続を使用
-</span><span>  </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">connection</span><span> =&gt;
-    </span><span class="identifier">connection</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
-  }
+</span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>, </span><span class="identifier">datasource</span><span>).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
+  </span><span class="comment">// プールを Connector として使用
+</span><span>  </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>)
+  </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)
 }</span></code></pre>
     
     <h3 id="プール設定オプション" class="section"><a class="anchor-link left" href="#プール設定オプション"><i class="icofont-laika link">&#xef71;</i></a>プール設定オプション</h3>
-    <p>ldbcコネクションプールは豊富な設定オプションを提供します：</p>
+    <p><code>ConnectionPoolConfig</code> は豊富な設定オプションを提供します（フィールド名と既定値）：</p>
     
     <h4 id="プールサイズ設定" class="section"><a class="anchor-link left" href="#プールサイズ設定"><i class="icofont-laika link">&#xef71;</i></a>プールサイズ設定</h4>
     <ul>
-      <li><strong>minConnections</strong>: 維持する最小アイドル接続数（デフォルト: 5）</li>
-      <li><strong>maxConnections</strong>: 許可される最大総接続数（デフォルト: 20）</li>
+      <li><strong>minConnections</strong>: 維持する最小アイドル接続数（必須）</li>
+      <li><strong>maxConnections</strong>: 許可される最大総接続数（必須）</li>
     </ul>
     
     <h4 id="タイムアウト設定" class="section"><a class="anchor-link left" href="#タイムアウト設定"><i class="icofont-laika link">&#xef71;</i></a>タイムアウト設定</h4>
     <ul>
       <li><strong>connectionTimeout</strong>: プールから接続を待つ最大時間（デフォルト: 30秒）</li>
+      <li><strong>validationTimeout</strong>: 接続検証クエリのタイムアウト（デフォルト: 5秒）</li>
       <li><strong>idleTimeout</strong>: アイドル接続が閉じられるまでの時間（デフォルト: 10分）</li>
       <li><strong>maxLifetime</strong>: 接続の最大生存時間（デフォルト: 30分）</li>
-      <li><strong>validationTimeout</strong>: 接続検証クエリのタイムアウト（デフォルト: 5秒）</li>
     </ul>
     
     <h4 id="ヘルスチェックと検証" class="section"><a class="anchor-link left" href="#ヘルスチェックと検証"><i class="icofont-laika link">&#xef71;</i></a>ヘルスチェックと検証</h4>
     <ul>
-      <li><strong>keepaliveTime</strong>: アイドル接続の検証間隔（オプション）</li>
-      <li><strong>connectionTestQuery</strong>: 接続検証用のカスタムクエリ（オプション、デフォルトはMySQLのisValidを使用）</li>
+      <li><strong>keepaliveTime</strong>: アイドル接続の検証間隔（<code>Option</code>、デフォルト: なし）</li>
       <li><strong>aliveBypassWindow</strong>: 最近使用された接続の検証をスキップ（デフォルト: 500ms）</li>
     </ul>
     
     <h4 id="高度な機能" class="section"><a class="anchor-link left" href="#高度な機能"><i class="icofont-laika link">&#xef71;</i></a>高度な機能</h4>
     <ul>
-      <li><strong>leakDetectionThreshold</strong>: プールに返されない接続について警告（オプション）</li>
-      <li><strong>adaptiveSizing</strong>: 負荷に基づく動的プールサイジングを有効化（デフォルト: true）</li>
+      <li><strong>leakDetectionThreshold</strong>: プールに返されない接続について警告（<code>Option</code>、デフォルト: なし）</li>
+      <li><strong>adaptiveSizing</strong>: 負荷に基づく動的プールサイジングを有効化（デフォルト: false）</li>
       <li><strong>adaptiveInterval</strong>: プールサイズをチェック・調整する頻度（デフォルト: 30秒）</li>
+      <li><strong>maintenanceInterval</strong>: バックグラウンド保守タスクの実行間隔（デフォルト: 30秒）</li>
     </ul>
     
-    <h4 id="ログ設定" class="section"><a class="anchor-link left" href="#ログ設定"><i class="icofont-laika link">&#xef71;</i></a>ログ設定</h4>
+    <h4 id="その他" class="section"><a class="anchor-link left" href="#その他"><i class="icofont-laika link">&#xef71;</i></a>その他</h4>
     <ul>
-      <li><strong>logPoolState</strong>: プール状態の定期的なログ出力を有効化（デフォルト: false）</li>
-      <li><strong>poolStateLogInterval</strong>: プール状態ログの出力間隔（デフォルト: 30秒）</li>
       <li><strong>poolName</strong>: ログ出力時のプール識別名（デフォルト: &quot;ldbc-pool&quot;）</li>
+      <li><strong>debug</strong>: デバッグログを有効化（デフォルト: false）</li>
     </ul>
+    <blockquote>接続検証用のカスタムクエリ（<code>connectionTestQuery</code>）とプールログ（<code>poolLogger</code>）は、<code>ConnectionPoolConfig</code> ではなく <code>PooledDataSource.fromDataSource</code> / <code>fromConfig</code> の引数として渡します（後述）。</blockquote>
     
     <h3 id="高度な設定例" class="section"><a class="anchor-link left" href="#高度な設定例"><i class="icofont-laika link">&#xef71;</i></a>高度な設定例</h3>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">advancedConfig</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-  .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;production-db.example.com&quot;</span><span>)
-  .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-  .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;app_user&quot;</span><span>)
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span>, </span><span class="type-name">PoolLogger</span><span> }
+
+</span><span class="comment">// 接続情報
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;production-db.example.com&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;app_user&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;secure_password&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;production_db&quot;</span><span>)
-  
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="comment">// 高度なプール設定
+</span><span class="keyword">val</span><span> </span><span class="identifier">advancedConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(
   </span><span class="comment">// プールサイズ管理
-</span><span>  .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">10</span><span>)          </span><span class="comment">// 10接続を準備
-</span><span>  .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">50</span><span>)          </span><span class="comment">// 最大50接続までスケール
-</span><span>  
-  </span><span class="comment">// タイムアウト設定
-</span><span>  .</span><span class="identifier">setConnectionTimeout</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)   </span><span class="comment">// 接続取得の最大待機時間
-</span><span>  .</span><span class="identifier">setIdleTimeout</span><span>(</span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>)        </span><span class="comment">// アイドル接続の削除時間
-</span><span>  .</span><span class="identifier">setMaxLifetime</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>)        </span><span class="comment">// 接続の置き換え時間
-</span><span>  .</span><span class="identifier">setValidationTimeout</span><span>(</span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>)   </span><span class="comment">// 接続検証のタイムアウト
-</span><span>  
-  </span><span class="comment">// ヘルスチェック
-</span><span>  .</span><span class="identifier">setKeepaliveTime</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>)       </span><span class="comment">// 2分ごとにアイドル接続を検証
-</span><span>  .</span><span class="identifier">setConnectionTestQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>) </span><span class="comment">// カスタム検証クエリ
-</span><span>  
-  </span><span class="comment">// 高度な機能
-</span><span>  .</span><span class="identifier">setLeakDetectionThreshold</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>)  </span><span class="comment">// リークされた接続について警告
-</span><span>  .</span><span class="identifier">setAdaptiveSizing</span><span>(</span><span class="boolean-literal">true</span><span>)              </span><span class="comment">// 動的プールサイジングを有効化
-</span><span>  .</span><span class="identifier">setAdaptiveInterval</span><span>(</span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>)        </span><span class="comment">// 1分ごとにプールサイズをチェック
-</span><span>  
-  </span><span class="comment">// ログ設定
-</span><span>  .</span><span class="identifier">setLogPoolState</span><span>(</span><span class="boolean-literal">true</span><span>)                </span><span class="comment">// プール状態ログを有効化
-</span><span>  .</span><span class="identifier">setPoolStateLogInterval</span><span>(</span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>)    </span><span class="comment">// 1分ごとにプール状態をログ出力
-</span><span>  .</span><span class="identifier">setPoolName</span><span>(</span><span class="string-literal">&quot;production-pool&quot;</span><span>)       </span><span class="comment">// プール名を設定
+</span><span>  </span><span class="identifier">minConnections</span><span>         = </span><span class="number-literal">10</span><span>,             </span><span class="comment">// 10接続を準備
+</span><span>  </span><span class="identifier">maxConnections</span><span>         = </span><span class="number-literal">50</span><span>,             </span><span class="comment">// 最大50接続までスケール
 </span><span>
-</span><span class="comment">// プールを作成して使用
-</span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">advancedConfig</span><span>).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="comment">// アプリケーションコード
-</span><span>}</span></code></pre>
+  </span><span class="comment">// タイムアウト設定
+</span><span>  </span><span class="identifier">connectionTimeout</span><span>      = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>,     </span><span class="comment">// 接続取得の最大待機時間
+</span><span>  </span><span class="identifier">validationTimeout</span><span>      = </span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>,      </span><span class="comment">// 接続検証のタイムアウト
+</span><span>  </span><span class="identifier">idleTimeout</span><span>            = </span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>,     </span><span class="comment">// アイドル接続の削除時間
+</span><span>  </span><span class="identifier">maxLifetime</span><span>            = </span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>,     </span><span class="comment">// 接続の置き換え時間
+</span><span>
+  </span><span class="comment">// ヘルスチェック
+</span><span>  </span><span class="identifier">keepaliveTime</span><span>          = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>),  </span><span class="comment">// 2分ごとにアイドル接続を検証
+</span><span>
+  </span><span class="comment">// 高度な機能
+</span><span>  </span><span class="identifier">leakDetectionThreshold</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>),  </span><span class="comment">// リークされた接続について警告
+</span><span>  </span><span class="identifier">adaptiveSizing</span><span>         = </span><span class="boolean-literal">true</span><span>,             </span><span class="comment">// 動的プールサイジングを有効化
+</span><span>  </span><span class="identifier">adaptiveInterval</span><span>       = </span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>,         </span><span class="comment">// 1分ごとにプールサイズをチェック
+</span><span>  </span><span class="identifier">poolName</span><span>               = </span><span class="string-literal">&quot;production-pool&quot;</span><span> </span><span class="comment">// ログ出力時のプール名
+</span><span>)
+
+</span><span class="comment">// プールを作成して使用（カスタム検証クエリとログは fromDataSource の引数で渡す）
+</span><span class="type-name">PooledDataSource</span><span>
+  .</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+    </span><span class="identifier">advancedConfig</span><span>,
+    </span><span class="identifier">datasource</span><span>,
+    </span><span class="identifier">connectionTestQuery</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>),
+    </span><span class="identifier">poolLogger</span><span>          = </span><span class="type-name">Some</span><span>(</span><span class="type-name">PoolLogger</span><span>.</span><span class="identifier">console</span><span>[</span><span class="type-name">IO</span><span>]())
+  )
+  .</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
+    </span><span class="comment">// アプリケーションコード
+</span><span>    </span><span class="type-name">IO</span><span>.</span><span class="identifier">unit</span><span>
+  }</span></code></pre>
     
     <h3 id="プーリングでの接続ライフサイクルフック" class="section"><a class="anchor-link left" href="#プーリングでの接続ライフサイクルフック"><i class="icofont-laika link">&#xef71;</i></a>プーリングでの接続ライフサイクルフック</h3>
     <p>接続がプールから取得されたり返却されたりする際に実行されるカスタムロジックを追加できます：</p>
-    <pre><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">RequestContext</span><span>(</span><span class="identifier">requestId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>)
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Connection</span><span>
 
-</span><span class="comment">// フックを定義
+</span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">RequestContext</span><span>(</span><span class="identifier">requestId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>)
+
+</span><span class="comment">// フックを定義（before の結果型を after が受け取る）
 </span><span class="keyword">val</span><span> </span><span class="identifier">beforeHook</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>] =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">RequestContext</span><span>] = </span><span class="identifier">conn</span><span> =&gt;
-  </span><span class="keyword">for</span><span> {
+  </span><span class="keyword">for</span><span>
     </span><span class="identifier">context</span><span> &lt;- </span><span class="type-name">IO</span><span>(</span><span class="type-name">RequestContext</span><span>(</span><span class="string-literal">&quot;req-123&quot;</span><span>, </span><span class="string-literal">&quot;user-456&quot;</span><span>))
-    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
-          .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">s&quot;SET @request_id = &#39;</span><span class="substitution">${context.requestId}</span><span class="string-literal">&#39;&quot;</span><span>))
-  } </span><span class="keyword">yield</span><span> </span><span class="identifier">context</span><span>
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
+                 .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">executeUpdate</span><span>(</span><span class="string-literal">s&quot;SET @request_id = &#39;</span><span class="substitution">${ context.requestId }</span><span class="string-literal">&#39;&quot;</span><span>))
+  </span><span class="keyword">yield</span><span> </span><span class="identifier">context</span><span>
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">afterHook</span><span>: (</span><span class="type-name">RequestContext</span><span>, </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>]) =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">Unit</span><span>] = (</span><span class="identifier">context</span><span>, </span><span class="identifier">conn</span><span>) =&gt;
-  </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;リクエスト </span><span class="substitution">${context.requestId}</span><span class="string-literal"> の接続を解放しました&quot;</span><span>)
+  </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;リクエスト </span><span class="substitution">${ context.requestId }</span><span class="string-literal"> の接続を解放しました&quot;</span><span>)
 
 </span><span class="comment">// フック付きプールを作成
-</span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">poolingWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">RequestContext</span><span>](
-  </span><span class="identifier">config</span><span> = </span><span class="identifier">poolConfig</span><span>,
-  </span><span class="identifier">before</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">beforeHook</span><span>),
-  </span><span class="identifier">after</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">afterHook</span><span>)
-).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
+</span><span class="type-name">PooledDataSource</span><span>
+  .</span><span class="identifier">fromDataSourceWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">RequestContext</span><span>](
+    </span><span class="identifier">poolConfig</span><span>,
+    </span><span class="identifier">datasource</span><span>,
+    </span><span class="identifier">before</span><span> = </span><span class="identifier">beforeHook</span><span>,
+    </span><span class="identifier">after</span><span>  = </span><span class="identifier">afterHook</span><span>
+  )
+  .</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
     </span><span class="comment">// 接続にはセッション変数が設定されている
-</span><span>    </span><span class="identifier">conn</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT @request_id&quot;</span><span>)
-  }
-}</span></code></pre>
+</span><span>    </span><span class="string-literal">sql&quot;SELECT @request_id&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
+  }</span></code></pre>
     
     <h3 id="プールヘルスの監視" class="section"><a class="anchor-link left" href="#プールヘルスの監視"><i class="icofont-laika link">&#xef71;</i></a>プールヘルスの監視</h3>
     <p>組み込みのメトリクスでプールのパフォーマンスを追跡：</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">pool</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">Resource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.*
 
 </span><span class="comment">// メトリクス追跡付きプールを作成
-</span><span class="keyword">val</span><span> </span><span class="identifier">monitoredPool</span><span> = </span><span class="keyword">for</span><span> {
+</span><span class="keyword">val</span><span> </span><span class="identifier">monitoredPool</span><span> = </span><span class="keyword">for</span><span>
   </span><span class="identifier">tracker</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">PoolMetricsTracker</span><span>.</span><span class="identifier">inMemory</span><span>[</span><span class="type-name">IO</span><span>])
-  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](
-    </span><span class="identifier">config</span><span>,
-    </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
-  )
-} </span><span class="keyword">yield</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>)
+  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+               </span><span class="identifier">poolConfig</span><span>,
+               </span><span class="identifier">datasource</span><span>,
+               </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
+             )
+</span><span class="keyword">yield</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>)
 
 </span><span class="identifier">monitoredPool</span><span>.</span><span class="identifier">use</span><span> { (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>) =&gt;
-  </span><span class="keyword">for</span><span> {
+  </span><span class="keyword">for</span><span>
     </span><span class="comment">// プールを使用
-</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-      </span><span class="identifier">conn</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>)
-    }
-    
+</span><span>    </span><span class="identifier">_</span><span>       &lt;- </span><span class="string-literal">sql&quot;SELECT * FROM users&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
+
     </span><span class="comment">// メトリクスを確認
 </span><span>    </span><span class="identifier">metrics</span><span> &lt;- </span><span class="identifier">tracker</span><span>.</span><span class="identifier">getMetrics</span><span>
-    </span><span class="identifier">_</span><span> &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;&quot;&quot;
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;&quot;&quot;
       |プールメトリクス:
-      |  作成された総接続数: </span><span class="substitution">${metrics.totalCreated}</span><span class="string-literal">
-      |  アクティブ接続数: </span><span class="substitution">${metrics.activeConnections}</span><span class="string-literal">
-      |  アイドル接続数: </span><span class="substitution">${metrics.idleConnections}</span><span class="string-literal">
-      |  待機中リクエスト: </span><span class="substitution">${metrics.waitingRequests}</span><span class="string-literal">
-      |  平均待機時間: </span><span class="substitution">${metrics.averageAcquisitionTime}</span><span class="string-literal">ms
+      |  作成された総接続数: </span><span class="substitution">${ metrics.totalCreations }</span><span class="string-literal">
+      |  取得回数:           </span><span class="substitution">${ metrics.totalAcquisitions }</span><span class="string-literal">
+      |  返却回数:           </span><span class="substitution">${ metrics.totalReleases }</span><span class="string-literal">
+      |  タイムアウト件数:   </span><span class="substitution">${ metrics.timeouts }</span><span class="string-literal">
+      |  リーク件数:         </span><span class="substitution">${ metrics.leaks }</span><span class="string-literal">
+      |  平均取得時間:       </span><span class="substitution">${ metrics.acquisitionTime }</span><span class="string-literal">
     &quot;&quot;&quot;</span><span>.</span><span class="identifier">stripMargin</span><span>)
-  } </span><span class="keyword">yield</span><span> ()
+  </span><span class="keyword">yield</span><span> ()
 }</span></code></pre>
     
     <h3 id="プール状態ログの有効化" class="section"><a class="anchor-link left" href="#プール状態ログの有効化"><i class="icofont-laika link">&#xef71;</i></a>プール状態ログの有効化</h3>
-    <p>ldbc-connectorはHikariCPに影響を受けた詳細なプール状態ログを提供します。これにより、プールの動作を可視化し、パフォーマンスの問題を診断できます：</p>
+    <p><code>ldbc-pool</code>はHikariCPに影響を受けた詳細なプール状態ログを提供します。これにより、プールの動作を可視化し、パフォーマンスの問題を診断できます。ログは<code>PoolLogger</code>を<code>poolLogger</code>引数に渡すことで有効化し、プール名は<code>ConnectionPoolConfig</code>の<code>poolName</code>で指定します：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 
-</span><span class="comment">// プールログを有効化した設定
-</span><span class="keyword">val</span><span> </span><span class="identifier">loggedPoolConfig</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-  .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;localhost&quot;</span><span>)
-  .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-  .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;myuser&quot;</span><span>)
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span>, </span><span class="type-name">PoolLogger</span><span> }
+
+</span><span class="comment">// 接続情報
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;myuser&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;mypassword&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
-  .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">5</span><span>)
-  .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">20</span><span>)
-  </span><span class="comment">// ログ設定
-</span><span>  .</span><span class="identifier">setLogPoolState</span><span>(</span><span class="boolean-literal">true</span><span>)                  </span><span class="comment">// プール状態ログを有効化
-</span><span>  .</span><span class="identifier">setPoolStateLogInterval</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)     </span><span class="comment">// 30秒ごとにログ出力
-</span><span>  .</span><span class="identifier">setPoolName</span><span>(</span><span class="string-literal">&quot;app-pool&quot;</span><span>)                 </span><span class="comment">// ログ内でプールを識別する名前
-</span><span>
-</span><span class="comment">// プールを作成
-</span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">loggedPoolConfig</span><span>).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="comment">// プールを使用 - 30秒ごとに以下のようなログが出力される：
-</span><span>  </span><span class="comment">// [INFO] app-pool - Stats (total=5, active=2, idle=3, waiting=0)
-</span><span>  </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-    </span><span class="identifier">conn</span><span>.</span><span class="identifier">execute</span><span>(</span><span class="string-literal">&quot;SELECT * FROM users&quot;</span><span>)
-  }
-}</span></code></pre>
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="comment">// プール設定（プール名を指定）
+</span><span class="keyword">val</span><span> </span><span class="identifier">loggedPoolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(
+  </span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">5</span><span>,
+  </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">20</span><span>,
+  </span><span class="identifier">poolName</span><span>       = </span><span class="string-literal">&quot;app-pool&quot;</span><span>  </span><span class="comment">// ログ内でプールを識別する名前
+</span><span>)
+
+</span><span class="comment">// PoolLogger を渡してプールを作成
+</span><span class="type-name">PooledDataSource</span><span>
+  .</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">loggedPoolConfig</span><span>, </span><span class="identifier">datasource</span><span>, </span><span class="identifier">poolLogger</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="type-name">PoolLogger</span><span>.</span><span class="identifier">console</span><span>[</span><span class="type-name">IO</span><span>]()))
+  .</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
+    </span><span class="comment">// プールを使用すると以下のようなログが出力される：
+</span><span>    </span><span class="comment">// [INFO] app-pool - Stats (total=5, active=2, idle=3, waiting=0)
+</span><span>    </span><span class="string-literal">sql&quot;SELECT * FROM users&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
+  }</span></code></pre>
     <p>プールログが有効な場合、以下のような情報がログに記録されます：</p>
     <pre><code>// プール状態の定期ログ
 [INFO] app-pool - Stats (total=10, active=3, idle=7, waiting=0)
@@ -758,7 +808,7 @@
 [ERROR] Failed to create connection to localhost:3306 (database: mydb): Connection refused
 
 // 接続取得タイムアウト（詳細な診断情報付き）
-[ERROR] Connection acquisition timeout after 30 seconds (host: localhost:3306, db: mydb, pool: 20/20, active: 20, idle: 0, waiting: 5)
+[ERROR] Connection acquisition timeout after 30012 ms (connectionTimeout: 30 seconds, pool: app-pool, size: 20/20, active: 20, idle: 0, creating: 0, waiting: 5)
 
 // 接続バリデーション失敗
 [WARN] Connection conn-123 failed validation, removing from pool
@@ -823,24 +873,18 @@
     
     <h3 id="非プール接続からの移行" class="section"><a class="anchor-link left" href="#非プール接続からの移行"><i class="icofont-laika link">&#xef71;</i></a>非プール接続からの移行</h3>
     <p>プール接続への移行は簡単です：</p>
-    <pre><code class="nohighlight"><span class="comment">// 移行前: 直接接続
-</span><span class="keyword">val</span><span> </span><span class="identifier">dataSource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// 移行前: 直接接続
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;user&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
 
-</span><span class="comment">// 移行後: プール接続
-</span><span class="keyword">val</span><span> </span><span class="identifier">dataSource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](
-  </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-    .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;localhost&quot;</span><span>)
-    .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-    .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;user&quot;</span><span>)
-    .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
-    .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
-    .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">5</span><span>)
-    .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">20</span><span>)
+</span><span class="comment">// 移行後: 同じ datasource を PooledDataSource でラップする
+</span><span class="keyword">val</span><span> </span><span class="identifier">pool</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+  </span><span class="type-name">ConnectionPoolConfig</span><span>(</span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">5</span><span>, </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">20</span><span>),
+  </span><span class="identifier">datasource</span><span>
 )</span></code></pre>
-    <p>APIは同じままです - 引き続き<code>getConnection</code>を使用して接続を取得します。プールは裏側ですべての複雑さを処理します。</p>
+    <p>接続情報（<code>MySQLDataSource</code>）はそのまま再利用でき、プールの挙動は<code>ConnectionPoolConfig</code>で指定します。<code>PooledDataSource</code>は<code>DataSource</code>なので、<code>Connector.fromDataSource</code>に渡す使い方も直接接続時と同じです。プールは裏側ですべての複雑さを処理します。</p>
     <p>コネクションプーリングアーキテクチャと実装の詳細については、<a href="../reference/Pooling.html">コネクションプーリングアーキテクチャ</a>のリファレンスドキュメントを参照してください。</p>
 
     

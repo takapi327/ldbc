@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="index.html">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="Performance.html">パフォーマンス</a></li>
     <li class="level2 active nav-leaf"><a href="#">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -198,7 +200,10 @@
     
     <h3 id="_1-mysql-clear-password認証" class="section"><a class="anchor-link left" href="#_1-mysql-clear-password認証"><i class="icofont-laika link">&#xef71;</i></a>1. MySQL Clear Password認証</h3>
     <p>プレーンテキストパスワード認証を使用する場合：</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">authentication</span><span>.</span><span class="identifier">plugin</span><span>.*
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
@@ -210,13 +215,18 @@
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;plaintext-password&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
   .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">System</span><span>)  </span><span class="comment">// 平文パスワードを保護するため証明書を検証する(本番。開発の自己署名は SSL.Trusted)
-</span><span>  .</span><span class="identifier">setDefaultAuthenticationPlugin</span><span>(</span><span class="type-name">MysqlClearPasswordPlugin</span><span>)</span></code></pre>
+</span><span>  .</span><span class="identifier">setDefaultAuthenticationPlugin</span><span>(</span><span class="type-name">MysqlClearPasswordPlugin</span><span>[</span><span class="type-name">IO</span><span>]())</span></code></pre>
     <p><strong>注意</strong>: セキュリティ上の理由から、Clear Password認証使用時はSSL/TLS接続が必須です。</p>
     
     <h3 id="_2-aws-aurora-iam認証-aws-aurora-iam-authentication" class="section"><a class="anchor-link left" href="#_2-aws-aurora-iam認証-aws-aurora-iam-authentication"><i class="icofont-laika link">&#xef71;</i></a>2. AWS Aurora IAM認証 {#aws-aurora-iam-authentication}</h3>
     <p>AWS Aurora でIAM認証を使用する場合：</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">amazon</span><span>.</span><span class="identifier">plugin</span><span>.</span><span class="type-name">AwsIamAuthenticationPlugin</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">amazon</span><span>.</span><span class="identifier">plugin</span><span>.</span><span class="type-name">AwsIamAuthenticationPlugin</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span> }
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">hostname</span><span> = </span><span class="string-literal">&quot;aurora-cluster.cluster-xxx.ap-northeast-1.rds.amazonaws.com&quot;</span><span>
 </span><span class="keyword">val</span><span> </span><span class="identifier">username</span><span> = </span><span class="string-literal">&quot;iam-user&quot;</span><span>
@@ -229,32 +239,42 @@
 </span><span>
 </span><span class="keyword">val</span><span> </span><span class="identifier">awsPlugin</span><span> = </span><span class="type-name">AwsIamAuthenticationPlugin</span><span>.</span><span class="identifier">default</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;ap-northeast-1&quot;</span><span>, </span><span class="identifier">hostname</span><span>, </span><span class="identifier">username</span><span>)
 
-</span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>, </span><span class="identifier">plugins</span><span> = </span><span class="type-name">List</span><span>(</span><span class="identifier">awsPlugin</span><span>)).</span><span class="identifier">use</span><span> { </span><span class="identifier">datasource</span><span> =&gt;
-  </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">fromConfig</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>)
+  .</span><span class="identifier">setPlugins</span><span>(</span><span class="identifier">awsPlugin</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(</span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">2</span><span>, </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">10</span><span>)
+
+</span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>, </span><span class="identifier">datasource</span><span>).</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
+  </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>)
   </span><span class="comment">// クエリ実行
-</span><span>}</span></code></pre>
+</span><span>  </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">unsafe</span><span>.</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)
+}</span></code></pre>
     
     <h2 id="認証プラグインの設定" class="section"><a class="anchor-link left" href="#認証プラグインの設定"><i class="icofont-laika link">&#xef71;</i></a>認証プラグインの設定</h2>
     <p>複数の認証プラグインを組み合わせる場合：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">plugins</span><span> = </span><span class="type-name">List</span><span>(
-  </span><span class="type-name">MysqlClearPasswordPlugin</span><span>,
-  </span><span class="identifier">awsIamPlugin</span><span>
-)
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">fromConfig</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>)
+  .</span><span class="identifier">setPlugins</span><span>(</span><span class="type-name">MysqlClearPasswordPlugin</span><span>[</span><span class="type-name">IO</span><span>](), </span><span class="identifier">awsPlugin</span><span>)
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>, </span><span class="identifier">plugins</span><span> = </span><span class="identifier">plugins</span><span>)</span></code></pre>
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolConfig</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(</span><span class="identifier">minConnections</span><span> = </span><span class="number-literal">2</span><span>, </span><span class="identifier">maxConnections</span><span> = </span><span class="number-literal">10</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">pool</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">poolConfig</span><span>, </span><span class="identifier">datasource</span><span>)</span></code></pre>
     
     <h3 id="必要な依存関係" class="section"><a class="anchor-link left" href="#必要な依存関係"><i class="icofont-laika link">&#xef71;</i></a>必要な依存関係</h3>
     <p>各認証プラグインを使用する場合は、対応する依存関係を追加してください：</p>
     <p><strong>MySQL Clear Password認証:</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
     <p><strong>AWS Aurora IAM認証:</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span></code></pre>
     
     <h2 id="認証プラグインのカスタマイズ" class="section"><a class="anchor-link left" href="#認証プラグインのカスタマイズ"><i class="icofont-laika link">&#xef71;</i></a>認証プラグインのカスタマイズ</h2>
     <p>ldbcでは独自の認証プラグインを組み込むことが可能となっています。
     現在サポートされていない例えばAzure Database for MySQLなどで使用するためのプラグインを作成して使用することが可能となっています。</p>
     <p>認証プラグインの作成には<code>AuthenticationPlugin</code>を使用することで実現可能です。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">CustomAuthenticationPlugin</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">AuthenticationPlugin</span><span>[</span><span class="type-name">IO</span><span>]:
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scodec</span><span>.</span><span class="identifier">bits</span><span>.</span><span class="type-name">ByteVector</span><span>
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">CustomAuthenticationPlugin</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">AuthenticationPlugin</span><span>[</span><span class="type-name">IO</span><span>]:
   </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">name</span><span>: </span><span class="type-name">PluginName</span><span> = ???
   </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">requiresConfidentiality</span><span>: </span><span class="type-name">Boolean</span><span> = ???
   </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">hashPassword</span><span>(</span><span class="identifier">password</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">scramble</span><span>: </span><span class="type-name">Array</span><span>[</span><span class="type-name">Byte</span><span>]): </span><span class="type-name">IO</span><span>[</span><span class="type-name">ByteVector</span><span>] = ???</span></code></pre>

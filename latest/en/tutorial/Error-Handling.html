@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -283,29 +285,30 @@
     <h3 id="implementing-retry-functionality" class="section"><a class="anchor-link left" href="#implementing-retry-functionality"><i class="icofont-laika link">&#xef71;</i></a>Implementing Retry Functionality</h3>
     <p>An example of automatically retrying on temporary database connection errors:</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
-</span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.{</span><span class="type-name">IO</span><span>, </span><span class="type-name">Sync</span><span>}
+</span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.{ </span><span class="type-name">IO</span><span>, </span><span class="type-name">Temporal</span><span> }
 </span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="identifier">syntax</span><span>.</span><span class="identifier">all</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">syntax</span><span>.</span><span class="identifier">all</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
 
 </span><span class="comment">// Retry implementation example - combining IO and DBIO
-</span><span class="keyword">def</span><span> </span><span class="declaration-name">retryWithBackoff</span><span>[</span><span class="type-name">F</span><span>[</span><span class="identifier">_</span><span>]: </span><span class="type-name">Sync</span><span>, </span><span class="type-name">A</span><span>](
+</span><span class="keyword">def</span><span> </span><span class="declaration-name">retryWithBackoff</span><span>[</span><span class="type-name">F</span><span>[</span><span class="identifier">_</span><span>]: </span><span class="type-name">Temporal</span><span>, </span><span class="type-name">A</span><span>](
   </span><span class="identifier">dbioOperation</span><span>: </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">A</span><span>], 
-  </span><span class="identifier">connection</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">F</span><span>],
+  </span><span class="identifier">connector</span><span>: </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">F</span><span>],
   </span><span class="identifier">maxRetries</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="number-literal">3</span><span>, 
   </span><span class="identifier">initialDelay</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">100</span><span>.</span><span class="identifier">millis</span><span>,
   </span><span class="identifier">maxDelay</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>
 ): </span><span class="type-name">F</span><span>[</span><span class="type-name">A</span><span>] =
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">delay</span><span>: </span><span class="type-name">FiniteDuration</span><span>): </span><span class="type-name">F</span><span>[</span><span class="type-name">A</span><span>] =
-    </span><span class="comment">// Convert DBIO to F type (e.g., IO) and execute
-</span><span>    </span><span class="identifier">dbioOperation</span><span>.</span><span class="identifier">run</span><span>(</span><span class="identifier">connection</span><span>).</span><span class="identifier">handleErrorWith</span><span> { </span><span class="identifier">error</span><span> =&gt;
+    </span><span class="comment">// Execute DBIO in the F type (e.g., IO)
+</span><span>    </span><span class="identifier">dbioOperation</span><span>.</span><span class="identifier">run</span><span>(</span><span class="identifier">connector</span><span>).</span><span class="identifier">handleErrorWith</span><span> { </span><span class="identifier">error</span><span> =&gt;
       </span><span class="keyword">if</span><span> </span><span class="identifier">remainingRetries</span><span> &gt; </span><span class="number-literal">0</span><span> &amp;&amp; </span><span class="identifier">isTransientError</span><span>(</span><span class="identifier">error</span><span>) </span><span class="keyword">then</span><span>
         </span><span class="comment">// For temporary errors, delay and retry
 </span><span>        </span><span class="keyword">val</span><span> </span><span class="identifier">nextDelay</span><span> = (</span><span class="identifier">delay</span><span> * </span><span class="number-literal">2</span><span>).</span><span class="identifier">min</span><span>(</span><span class="identifier">maxDelay</span><span>)
-        </span><span class="type-name">Sync</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">sleep</span><span>(</span><span class="identifier">delay</span><span>) &gt;&gt; </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span> - </span><span class="number-literal">1</span><span>, </span><span class="identifier">nextDelay</span><span>)
+        </span><span class="type-name">Temporal</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">sleep</span><span>(</span><span class="identifier">delay</span><span>) &gt;&gt; </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span> - </span><span class="number-literal">1</span><span>, </span><span class="identifier">nextDelay</span><span>)
       </span><span class="keyword">else</span><span>
         </span><span class="comment">// If max retries exceeded or permanent error, rethrow
-</span><span>        </span><span class="type-name">Sync</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">A</span><span>](</span><span class="identifier">error</span><span>)
+</span><span>        </span><span class="type-name">Temporal</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">A</span><span>](</span><span class="identifier">error</span><span>)
     }
   
   </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">maxRetries</span><span>, </span><span class="identifier">initialDelay</span><span>)
@@ -313,10 +316,10 @@
 </span><span class="comment">// Example with concrete IO type
 </span><span class="keyword">def</span><span> </span><span class="declaration-name">retryDatabaseOperation</span><span>[</span><span class="type-name">A</span><span>](
   </span><span class="identifier">operation</span><span>: </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">A</span><span>],
-  </span><span class="identifier">connection</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>],
+  </span><span class="identifier">connector</span><span>: </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>],
   </span><span class="identifier">maxRetries</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="number-literal">3</span><span>
 ): </span><span class="type-name">IO</span><span>[</span><span class="type-name">A</span><span>] =
-  </span><span class="identifier">retryWithBackoff</span><span>(</span><span class="identifier">operation</span><span>, </span><span class="identifier">connection</span><span>, </span><span class="identifier">maxRetries</span><span>)
+  </span><span class="identifier">retryWithBackoff</span><span>(</span><span class="identifier">operation</span><span>, </span><span class="identifier">connector</span><span>, </span><span class="identifier">maxRetries</span><span>)
 
 </span><span class="comment">// Helper method to determine if an error is transient
 </span><span class="keyword">def</span><span> </span><span class="declaration-name">isTransientError</span><span>(</span><span class="identifier">error</span><span>: </span><span class="type-name">Throwable</span><span>): </span><span class="type-name">Boolean</span><span> =
@@ -328,7 +331,7 @@
 
 </span><span class="comment">// Usage example
 </span><span class="keyword">val</span><span> </span><span class="identifier">query</span><span> = </span><span class="string-literal">sql&quot;SELECT * FROM users&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">User</span><span>].</span><span class="identifier">unsafe</span><span>
-</span><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">retryDatabaseOperation</span><span>(</span><span class="identifier">query</span><span>, </span><span class="identifier">myConnection</span><span>)</span></code></pre>
+</span><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">retryDatabaseOperation</span><span>(</span><span class="identifier">query</span><span>, </span><span class="identifier">myConnector</span><span>)</span></code></pre>
     
     <h3 id="error-handling-with-custom-error-types-and-eithert" class="section"><a class="anchor-link left" href="#error-handling-with-custom-error-types-and-eithert"><i class="icofont-laika link">&#xef71;</i></a>Error Handling with Custom Error Types and EitherT</h3>
     <p>An example of defining application-specific error types for more detailed error handling:</p>
@@ -390,20 +393,20 @@
     </span><span class="comment">// Check balance of source account
 </span><span>    </span><span class="identifier">balance</span><span> &lt;- </span><span class="string-literal">sql&quot;SELECT balance FROM accounts WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">BigDecimal</span><span>].</span><span class="identifier">unsafe</span><span>
     
-    </span><span class="identifier">_</span><span> &lt;- </span><span class="keyword">if</span><span> </span><span class="identifier">balance</span><span> &lt; </span><span class="identifier">amount</span><span> </span><span class="keyword">then</span><span>
-           </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">Unit</span><span>](</span><span class="keyword">new</span><span> </span><span class="type-name">IllegalStateException</span><span>(</span><span class="string-literal">s&quot;Insufficient account balance: </span><span class="substitution">$balance</span><span class="string-literal"> &lt; </span><span class="substitution">$amount</span><span class="string-literal">&quot;</span><span>))
-         </span><span class="keyword">else</span><span>
-           </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(())
+    </span><span class="identifier">_</span><span> &lt;-
+      </span><span class="keyword">if</span><span> </span><span class="identifier">balance</span><span> &lt; </span><span class="identifier">amount</span><span> </span><span class="keyword">then</span><span>
+        </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">Unit</span><span>](</span><span class="keyword">new</span><span> </span><span class="type-name">IllegalStateException</span><span>(</span><span class="string-literal">s&quot;Insufficient account balance: </span><span class="substitution">$balance</span><span class="string-literal"> &lt; </span><span class="substitution">$amount</span><span class="string-literal">&quot;</span><span>))
+      </span><span class="keyword">else</span><span> </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(())
            
     </span><span class="comment">// Withdraw from source account
-</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance - </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance - </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>
     
     </span><span class="comment">// Deposit to target account
-</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance + </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$toAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance + </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$toAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>
     
     </span><span class="comment">// Create transaction record
 </span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;&quot;&quot;INSERT INTO transactions (from_account, to_account, amount, timestamp) 
-         VALUES (</span><span class="substitution">$fromAccount</span><span class="string-literal">, </span><span class="substitution">$toAccount</span><span class="string-literal">, </span><span class="substitution">$amount</span><span class="string-literal">, NOW())&quot;&quot;&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+         VALUES (</span><span class="substitution">$fromAccount</span><span class="string-literal">, </span><span class="substitution">$toAccount</span><span class="string-literal">, </span><span class="substitution">$amount</span><span class="string-literal">, NOW())&quot;&quot;&quot;</span><span>.</span><span class="identifier">update</span><span>
   </span><span class="keyword">yield</span><span> </span><span class="string-literal">&quot;Money transfer completed&quot;</span><span>
   
   </span><span class="comment">// Wrap as transaction (automatically rolled back on error)
@@ -412,6 +415,10 @@
   }
 
 </span><span class="comment">// Usage example
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
 </span><span class="keyword">val</span><span> </span><span class="identifier">fromAccount</span><span>: </span><span class="type-name">Int</span><span> = ???
 </span><span class="keyword">val</span><span> </span><span class="identifier">toAccount</span><span>: </span><span class="type-name">Int</span><span> = ???
 </span><span class="keyword">val</span><span> </span><span class="identifier">amount</span><span>: </span><span class="type-name">BigDecimal</span><span> = ???

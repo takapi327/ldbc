@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -169,9 +171,9 @@
   <p class="header"><a href="#">Q: What is the difference between a Java connector and a Scala connector?</a></p>
 
   <ul class="nav-list">
-    <li class="level1 nav-node"><a href="#a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-connector-provide-database-connectivity-they-differ-in-the-following-aspects">A: While both Java connector (jdbc-connector) and Scala connector (ldbc-connector) provide database connectivity, they differ in the following aspects:</a></li>
+    <li class="level1 nav-node"><a href="#a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-mysql-provide-database-connectivity-they-differ-in-the-following-aspects">A: While both Java connector (jdbc-connector) and Scala connector (ldbc-mysql) provide database connectivity, they differ in the following aspects:</a></li>
     <li class="level2 nav-leaf"><a href="#a-java-connector-jdbc-connector">A: Java Connector (jdbc-connector)</a></li>
-    <li class="level2 nav-leaf"><a href="#a-scala-connector-ldbc-connector">A: Scala Connector (ldbc-connector)</a></li>
+    <li class="level2 nav-leaf"><a href="#a-scala-connector-ldbc-mysql">A: Scala Connector (ldbc-mysql)</a></li>
     <li class="level2 nav-leaf"><a href="#a-key-differences">A: Key Differences</a></li>
     <li class="level1 nav-leaf"><a href="#references">References</a></li>
   </ul>
@@ -184,7 +186,7 @@
 
     <h1 id="q-what-is-the-difference-between-a-java-connector-and-a-scala-connector" class="title">Q: What is the difference between a Java connector and a Scala connector?</h1>
     
-    <h2 id="a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-connector-provide-database-connectivity-they-differ-in-the-following-aspects" class="section"><a class="anchor-link left" href="#a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-connector-provide-database-connectivity-they-differ-in-the-following-aspects"><i class="icofont-laika link">&#xef71;</i></a>A: While both Java connector (jdbc-connector) and Scala connector (ldbc-connector) provide database connectivity, they differ in the following aspects:</h2>
+    <h2 id="a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-mysql-provide-database-connectivity-they-differ-in-the-following-aspects" class="section"><a class="anchor-link left" href="#a-while-both-java-connector-jdbc-connector-and-scala-connector-ldbc-mysql-provide-database-connectivity-they-differ-in-the-following-aspects"><i class="icofont-laika link">&#xef71;</i></a>A: While both Java connector (jdbc-connector) and Scala connector (ldbc-mysql) provide database connectivity, they differ in the following aspects:</h2>
     
     <h3 id="a-java-connector-jdbc-connector" class="section"><a class="anchor-link left" href="#a-java-connector-jdbc-connector"><i class="icofont-laika link">&#xef71;</i></a>A: Java Connector (jdbc-connector)</h3>
     <p>The Java connector uses traditional JDBC API to connect to databases.<br></p>
@@ -208,19 +210,21 @@
 
 </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(()).</span><span class="identifier">commit</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
-    <h3 id="a-scala-connector-ldbc-connector" class="section"><a class="anchor-link left" href="#a-scala-connector-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>A: Scala Connector (ldbc-connector)</h3>
+    <h3 id="a-scala-connector-ldbc-mysql" class="section"><a class="anchor-link left" href="#a-scala-connector-ldbc-mysql"><i class="icofont-laika link">&#xef71;</i></a>A: Scala Connector (ldbc-mysql)</h3>
     <p>The Scala connector manages database connections leveraging type safety and functional programming.<br></p>
     <ul>
       <li>Uses Cats Effect&#39;s <code>Resource</code> and <code>IO</code> for safe connection acquisition and release.<br></li>
       <li>Enables intuitive data manipulation when combined with DSL and query builders.<br></li>
-      <li>Additionally, ldbc-connector works not only on JVM but also on non-JVM platforms like Scala.js and Scala Native.<br>
+      <li>Additionally, ldbc-mysql works not only on JVM but also on non-JVM platforms like Scala.js and Scala Native.<br>
       This makes database connectivity easily achievable in cross-platform development environments.</li>
     </ul>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="type-name">DBIO</span><span>
 
-</span><span class="comment">// Example of creating a connection using ldbc-connector (JVM, Scala.js, Scala Native compatible)
+</span><span class="comment">// Example of creating a connection using ldbc-mysql (JVM, Scala.js, Scala Native compatible)
 </span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
   .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)

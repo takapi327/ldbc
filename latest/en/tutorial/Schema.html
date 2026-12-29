@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -216,7 +218,7 @@
     
     <h2 id="preparation" class="section"><a class="anchor-link left" href="#preparation"><i class="icofont-laika link">&#xef71;</i></a>Preparation</h2>
     <p>You need to set up the following dependency in your project:</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-schema:0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-schema:0.9.0&quot;</span></code></pre>
     <p>The following code examples assume these imports:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">schema</span><span>.*</span></code></pre>
     
@@ -272,14 +274,16 @@
     <p>If you want to explicitly specify column names:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="identifier">bigint</span><span>(</span><span class="string-literal">&quot;user_id&quot;</span><span>).</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span><span>
-  </span><span class="keyword">def</span><span> </span><span class="declaration-name">name</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="identifier">varchar</span><span>(</span><span class="string-literal">&quot;user_name&quot;</span><span>, </span><span class="number-literal">255</span><span>)
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">name</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="identifier">varchar</span><span>(</span><span class="number-literal">255</span><span>, </span><span class="string-literal">&quot;user_name&quot;</span><span>)
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">age</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Option</span><span>[</span><span class="type-name">Int</span><span>]] = </span><span class="identifier">int</span><span>(</span><span class="string-literal">&quot;user_age&quot;</span><span>).</span><span class="identifier">defaultNull</span><span>
 
   </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> * : </span><span class="type-name">Column</span><span>[</span><span class="type-name">User</span><span>] = (</span><span class="identifier">id</span><span> *: </span><span class="identifier">name</span><span> *: </span><span class="identifier">age</span><span>).</span><span class="identifier">to</span><span>[</span><span class="type-name">User</span><span>]</span></code></pre>
     
     <h3 id="setting-column-naming-conventions" class="section"><a class="anchor-link left" href="#setting-column-naming-conventions"><i class="icofont-laika link">&#xef71;</i></a>Setting Column Naming Conventions</h3>
     <p>You can change the naming convention for columns using <code>Naming</code>:</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">statement</span><span>.</span><span class="identifier">formatter</span><span>.</span><span class="type-name">Naming</span><span>
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">UserTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>](</span><span class="string-literal">&quot;user&quot;</span><span>):
   </span><span class="comment">// Convert column names to Pascal case (e.g., userId → UserId)
 </span><span>  </span><span class="keyword">given</span><span> </span><span class="type-name">Naming</span><span> = </span><span class="type-name">Naming</span><span>.</span><span class="type-name">PASCAL</span><span>
   
@@ -354,7 +358,9 @@
     
     <h3 id="vector-type" class="section"><a class="anchor-link left" href="#vector-type"><i class="icofont-laika link">&#xef71;</i></a>VECTOR Type</h3>
     <p>The <code>VECTOR</code> type is supported for MySQL 9.0 and later. It can be used for storing AI embedding vectors and vector search use cases.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">EmbeddingTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">Embedding</span><span>](</span><span class="string-literal">&quot;embeddings&quot;</span><span>):
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">Embedding</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Long</span><span>, </span><span class="identifier">embedding</span><span>: </span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>])
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">EmbeddingTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">Embedding</span><span>](</span><span class="string-literal">&quot;embeddings&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>:        </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>]         = </span><span class="identifier">bigint</span><span>().</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span><span>
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">embedding</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>]] = </span><span class="identifier">column</span><span>[</span><span class="type-name">Array</span><span>[</span><span class="type-name">Float</span><span>]](</span><span class="string-literal">&quot;embedding&quot;</span><span>, </span><span class="type-name">VECTOR</span><span>(</span><span class="number-literal">1536</span><span>))
 
@@ -378,7 +384,9 @@
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">def</span><span> </span><span class="declaration-name">id</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="identifier">bigint</span><span>().</span><span class="identifier">autoIncrement</span><span>.</span><span class="identifier">primaryKey</span></code></pre>
     
     <h3 id="composite-primary-key-definition" class="section"><a class="anchor-link left" href="#composite-primary-key-definition"><i class="icofont-laika link">&#xef71;</i></a>Composite Primary Key Definition</h3>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">class</span><span> </span><span class="type-name">OrderItemTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">OrderItem</span><span>](</span><span class="string-literal">&quot;order_item&quot;</span><span>):
+    <pre><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">OrderItem</span><span>(</span><span class="identifier">orderId</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">itemId</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">quantity</span><span>: </span><span class="type-name">Int</span><span>)
+
+</span><span class="keyword">class</span><span> </span><span class="type-name">OrderItemTable</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">OrderItem</span><span>](</span><span class="string-literal">&quot;order_item&quot;</span><span>):
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">orderId</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>()
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">itemId</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>()
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">quantity</span><span>: </span><span class="type-name">Column</span><span>[</span><span class="type-name">Int</span><span>] = </span><span class="identifier">int</span><span>().</span><span class="identifier">default</span><span>(</span><span class="number-literal">1</span><span>)
@@ -503,14 +511,18 @@
 </span><span class="comment">// Combining schemas
 </span><span class="keyword">val</span><span> </span><span class="identifier">schema</span><span> = </span><span class="identifier">users</span><span>.</span><span class="identifier">schema</span><span> ++ </span><span class="identifier">profiles</span><span>.</span><span class="identifier">schema</span><span> ++ </span><span class="identifier">orders</span><span>.</span><span class="identifier">schema</span><span>
 
-</span><span class="comment">// Apply schema using database connection
-</span><span class="identifier">datasource</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-  </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">sequence</span><span>(
-    </span><span class="comment">// Create tables (only if they don&#39;t exist)
-</span><span>    </span><span class="identifier">schema</span><span>.</span><span class="identifier">createIfNotExists</span><span>,
-    </span><span class="comment">// Other operations such as data insertion...
-</span><span>  ).</span><span class="identifier">commit</span><span>(</span><span class="identifier">connector</span><span>)
-}</span></code></pre>
+</span><span class="comment">// Create a Connector
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
+
+</span><span class="comment">// Apply the schema
+</span><span class="type-name">DBIO</span><span>.</span><span class="identifier">sequence</span><span>(
+  </span><span class="comment">// Create tables (only if they don&#39;t exist)
+</span><span>  </span><span class="identifier">schema</span><span>.</span><span class="identifier">createIfNotExists</span><span>,
+  </span><span class="comment">// Other operations such as data insertion...
+</span><span>).</span><span class="identifier">commit</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
     <h3 id="ddl-operations" class="section"><a class="anchor-link left" href="#ddl-operations"><i class="icofont-laika link">&#xef71;</i></a>DDL Operations</h3>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">userSchema</span><span> = </span><span class="identifier">users</span><span>.</span><span class="identifier">schema</span><span>

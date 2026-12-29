@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -222,7 +224,7 @@
     
     <h2 id="準備" class="section"><a class="anchor-link left" href="#準備"><i class="icofont-laika link">&#xef71;</i></a>準備</h2>
     <p>プロジェクトに以下の依存関係を設定する必要があります。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-query-builder:0.8.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; using dep &quot;io.github.takapi327::ldbc-query-builder:0.9.0&quot;</span></code></pre>
     
     <h2 id="基本的な使い方" class="section"><a class="anchor-link left" href="#基本的な使い方"><i class="icofont-laika link">&#xef71;</i></a>基本的な使い方</h2>
     <p>ldbcでは、ケースクラスを使用してテーブルを表現し、クエリを構築します。まず、シンプルなテーブルの定義から始めましょう。</p>
@@ -232,7 +234,7 @@
 </span><span class="comment">// テーブル定義
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">email</span><span>: </span><span class="type-name">String</span><span>) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span><span>
 </span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
-  </span><span class="identifier">gicen</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">User</span><span>]</span></code></pre>
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">User</span><span>]</span></code></pre>
     <p><code>Table</code>トレイトは<code>derives</code>キーワードを使って自動的に導出します。これによって、クラスのプロパティがデータベースのカラムとして扱われます。</p>
     <p>定義したテーブルに対してクエリを実行するには、<code>TableQuery</code>を使用します：</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// テーブルに対するクエリを構築
@@ -255,12 +257,15 @@
   </span><span class="identifier">id</span><span>: </span><span class="type-name">Int</span><span>,
   </span><span class="annotation">@Column</span><span>(</span><span class="string-literal">&quot;full_name&quot;</span><span>) </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="comment">// nameプロパティはfull_nameカラムにマッピング
 </span><span>  </span><span class="identifier">email</span><span>: </span><span class="type-name">String</span><span>
-) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span></code></pre>
+) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span><span>
+</span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">User</span><span>]</span></code></pre>
     
     <h3 id="テーブル名の変更" class="section"><a class="anchor-link left" href="#テーブル名の変更"><i class="icofont-laika link">&#xef71;</i></a>テーブル名の変更</h3>
     <p>デフォルトでは、クラス名がテーブル名として使われますが、<code>Table.derived</code>を使用して明示的にテーブル名を指定することもできます：</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">email</span><span>: </span><span class="type-name">String</span><span>)
 </span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">User</span><span>]
   </span><span class="keyword">given</span><span> </span><span class="type-name">Table</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Table</span><span>.</span><span class="identifier">derived</span><span>(</span><span class="string-literal">&quot;users&quot;</span><span>) </span><span class="comment">// テーブル名を&quot;users&quot;に指定</span></code></pre>
     
     <h2 id="基本的なクエリ操作" class="section"><a class="anchor-link left" href="#基本的なクエリ操作"><i class="icofont-laika link">&#xef71;</i></a>基本的なクエリ操作</h2>
@@ -415,15 +420,15 @@
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">select</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
   .</span><span class="identifier">select</span><span>(</span><span class="identifier">user</span><span> =&gt; </span><span class="identifier">user</span><span>.</span><span class="identifier">id</span><span>.</span><span class="identifier">count</span><span> *: </span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span>)
   .</span><span class="identifier">groupBy</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>)
-  .</span><span class="identifier">having</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span> &gt; </span><span class="number-literal">1</span><span>)
+  .</span><span class="identifier">having</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span>.</span><span class="identifier">count</span><span> &gt; </span><span class="number-literal">1</span><span>)
 </span><span class="comment">// SELECT COUNT(id), name FROM user GROUP BY name HAVING COUNT(id) &gt; ?</span></code></pre>
     
     <h3 id="order-by" class="section"><a class="anchor-link left" href="#order-by"><i class="icofont-laika link">&#xef71;</i></a>ORDER BY</h3>
     <p>結果の並び順を指定するには<code>orderBy</code>メソッドを使用します：</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">select</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
   .</span><span class="identifier">select</span><span>(</span><span class="identifier">user</span><span> =&gt; </span><span class="identifier">user</span><span>.</span><span class="identifier">id</span><span> *: </span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span>)
-  .</span><span class="identifier">orderBy</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span>)
-</span><span class="comment">// SELECT id, name FROM user ORDER BY id</span></code></pre>
+  .</span><span class="identifier">orderBy</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span>.</span><span class="identifier">asc</span><span>)
+</span><span class="comment">// SELECT id, name FROM user ORDER BY id ASC</span></code></pre>
     <p>昇順・降順を指定する場合：</p>
     <pre><code class="nohighlight"><span class="comment">// 昇順の場合
 </span><span class="keyword">val</span><span> </span><span class="identifier">selectAsc</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
@@ -455,7 +460,11 @@
     <p>複数のテーブルを結合するには、以下のような方法があります。まず、テーブル定義の例を示します：</p>
     <pre><code class="nohighlight"><span class="comment">// テーブル定義
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">User</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">email</span><span>: </span><span class="type-name">String</span><span>) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span><span>
+</span><span class="keyword">object</span><span> </span><span class="type-name">User</span><span>:
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">User</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">User</span><span>]
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">Product</span><span>(</span><span class="identifier">id</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">name</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">price</span><span>: </span><span class="type-name">BigDecimal</span><span>) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span><span>
+</span><span class="keyword">object</span><span> </span><span class="type-name">Product</span><span>:
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Product</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">Product</span><span>]
 </span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">Order</span><span>(
   </span><span class="identifier">id</span><span>:        </span><span class="type-name">Int</span><span>,
   </span><span class="identifier">userId</span><span>:    </span><span class="type-name">Int</span><span>,
@@ -463,6 +472,8 @@
   </span><span class="identifier">orderDate</span><span>: </span><span class="type-name">LocalDateTime</span><span>,
   </span><span class="identifier">quantity</span><span>:  </span><span class="type-name">Int</span><span>
 ) </span><span class="keyword">derives</span><span> </span><span class="type-name">Table</span><span>
+</span><span class="keyword">object</span><span> </span><span class="type-name">Order</span><span>:
+  </span><span class="keyword">given</span><span> </span><span class="type-name">Codec</span><span>[</span><span class="type-name">Order</span><span>] = </span><span class="type-name">Codec</span><span>.</span><span class="identifier">derived</span><span>[</span><span class="type-name">Order</span><span>]
 
 </span><span class="comment">// TableQueryの生成
 </span><span class="keyword">val</span><span> </span><span class="identifier">userTable</span><span>    = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
@@ -543,10 +554,10 @@
 </span><span class="comment">// 複数のレコードを一度に挿入
 </span><span class="keyword">val</span><span> </span><span class="identifier">multiInsert</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
   .</span><span class="identifier">insertInto</span><span>(</span><span class="identifier">user</span><span> =&gt; </span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span> *: </span><span class="identifier">user</span><span>.</span><span class="identifier">email</span><span>)
-  .</span><span class="identifier">values</span><span>(</span><span class="type-name">List</span><span>(
+  .</span><span class="identifier">values</span><span>(
     (</span><span class="string-literal">&quot;Alice&quot;</span><span>, </span><span class="string-literal">&quot;alice@example.com&quot;</span><span>),
     (</span><span class="string-literal">&quot;Bob&quot;</span><span>, </span><span class="string-literal">&quot;bob@example.com&quot;</span><span>)
-  ))
+  )
 </span><span class="comment">// INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)</span></code></pre>
     
     <h3 id="モデルオブジェクトを使用-と-演算子" class="section"><a class="anchor-link left" href="#モデルオブジェクトを使用-と-演算子"><i class="icofont-laika link">&#xef71;</i></a>モデルオブジェクトを使用（<code>+=</code>と<code>++=</code>演算子）</h3>
@@ -555,7 +566,7 @@
 </span><span class="comment">// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?)
 </span><span>
 </span><span class="comment">// 複数件挿入
-</span><span class="keyword">val</span><span> </span><span class="identifier">multiInsert</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>] ++= </span><span class="type-name">List</span><span>(
+</span><span class="keyword">val</span><span> </span><span class="identifier">multiInsert</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>] ++= </span><span class="type-name">NonEmptyList</span><span>.</span><span class="identifier">of</span><span>(
   </span><span class="type-name">User</span><span>(</span><span class="number-literal">1</span><span>, </span><span class="string-literal">&quot;Alice&quot;</span><span>, </span><span class="string-literal">&quot;alice@example.com&quot;</span><span>),
   </span><span class="type-name">User</span><span>(</span><span class="number-literal">2</span><span>, </span><span class="string-literal">&quot;Bob&quot;</span><span>, </span><span class="string-literal">&quot;bob@example.com&quot;</span><span>)
 )
@@ -614,20 +625,20 @@
     
     <h3 id="where条件付き更新" class="section"><a class="anchor-link left" href="#where条件付き更新"><i class="icofont-laika link">&#xef71;</i></a>WHERE条件付き更新</h3>
     <pre><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">update</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
-  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>, </span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
+  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>)(</span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
   .</span><span class="identifier">where</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span> === </span><span class="number-literal">1</span><span>)
 </span><span class="comment">// UPDATE user SET name = ? WHERE id = ?
 </span><span>
 </span><span class="comment">// AND条件の追加
 </span><span class="keyword">val</span><span> </span><span class="identifier">updateWithMultipleConditions</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
-  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>, </span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
+  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>)(</span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
   .</span><span class="identifier">where</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span> === </span><span class="number-literal">1</span><span>)
   .</span><span class="identifier">and</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">email</span><span> === </span><span class="string-literal">&quot;alice@example.com&quot;</span><span>)
 </span><span class="comment">// UPDATE user SET name = ? WHERE id = ? AND email = ?
 </span><span>
 </span><span class="comment">// OR条件の追加
 </span><span class="keyword">val</span><span> </span><span class="identifier">updateWithOrCondition</span><span> = </span><span class="type-name">TableQuery</span><span>[</span><span class="type-name">User</span><span>]
-  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>, </span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
+  .</span><span class="identifier">update</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">name</span><span>)(</span><span class="string-literal">&quot;UpdatedName&quot;</span><span>)
   .</span><span class="identifier">where</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span> === </span><span class="number-literal">1</span><span>)
   .</span><span class="identifier">or</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">id</span><span> === </span><span class="number-literal">2</span><span>)
 </span><span class="comment">// UPDATE user SET name = ? WHERE id = ? OR id = ?</span></code></pre>
@@ -679,7 +690,7 @@
   .</span><span class="identifier">join</span><span>(</span><span class="identifier">productTable</span><span>).</span><span class="identifier">on</span><span>((</span><span class="identifier">_</span><span>, </span><span class="identifier">order</span><span>, </span><span class="identifier">product</span><span>) =&gt; </span><span class="identifier">order</span><span>.</span><span class="identifier">productId</span><span> === </span><span class="identifier">product</span><span>.</span><span class="identifier">id</span><span>)
   .</span><span class="identifier">select</span><span>((</span><span class="identifier">user</span><span>, </span><span class="identifier">order</span><span>, </span><span class="identifier">product</span><span>) =&gt; </span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span> *: </span><span class="identifier">product</span><span>.</span><span class="identifier">name</span><span> *: </span><span class="identifier">order</span><span>.</span><span class="identifier">quantity</span><span>)
   .</span><span class="identifier">where</span><span> { </span><span class="keyword">case</span><span> ((</span><span class="identifier">user</span><span>, </span><span class="identifier">order</span><span>, </span><span class="identifier">product</span><span>)) =&gt; 
-    (</span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span> </span><span class="type-name">LIKE</span><span> </span><span class="string-literal">&quot;A%&quot;</span><span>) &amp;&amp; (</span><span class="identifier">product</span><span>.</span><span class="identifier">price</span><span> &gt; </span><span class="number-literal">100</span><span>) 
+    (</span><span class="identifier">user</span><span>.</span><span class="identifier">name</span><span> </span><span class="type-name">LIKE</span><span> </span><span class="string-literal">&quot;A%&quot;</span><span>) &amp;&amp; (</span><span class="identifier">product</span><span>.</span><span class="identifier">price</span><span> &gt; </span><span class="type-name">BigDecimal</span><span>(</span><span class="number-literal">100</span><span>)) 
   }
   .</span><span class="identifier">orderBy</span><span> { </span><span class="keyword">case</span><span> ((</span><span class="identifier">_</span><span>, </span><span class="identifier">_</span><span>, </span><span class="identifier">product</span><span>)) =&gt; </span><span class="identifier">product</span><span>.</span><span class="identifier">price</span><span>.</span><span class="identifier">desc</span><span> }
   .</span><span class="identifier">limit</span><span>(</span><span class="number-literal">10</span><span>)
@@ -713,7 +724,9 @@
     <h2 id="クエリの実行" class="section"><a class="anchor-link left" href="#クエリの実行"><i class="icofont-laika link">&#xef71;</i></a>クエリの実行</h2>
     <p>構築したクエリは次のように実行します：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="comment">// Connectorを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)

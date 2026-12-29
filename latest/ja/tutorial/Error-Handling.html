@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -283,29 +285,30 @@
     <h3 id="リトライ機能の実装" class="section"><a class="anchor-link left" href="#リトライ機能の実装"><i class="icofont-laika link">&#xef71;</i></a>リトライ機能の実装</h3>
     <p>一時的なデータベース接続エラーに対して自動的にリトライを行う例：</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
-</span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.{</span><span class="type-name">IO</span><span>, </span><span class="type-name">Sync</span><span>}
+</span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.{ </span><span class="type-name">IO</span><span>, </span><span class="type-name">Temporal</span><span> }
 </span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="identifier">syntax</span><span>.</span><span class="identifier">all</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">syntax</span><span>.</span><span class="identifier">all</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
 
 </span><span class="comment">// リトライ処理の実装例 - IOとDBIOを組み合わせた場合
-</span><span class="keyword">def</span><span> </span><span class="declaration-name">retryWithBackoff</span><span>[</span><span class="type-name">F</span><span>[</span><span class="identifier">_</span><span>]: </span><span class="type-name">Sync</span><span>, </span><span class="type-name">A</span><span>](
+</span><span class="keyword">def</span><span> </span><span class="declaration-name">retryWithBackoff</span><span>[</span><span class="type-name">F</span><span>[</span><span class="identifier">_</span><span>]: </span><span class="type-name">Temporal</span><span>, </span><span class="type-name">A</span><span>](
   </span><span class="identifier">dbioOperation</span><span>: </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">A</span><span>], 
-  </span><span class="identifier">connection</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">F</span><span>],
+  </span><span class="identifier">connector</span><span>: </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">F</span><span>],
   </span><span class="identifier">maxRetries</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="number-literal">3</span><span>, 
   </span><span class="identifier">initialDelay</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">100</span><span>.</span><span class="identifier">millis</span><span>,
   </span><span class="identifier">maxDelay</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">2</span><span>.</span><span class="identifier">seconds</span><span>
 ): </span><span class="type-name">F</span><span>[</span><span class="type-name">A</span><span>] =
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span>: </span><span class="type-name">Int</span><span>, </span><span class="identifier">delay</span><span>: </span><span class="type-name">FiniteDuration</span><span>): </span><span class="type-name">F</span><span>[</span><span class="type-name">A</span><span>] =
-    </span><span class="comment">// DBIOをF型（例：IO）に変換して実行
-</span><span>    </span><span class="identifier">dbioOperation</span><span>.</span><span class="identifier">run</span><span>(</span><span class="identifier">connection</span><span>).</span><span class="identifier">handleErrorWith</span><span> { </span><span class="identifier">error</span><span> =&gt;
+    </span><span class="comment">// DBIOをF型（例：IO）で実行
+</span><span>    </span><span class="identifier">dbioOperation</span><span>.</span><span class="identifier">run</span><span>(</span><span class="identifier">connector</span><span>).</span><span class="identifier">handleErrorWith</span><span> { </span><span class="identifier">error</span><span> =&gt;
       </span><span class="keyword">if</span><span> </span><span class="identifier">remainingRetries</span><span> &gt; </span><span class="number-literal">0</span><span> &amp;&amp; </span><span class="identifier">isTransientError</span><span>(</span><span class="identifier">error</span><span>) </span><span class="keyword">then</span><span>
         </span><span class="comment">// 一時的なエラーの場合は遅延してリトライ
 </span><span>        </span><span class="keyword">val</span><span> </span><span class="identifier">nextDelay</span><span> = (</span><span class="identifier">delay</span><span> * </span><span class="number-literal">2</span><span>).</span><span class="identifier">min</span><span>(</span><span class="identifier">maxDelay</span><span>)
-        </span><span class="type-name">Sync</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">sleep</span><span>(</span><span class="identifier">delay</span><span>) &gt;&gt; </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span> - </span><span class="number-literal">1</span><span>, </span><span class="identifier">nextDelay</span><span>)
+        </span><span class="type-name">Temporal</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">sleep</span><span>(</span><span class="identifier">delay</span><span>) &gt;&gt; </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">remainingRetries</span><span> - </span><span class="number-literal">1</span><span>, </span><span class="identifier">nextDelay</span><span>)
       </span><span class="keyword">else</span><span>
         </span><span class="comment">// リトライ回数を超えた場合や永続的なエラーの場合は例外を再スロー
-</span><span>        </span><span class="type-name">Sync</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">A</span><span>](</span><span class="identifier">error</span><span>)
+</span><span>        </span><span class="type-name">Temporal</span><span>[</span><span class="type-name">F</span><span>].</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">A</span><span>](</span><span class="identifier">error</span><span>)
     }
   
   </span><span class="identifier">retryLoop</span><span>(</span><span class="identifier">maxRetries</span><span>, </span><span class="identifier">initialDelay</span><span>)
@@ -313,10 +316,10 @@
 </span><span class="comment">// 具体的なIO型での使用例
 </span><span class="keyword">def</span><span> </span><span class="declaration-name">retryDatabaseOperation</span><span>[</span><span class="type-name">A</span><span>](
   </span><span class="identifier">operation</span><span>: </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">A</span><span>],
-  </span><span class="identifier">connection</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>],
+  </span><span class="identifier">connector</span><span>: </span><span class="identifier">ldbc</span><span>.</span><span class="type-name">Connector</span><span>[</span><span class="type-name">IO</span><span>],
   </span><span class="identifier">maxRetries</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="number-literal">3</span><span>
 ): </span><span class="type-name">IO</span><span>[</span><span class="type-name">A</span><span>] =
-  </span><span class="identifier">retryWithBackoff</span><span>(</span><span class="identifier">operation</span><span>, </span><span class="identifier">connection</span><span>, </span><span class="identifier">maxRetries</span><span>)
+  </span><span class="identifier">retryWithBackoff</span><span>(</span><span class="identifier">operation</span><span>, </span><span class="identifier">connector</span><span>, </span><span class="identifier">maxRetries</span><span>)
 
 </span><span class="comment">// 一時的なエラーかどうかを判断するヘルパーメソッド
 </span><span class="keyword">def</span><span> </span><span class="declaration-name">isTransientError</span><span>(</span><span class="identifier">error</span><span>: </span><span class="type-name">Throwable</span><span>): </span><span class="type-name">Boolean</span><span> =
@@ -328,7 +331,7 @@
 
 </span><span class="comment">// 使用例
 </span><span class="keyword">val</span><span> </span><span class="identifier">query</span><span> = </span><span class="string-literal">sql&quot;SELECT * FROM users&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">User</span><span>].</span><span class="identifier">unsafe</span><span>
-</span><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">retryDatabaseOperation</span><span>(</span><span class="identifier">query</span><span>, </span><span class="identifier">myConnection</span><span>)</span></code></pre>
+</span><span class="keyword">val</span><span> </span><span class="identifier">result</span><span> = </span><span class="identifier">retryDatabaseOperation</span><span>(</span><span class="identifier">query</span><span>, </span><span class="identifier">myConnector</span><span>)</span></code></pre>
     
     <h3 id="ユーザー定義エラー型と-eithert-を使用したエラー処理" class="section"><a class="anchor-link left" href="#ユーザー定義エラー型と-eithert-を使用したエラー処理"><i class="icofont-laika link">&#xef71;</i></a>ユーザー定義エラー型と EitherT を使用したエラー処理</h3>
     <p>より詳細なエラー処理のために、アプリケーション固有のエラー型を定義する例：</p>
@@ -390,20 +393,20 @@
     </span><span class="comment">// 送金元の残高を確認
 </span><span>    </span><span class="identifier">balance</span><span> &lt;- </span><span class="string-literal">sql&quot;SELECT balance FROM accounts WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">BigDecimal</span><span>].</span><span class="identifier">unsafe</span><span>
     
-    </span><span class="identifier">_</span><span> &lt;- </span><span class="keyword">if</span><span> </span><span class="identifier">balance</span><span> &lt; </span><span class="identifier">amount</span><span> </span><span class="keyword">then</span><span>
-           </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">Unit</span><span>](</span><span class="keyword">new</span><span> </span><span class="type-name">IllegalStateException</span><span>(</span><span class="string-literal">s&quot;口座残高が不足しています: </span><span class="substitution">$balance</span><span class="string-literal"> &lt; </span><span class="substitution">$amount</span><span class="string-literal">&quot;</span><span>))
-         </span><span class="keyword">else</span><span>
-           </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(())
+    </span><span class="identifier">_</span><span> &lt;-
+      </span><span class="keyword">if</span><span> </span><span class="identifier">balance</span><span> &lt; </span><span class="identifier">amount</span><span> </span><span class="keyword">then</span><span>
+        </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">raiseError</span><span>[</span><span class="type-name">Unit</span><span>](</span><span class="keyword">new</span><span> </span><span class="type-name">IllegalStateException</span><span>(</span><span class="string-literal">s&quot;口座残高が不足しています: </span><span class="substitution">$balance</span><span class="string-literal"> &lt; </span><span class="substitution">$amount</span><span class="string-literal">&quot;</span><span>))
+      </span><span class="keyword">else</span><span> </span><span class="type-name">DBIO</span><span>.</span><span class="identifier">pure</span><span>(())
            
     </span><span class="comment">// 送金元から引き落とし
-</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance - </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance - </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$fromAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>
     
     </span><span class="comment">// 送金先に入金
-</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance + </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$toAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+</span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;UPDATE accounts SET balance = balance + </span><span class="substitution">$amount</span><span class="string-literal"> WHERE id = </span><span class="substitution">$toAccount</span><span class="string-literal">&quot;</span><span>.</span><span class="identifier">update</span><span>
     
     </span><span class="comment">// 取引記録を作成
 </span><span>    </span><span class="identifier">_</span><span> &lt;- </span><span class="string-literal">sql&quot;&quot;&quot;INSERT INTO transactions (from_account, to_account, amount, timestamp) 
-         VALUES (</span><span class="substitution">$fromAccount</span><span class="string-literal">, </span><span class="substitution">$toAccount</span><span class="string-literal">, </span><span class="substitution">$amount</span><span class="string-literal">, NOW())&quot;&quot;&quot;</span><span>.</span><span class="identifier">update</span><span>.</span><span class="identifier">unsafe</span><span>
+         VALUES (</span><span class="substitution">$fromAccount</span><span class="string-literal">, </span><span class="substitution">$toAccount</span><span class="string-literal">, </span><span class="substitution">$amount</span><span class="string-literal">, NOW())&quot;&quot;&quot;</span><span>.</span><span class="identifier">update</span><span>
   </span><span class="keyword">yield</span><span> </span><span class="string-literal">&quot;送金が完了しました&quot;</span><span>
   
   </span><span class="comment">// トランザクションとしてラップ（エラー発生時は自動的にロールバック）
@@ -412,7 +415,9 @@
   }
 
 </span><span class="comment">// 使用例
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">fromAccount</span><span>: </span><span class="type-name">Int</span><span> = ???
 </span><span class="keyword">val</span><span> </span><span class="identifier">toAccount</span><span>: </span><span class="type-name">Int</span><span> = ???

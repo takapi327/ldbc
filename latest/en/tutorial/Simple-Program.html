@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -191,7 +193,13 @@
     <h2 id="first-program-retrieving-a-simple-value" class="section"><a class="anchor-link left" href="#first-program-retrieving-a-simple-value"><i class="icofont-laika link">&#xef71;</i></a>First Program: Retrieving a Simple Value</h2>
     <p>In our first program, we&#39;ll learn how to connect to the database and retrieve a simple calculation result.</p>
     <p>First, we use the <code>sql string interpolator</code> to create a query to the database. This feature allows us to write SQL queries safely and concisely.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// Create an SQL query and specify the return type
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// Necessary imports
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+
+</span><span class="comment">// Create an SQL query and specify the return type
 </span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span>: </span><span class="type-name">DBIO</span><span>[</span><span class="type-name">Option</span><span>[</span><span class="type-name">Int</span><span>]] = </span><span class="string-literal">sql&quot;SELECT 2&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>]</span></code></pre>
     <p>The above code does the following:</p>
     <ol class="arabic">
@@ -251,7 +259,7 @@
     <p>When you run this program, it will return the result <code>Some(2)</code> from the database.</p>
     <p><strong>Execute with Scala CLI</strong></p>
     <p>This program can be easily executed using Scala CLI:</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">02</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.8.1</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-connector:</span><span class="number-literal">0.8.1</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">02</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-mysql:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-cats-effect:</span><span class="number-literal">0.9.0</span></code></pre>
     
     <h2 id="second-program-combining-multiple-queries" class="section"><a class="anchor-link left" href="#second-program-combining-multiple-queries"><i class="icofont-laika link">&#xef71;</i></a>Second Program: Combining Multiple Queries</h2>
     <p>In real-world applications, you often want to execute multiple queries in a single transaction. The <code>DBIO</code> monad makes this easy. You can use for-comprehension to combine multiple queries into one larger program:</p>
@@ -270,7 +278,7 @@
 </span><span class="identifier">program</span><span>.</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>).</span><span class="identifier">map</span><span>(</span><span class="identifier">println</span><span>(</span><span class="identifier">_</span><span>)).</span><span class="identifier">unsafeRunSync</span><span>()</span></code></pre>
     <p>The execution result will look like <code>(List(1), Some(2), 3)</code>. This is a tuple containing the results of the three queries.</p>
     <p><strong>Execute with Scala CLI</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">03</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.8.1</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-connector:</span><span class="number-literal">0.8.1</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">03</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-mysql:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-cats-effect:</span><span class="number-literal">0.9.0</span></code></pre>
     
     <h2 id="third-program-data-update-operations" class="section"><a class="anchor-link left" href="#third-program-data-update-operations"><i class="icofont-laika link">&#xef71;</i></a>Third Program: Data Update Operations</h2>
     <p>In addition to reading, you can also create programs that write to the database. Here&#39;s an example of inserting a new record into a user table:</p>
@@ -285,7 +293,7 @@
 </span><span class="identifier">program</span><span>.</span><span class="identifier">commit</span><span>(</span><span class="identifier">connector</span><span>).</span><span class="identifier">map</span><span>(</span><span class="identifier">println</span><span>(</span><span class="identifier">_</span><span>)).</span><span class="identifier">unsafeRunSync</span><span>()</span></code></pre>
     <p>The <code>commit</code> method automatically enables <code>AutoCommit</code> and commits the transaction after the query execution. This ensures that changes are persisted to the database.</p>
     <p><strong>Execute with Scala CLI</strong></p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">04</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.8.1</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-connector:</span><span class="number-literal">0.8.1</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span>scala-cli https://github.com/takapi</span><span class="number-literal">327</span><span>/ldbc/tree/master/docs/src/main/scala/</span><span class="number-literal">04</span><span>-Program.scala --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-dsl:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-mysql:</span><span class="number-literal">0.9.0</span><span> --dependency io.github.takapi</span><span class="number-literal">327</span><span>::ldbc-cats-effect:</span><span class="number-literal">0.9.0</span></code></pre>
     
     <h2 id="transaction-control" class="section"><a class="anchor-link left" href="#transaction-control"><i class="icofont-laika link">&#xef71;</i></a>Transaction Control</h2>
     <p>ldbc provides the following main transaction control methods:</p>

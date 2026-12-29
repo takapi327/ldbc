@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -169,7 +171,7 @@
   <p class="header"><a href="#">Q: ZIOで使用する方法は？</a></p>
 
   <ul class="nav-list">
-    <li class="level1 nav-node"><a href="#a-zioで使用する場合-ldbc-zio-interopを使用します">A: ZIOで使用する場合、<code>ldbc-zio-interop</code>を使用します。</a></li>
+    <li class="level1 nav-node"><a href="#a-zioで使用する場合-ldbc-mysqlとldbc-zioを使用します">A: ZIOで使用する場合、<code>ldbc-mysql</code>と<code>ldbc-zio</code>を使用します。</a></li>
     <li class="level2 nav-leaf"><a href="#パフォーマンス">パフォーマンス</a></li>
   </ul>
 
@@ -181,14 +183,20 @@
 
     <h1 id="q-zioで使用する方法は" class="title">Q: ZIOで使用する方法は？</h1>
     
-    <h2 id="a-zioで使用する場合-ldbc-zio-interopを使用します" class="section"><a class="anchor-link left" href="#a-zioで使用する場合-ldbc-zio-interopを使用します"><i class="icofont-laika link">&#xef71;</i></a>A: ZIOで使用する場合、<code>ldbc-zio-interop</code>を使用します。</h2>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> += </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio-interop&quot;</span><span> % </span><span class="string-literal">&quot;latest&quot;</span></code></pre>
+    <h2 id="a-zioで使用する場合-ldbc-mysqlとldbc-zioを使用します" class="section"><a class="anchor-link left" href="#a-zioで使用する場合-ldbc-mysqlとldbc-zioを使用します"><i class="icofont-laika link">&#xef71;</i></a>A: ZIOで使用する場合、<code>ldbc-mysql</code>と<code>ldbc-zio</code>を使用します。</h2>
+    <p>0.9.x では、エフェクト非依存ドライバ<code>ldbc-mysql</code>と ZIO（<code>Task</code>）ブリッジ<code>ldbc-zio</code>により、<code>zio-interop-cats</code>を介さずに ZIO ネイティブで動作します。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+)</span></code></pre>
     <p>以下は、ZIOを使用してldbcを利用するためのサンプルコードです。</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.*
 
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="identifier">interop</span><span>.*
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="type-name">Connector</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">zio</span><span>.</span><span class="keyword">given</span><span>
 
 </span><span class="keyword">object</span><span> </span><span class="type-name">Main</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">ZIOAppDefault</span><span>:
 

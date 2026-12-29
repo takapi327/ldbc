@@ -56,7 +56,9 @@
 ### Reference
 - [AuthenticationPlugin](https://takapi327.github.io/ldbc/latest/en/reference/AuthenticationPlugin.html)
 - [Connector](https://takapi327.github.io/ldbc/latest/en/reference/Connector.html)
+- [Fx](https://takapi327.github.io/ldbc/latest/en/reference/Fx.html)
 - [Performance](https://takapi327.github.io/ldbc/latest/en/reference/Performance.html)
+- [Platforms](https://takapi327.github.io/ldbc/latest/en/reference/Platforms.html)
 - [Pooling](https://takapi327.github.io/ldbc/latest/en/reference/Pooling.html)
 - [Telemetry](https://takapi327.github.io/ldbc/latest/en/reference/Telemetry.html)
 - [Index](https://takapi327.github.io/ldbc/latest/en/reference/index.html)

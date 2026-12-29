@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -185,7 +187,8 @@
     <p>Enum型は<code>Codec.derivedEnum</code>を使用して自動的にエンコード/デコードされます。以下の例では、<code>Color</code>というEnum型を定義し、<code>Codec.derivedEnum</code>を使用してエンコード/デコードを行っています。</p>
     <p>Enum型はEnumが持つ値をそのまま文字列として扱います。例えば、<code>Color.Red</code>は<code>&quot;Red&quot;</code>として扱われます。これはMySQLのEnum型で使用することができます。</p>
     <p>Example:</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">codec</span><span>.*
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.*
 
 </span><span class="keyword">enum</span><span> </span><span class="type-name">Color</span><span>:
   </span><span class="keyword">case</span><span> </span><span class="type-name">Red</span><span>, </span><span class="type-name">Blue</span><span>, </span><span class="type-name">Yellow</span><span>
@@ -194,7 +197,8 @@
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">query</span><span> = </span><span class="string-literal">sql&quot;SELECT &#39;Red&#39;&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Color</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>]</span></code></pre>
     <p>Enumを文字列ではなくEnumが持つフィールドの値を使用してエンコード/デコードする場合は、<code>Codec</code>を拡張して実装する必要があります。以下の例では、<code>Color</code>というEnum型を定義し、<code>Codec</code>を拡張してエンコード/デコードを行っています。</p>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">codec</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.*
 
 </span><span class="keyword">enum</span><span> </span><span class="type-name">Color</span><span>(</span><span class="keyword">val</span><span> </span><span class="identifier">colorCode</span><span>: </span><span class="type-name">String</span><span>):
   </span><span class="keyword">case</span><span> </span><span class="type-name">Red</span><span> </span><span class="keyword">extends</span><span> </span><span class="type-name">Color</span><span>(</span><span class="string-literal">&quot;FF0000&quot;</span><span>)

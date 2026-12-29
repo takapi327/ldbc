@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">コネクションプーリング</a></li>
   </ul>
   
@@ -206,7 +208,9 @@
     <p><a href="Parameterized-Queries.html">パラメータ化クエリ</a>の使い方を学んだところで、今度はさまざまな形式でデータを取得する方法を見ていきましょう。このページでは、SELECTクエリを使ってデータを効率的に取得し、Scalaの型にマッピングする方法を説明します。</p>
     <p>ldbcの最も強力な機能の1つは、データベースの結果をScalaの型に簡単にマッピングできることです。単純なプリミティブ型から複雑なケースクラスまで、さまざまなデータ形式を扱えます。</p>
     <p>※ このチュートリアルでは、データベース操作を実行するために<code>Connector</code>を使用します。以下のように作成します：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
 
 </span><span class="comment">// Connectorを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)</span></code></pre>
@@ -456,7 +460,7 @@
     
     <h3 id="ストリーミングでの実用的なデータ処理" class="section"><a class="anchor-link left" href="#ストリーミングでの実用的なデータ処理"><i class="icofont-laika link">&#xef71;</i></a>ストリーミングでの実用的なデータ処理</h3>
     <p>ストリーミングはFs2の<code>Stream</code>を返すため、豊富な関数型操作が利用できます：</p>
-    <pre><code class="nohighlight"><span class="comment">// 大量のユーザーデータを段階的に処理
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// 大量のユーザーデータを段階的に処理
 </span><span class="keyword">val</span><span> </span><span class="identifier">processUsers</span><span>: </span><span class="type-name">IO</span><span>[</span><span class="type-name">Unit</span><span>] = 
   </span><span class="string-literal">sql&quot;SELECT id, name, email, created_at FROM users&quot;</span><span>
     .</span><span class="identifier">query</span><span>[(</span><span class="type-name">Long</span><span>, </span><span class="type-name">String</span><span>, </span><span class="type-name">String</span><span>, </span><span class="identifier">java</span><span>.</span><span class="identifier">time</span><span>.</span><span class="type-name">LocalDateTime</span><span>)]
@@ -465,22 +469,25 @@
 </span><span>    .</span><span class="identifier">map</span><span> { </span><span class="keyword">case</span><span> (</span><span class="identifier">id</span><span>, </span><span class="identifier">name</span><span>, </span><span class="identifier">email</span><span>, </span><span class="identifier">_</span><span>) =&gt; 
       </span><span class="string-literal">s&quot;新規ユーザー: </span><span class="substitution">$name</span><span class="string-literal"> (</span><span class="substitution">$email</span><span class="string-literal">)&quot;</span><span>
     }
-    .</span><span class="identifier">evalMap</span><span>(</span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>)       </span><span class="comment">// 結果を順次出力
+    .</span><span class="identifier">evalMap</span><span>(</span><span class="identifier">line</span><span> =&gt; </span><span class="type-name">Sync</span><span>[</span><span class="type-name">DBIO</span><span>].</span><span class="identifier">delay</span><span>(</span><span class="identifier">println</span><span>(</span><span class="identifier">line</span><span>))) </span><span class="comment">// 結果を順次出力
 </span><span>    .</span><span class="identifier">compile</span><span>.</span><span class="identifier">drain</span><span>             </span><span class="comment">// ストリームを実行
-</span><span>    .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)
-}</span></code></pre>
+</span><span>    .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
     <h3 id="usecursorfetchによる動作の最適化" class="section"><a class="anchor-link left" href="#usecursorfetchによる動作の最適化"><i class="icofont-laika link">&#xef71;</i></a>UseCursorFetchによる動作の最適化</h3>
     <p>MySQLでは<code>UseCursorFetch</code>の設定によってストリーミングの効率が大きく変わります：</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// UseCursorFetch=true（推奨）- 真のストリーミング
+    <pre><code class="nohighlight"><span class="comment">// UseCursorFetch=true（推奨）- 真のストリーミング
 </span><span class="keyword">val</span><span> </span><span class="identifier">efficientDatasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
-  .</span><span class="identifier">default</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>, </span><span class="identifier">password</span><span>, </span><span class="identifier">database</span><span>)
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="identifier">password</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="identifier">database</span><span>)
   .</span><span class="identifier">setUseCursorFetch</span><span>(</span><span class="boolean-literal">true</span><span>)    </span><span class="comment">// サーバーサイドカーソルを有効化
 </span><span>  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">None</span><span>)
 
 </span><span class="comment">// UseCursorFetch=false（デフォルト）- 制限されたストリーミング
 </span><span class="keyword">val</span><span> </span><span class="identifier">standardDatasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
-  .</span><span class="identifier">default</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>, </span><span class="identifier">password</span><span>, </span><span class="identifier">database</span><span>)
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">host</span><span>, </span><span class="identifier">port</span><span>, </span><span class="identifier">user</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="identifier">password</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="identifier">database</span><span>)
   .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">None</span><span>)</span></code></pre>
     <p><strong>UseCursorFetch=trueの場合：</strong></p>
     <ul>
@@ -508,7 +515,7 @@
 </span><span class="comment">// Connectorを作成
 </span><span class="keyword">val</span><span> </span><span class="identifier">cursorConnector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">cursorDatasource</span><span>)
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">processMillionRecords</span><span>: </span><span class="type-name">IO</span><span>[</span><span class="type-name">Long</span><span>] = 
+</span><span class="keyword">val</span><span> </span><span class="identifier">processMillionRecords</span><span>: </span><span class="type-name">IO</span><span>[</span><span class="type-name">BigDecimal</span><span>] = 
   </span><span class="string-literal">sql&quot;SELECT id, amount FROM transactions WHERE year = 2024&quot;</span><span>
     .</span><span class="identifier">query</span><span>[(</span><span class="type-name">Long</span><span>, </span><span class="type-name">BigDecimal</span><span>)]
     .</span><span class="identifier">stream</span><span>(</span><span class="number-literal">1000</span><span>)          </span><span class="comment">// 1000行ずつ処理
@@ -531,7 +538,7 @@
     .</span><span class="identifier">query</span><span>[(</span><span class="type-name">String</span><span>, </span><span class="type-name">Int</span><span>)]
     .</span><span class="identifier">stream</span><span>(</span><span class="number-literal">10</span><span>)
     .</span><span class="identifier">find</span><span>(</span><span class="identifier">_</span><span class="number-literal">._2</span><span> &gt; </span><span class="number-literal">5000000</span><span>)      </span><span class="comment">// 人口500万人以上の最初の都市
-</span><span>    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span>.</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span>))          </span><span class="comment">// 都市名のみ取得
+</span><span>    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span class="number-literal">._1</span><span>)               </span><span class="comment">// 都市名のみ取得
 </span><span>    .</span><span class="identifier">compile</span><span>.</span><span class="identifier">last</span><span>
     .</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
     
@@ -546,9 +553,11 @@
     </ol>
     
     <h3 id="基本的なdecoderの動作" class="section"><a class="anchor-link left" href="#基本的なdecoderの動作"><i class="icofont-laika link">&#xef71;</i></a>基本的なDecoderの動作</h3>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">// 基本型のDecoder（暗黙的に提供される）
-</span><span class="keyword">val</span><span> </span><span class="identifier">longDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="type-name">Decoder</span><span>.</span><span class="identifier">long</span><span>
-</span><span class="keyword">val</span><span> </span><span class="identifier">stringDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="type-name">Decoder</span><span>.</span><span class="identifier">string</span><span>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">Decoder</span><span>
+
+</span><span class="comment">// 基本型のDecoder（暗黙的に提供される）
+</span><span class="keyword">val</span><span> </span><span class="identifier">longDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>] = </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">Long</span><span>]
+</span><span class="keyword">val</span><span> </span><span class="identifier">stringDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>] = </span><span class="type-name">Decoder</span><span>[</span><span class="type-name">String</span><span>]
 
 </span><span class="comment">// 複数のDecoderを合成
 </span><span class="keyword">val</span><span> </span><span class="identifier">tupleDecoder</span><span>: </span><span class="type-name">Decoder</span><span>[(</span><span class="type-name">Long</span><span>, </span><span class="type-name">String</span><span>)] = 

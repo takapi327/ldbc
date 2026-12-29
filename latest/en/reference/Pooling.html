@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="index.html">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="Fx.html">Fx</a></li>
     <li class="level2 active nav-leaf"><a href="#">Connection pooling</a></li>
   </ul>
   
@@ -186,6 +188,8 @@
     <li class="level2 nav-leaf"><a href="#similarities">Similarities</a></li>
     <li class="level2 nav-leaf"><a href="#differences">Differences</a></li>
     <li class="level2 nav-leaf"><a href="#usage-scenarios-and-selection-criteria">Usage Scenarios and Selection Criteria</a></li>
+    <li class="level1 nav-leaf"><a href="#returning-a-connection-to-the-pool">Returning a Connection to the Pool</a></li>
+    <li class="level1 nav-leaf"><a href="#establishing-connections">Establishing Connections</a></li>
     <li class="level1 nav-node"><a href="#background-tasks">Background Tasks</a></li>
     <li class="level2 nav-leaf"><a href="#housekeeper">HouseKeeper</a></li>
     <li class="level2 nav-leaf"><a href="#adaptivepoolsizer">AdaptivePoolSizer</a></li>
@@ -213,11 +217,11 @@
     <h1 id="connection-pooling" class="title">Connection Pooling</h1>
     
     <h2 id="overview" class="section"><a class="anchor-link left" href="#overview"><i class="icofont-laika link">&#xef71;</i></a>Overview</h2>
-    <p>ldbc-connector is a library designed for Cats Effect that provides high-performance and safe database connection pooling. Unlike traditional JVM thread-based pooling (such as HikariCP), it is designed to fully utilize Cats Effect&#39;s fiber-based concurrency model.</p>
+    <p><code>ldbc-pool</code> is an independent module that provides high-performance and safe database connection pooling. It is implemented in an effect-agnostic manner (<code>F: Concurrent</code>), so it can be used with any of the Cats Effect (<code>IO</code>), ZIO (<code>Task</code>), or <code>Fx</code> effects. Unlike traditional JVM thread-based pooling (such as HikariCP), it is designed to fully utilize a fiber-based concurrency model (the explanations and benchmarks below use Cats Effect as an example).</p>
     
     <h2 id="architecture-overview" class="section"><a class="anchor-link left" href="#architecture-overview"><i class="icofont-laika link">&#xef71;</i></a>Architecture Overview</h2>
     <p><img src="../../img/pooling/ConnectionPoolWithCircuitBreaker.svg" alt="Connection Pool Architecture"></p>
-    <p>The ldbc-connector pooling system consists of the following main components:</p>
+    <p>The ldbc-pool pooling system consists of the following main components:</p>
     
     <h3 id="_1-pooleddatasource" class="section"><a class="anchor-link left" href="#_1-pooleddatasource"><i class="icofont-laika link">&#xef71;</i></a>1. PooledDataSource</h3>
     <p>The core component of the pool that manages the entire connection lifecycle.</p>
@@ -280,7 +284,7 @@
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">reset</span><span>: </span><span class="type-name">F</span><span>[</span><span class="type-name">Unit</span><span>]</span></code></pre>
     <p>Configuration parameters:</p>
     <ul>
-      <li><code>maxFailures</code>: Number of failures before transitioning to Open state (default: 5)</li>
+      <li><code>maxFailures</code>: Number of <strong>consecutive</strong> failures before transitioning to Open state; a success while Closed resets the count (default: 5)</li>
       <li><code>resetTimeout</code>: Time before transitioning from Open to Half-Open state (default: 60 seconds)</li>
       <li><code>exponentialBackoffFactor</code>: Timeout increase factor on failure (default: 2.0)</li>
       <li><code>maxResetTimeout</code>: Maximum reset timeout (default: 5 minutes)</li>
@@ -333,7 +337,7 @@
       <li><strong>Blocking</strong>: Threads actually block</li>
     </ul>
     
-    <h4 id="cats-effect-fiber-characteristics-ldbc-connector" class="section"><a class="anchor-link left" href="#cats-effect-fiber-characteristics-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>Cats Effect Fiber Characteristics (ldbc-connector)</h4>
+    <h4 id="cats-effect-fiber-characteristics-ldbc-pool" class="section"><a class="anchor-link left" href="#cats-effect-fiber-characteristics-ldbc-pool"><i class="icofont-laika link">&#xef71;</i></a>Cats Effect Fiber Characteristics (ldbc-pool)</h4>
     <p><strong>Advantages:</strong></p>
     <ul>
       <li><strong>Memory efficiency</strong>: ~150 bytes per fiber</li>
@@ -360,7 +364,7 @@
       <li><strong>Operations</strong>: Easy management with existing monitoring tools</li>
     </ul>
     
-    <h4 id="fiber-based-pool-ldbc-connector" class="section"><a class="anchor-link left" href="#fiber-based-pool-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>Fiber-based Pool (ldbc-connector)</h4>
+    <h4 id="fiber-based-pool-ldbc-pool" class="section"><a class="anchor-link left" href="#fiber-based-pool-ldbc-pool"><i class="icofont-laika link">&#xef71;</i></a>Fiber-based Pool (ldbc-pool)</h4>
     <ul>
       <li><strong>Pool size</strong>: Larger pool sizes possible</li>
       <li><strong>Wait strategy</strong>: Non-blocking wait, efficient resource sharing</li>
@@ -384,7 +388,7 @@
         <tr>
           <th>Feature</th>
           <th>HikariCP</th>
-          <th>ldbc-connector</th>
+          <th>ldbc-pool</th>
         </tr>
       </thead>
       <tbody>
@@ -423,7 +427,7 @@
     
     <h3 id="usage-scenarios-and-selection-criteria" class="section"><a class="anchor-link left" href="#usage-scenarios-and-selection-criteria"><i class="icofont-laika link">&#xef71;</i></a>Usage Scenarios and Selection Criteria</h3>
     
-    <h4 id="when-ldbc-connector-is-suitable" class="section"><a class="anchor-link left" href="#when-ldbc-connector-is-suitable"><i class="icofont-laika link">&#xef71;</i></a>When ldbc-connector is suitable:</h4>
+    <h4 id="when-ldbc-pool-is-suitable" class="section"><a class="anchor-link left" href="#when-ldbc-pool-is-suitable"><i class="icofont-laika link">&#xef71;</i></a>When ldbc-pool is suitable:</h4>
     <ol class="arabic">
       <li>
         <p><strong>High Concurrency Environments</strong></p>
@@ -479,8 +483,31 @@
       </li>
     </ol>
     
+    <h2 id="returning-a-connection-to-the-pool" class="section"><a class="anchor-link left" href="#returning-a-connection-to-the-pool"><i class="icofont-laika link">&#xef71;</i></a>Returning a Connection to the Pool</h2>
+    <p>When a borrowed connection is returned, the pool puts it back into the state it had when it was borrowed before handing it to the next borrower:</p>
+    <ul>
+      <li>statements left open by the borrower are closed;</li>
+      <li>an open transaction is rolled back if the connection is not in auto-commit mode;</li>
+      <li>the auto-commit mode, read-only flag, transaction isolation, schema and catalog that the borrower changed through the <code>Connection</code> API are restored. The auto-commit mode is set again only when it differs from the original one, as HikariCP does, because switching it on commits an open transaction.</li>
+    </ul>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p>Control transactions through the <code>Connection</code> API (<code>setAutoCommit</code>, <code>commit</code>, <code>rollback</code>) or the DBIO combinators (<code>transaction</code>, <code>commit</code>, <code>rollback</code>), not with SQL statements such as <code>START TRANSACTION</code>, <code>BEGIN</code> or <code>SET autocommit = 0</code>. The pool, like MySQL Connector/J and HikariCP, only knows about the transaction state changed through the API. A transaction started with SQL and not finished before the connection is returned is not rolled back, and the next borrower continues inside it.</p>
+    </div>
+    <p>Session state outside the <code>Connection</code> API, such as user variables, temporary tables and named locks taken with <code>GET_LOCK</code>, is not reset either.</p>
+    
+    <h2 id="establishing-connections" class="section"><a class="anchor-link left" href="#establishing-connections"><i class="icofont-laika link">&#xef71;</i></a>Establishing Connections</h2>
+    <p><code>connectionTimeout</code> is the longest <code>getConnection</code> waits for a connection. When the pool is built with <code>PooledDataSource.fromDataSource</code>, it also bounds how long establishing one physical connection may take:</p>
+    <ul>
+      <li><strong>TCP connect</strong>: the pool passes <code>connectionTimeout</code> to <code>DataSource#withConnectTimeout</code>. A shorter <code>connectTimeout</code> set on the data source is kept, so a data source behaves the same whether it is pooled or used directly.</li>
+      <li><strong>Handshake</strong>: the pool passes <code>connectionTimeout</code> plus 500 ms to <code>DataSource#withLoginTimeout</code>, as HikariCP hands the driver its login timeout. The pool has stopped waiting by then; the timeout is what makes an attempt against a server that accepted the TCP connection but never answers end and release its socket, instead of running on.</li>
+      <li><strong>Retries</strong>: a failed attempt to create a connection is retried while the caller is still within its <code>connectionTimeout</code>, rather than failing the acquisition at the first error.</li>
+    </ul>
+    <p><code>PoolStatus</code> reports the connections being established in <code>creating</code>, next to <code>total</code>, <code>active</code>, <code>idle</code> and <code>waiting</code>. <code>committed</code> (<code>total + creating</code>) is the number of connections the pool holds or has committed to establishing.</p>
+    <p>The circuit breaker protects connection creation: it opens after <code>maxFailures</code> <strong>consecutive</strong> failures, and a success in between resets the count.</p>
+    
     <h2 id="background-tasks" class="section"><a class="anchor-link left" href="#background-tasks"><i class="icofont-laika link">&#xef71;</i></a>Background Tasks</h2>
-    <p>ldbc-connector runs multiple background tasks to maintain pool health:</p>
+    <p>ldbc-pool runs multiple background tasks to maintain pool health:</p>
     
     <h3 id="housekeeper" class="section"><a class="anchor-link left" href="#housekeeper"><i class="icofont-laika link">&#xef71;</i></a>HouseKeeper</h3>
     <ul>
@@ -506,75 +533,82 @@
     
     <h3 id="basic-usage" class="section"><a class="anchor-link left" href="#basic-usage"><i class="icofont-laika link">&#xef71;</i></a>Basic Usage</h3>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 
-</span><span class="comment">// Pool configuration
-</span><span class="keyword">val</span><span> </span><span class="identifier">config</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-  .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;localhost&quot;</span><span>)
-  .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-  .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;myuser&quot;</span><span>)
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span>, </span><span class="type-name">PoolLogger</span><span> }
+
+</span><span class="comment">// Connection information
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;myuser&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;mypassword&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="comment">// Pool configuration
+</span><span class="keyword">val</span><span> </span><span class="identifier">config</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(
   </span><span class="comment">// Pool size settings
-</span><span>  .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">5</span><span>)           </span><span class="comment">// Minimum connections (default: 5)
-</span><span>  .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">20</span><span>)          </span><span class="comment">// Maximum connections (default: 10)
+</span><span>  </span><span class="identifier">minConnections</span><span>         = </span><span class="number-literal">5</span><span>,               </span><span class="comment">// Minimum connections
+</span><span>  </span><span class="identifier">maxConnections</span><span>         = </span><span class="number-literal">20</span><span>,              </span><span class="comment">// Maximum connections
 </span><span>  </span><span class="comment">// Timeout settings
-</span><span>  .</span><span class="identifier">setConnectionTimeout</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)    </span><span class="comment">// Connection acquisition timeout (default: 30s)
-</span><span>  .</span><span class="identifier">setIdleTimeout</span><span>(</span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>)         </span><span class="comment">// Idle timeout (default: 10min)
-</span><span>  .</span><span class="identifier">setMaxLifetime</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>)         </span><span class="comment">// Maximum lifetime (default: 30min)
-</span><span>  .</span><span class="identifier">setValidationTimeout</span><span>(</span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>)    </span><span class="comment">// Validation timeout (default: 5s)
+</span><span>  </span><span class="identifier">connectionTimeout</span><span>      = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>,      </span><span class="comment">// Connection acquisition timeout (default: 30s)
+</span><span>  </span><span class="identifier">validationTimeout</span><span>      = </span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>,       </span><span class="comment">// Validation timeout (default: 5s)
+</span><span>  </span><span class="identifier">idleTimeout</span><span>            = </span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>,      </span><span class="comment">// Idle timeout (default: 10min)
+</span><span>  </span><span class="identifier">maxLifetime</span><span>            = </span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>,      </span><span class="comment">// Maximum lifetime (default: 30min)
 </span><span>  </span><span class="comment">// Validation &amp; Health checks
-</span><span>  .</span><span class="identifier">setAliveBypassWindow</span><span>(</span><span class="number-literal">500</span><span>.</span><span class="identifier">millis</span><span>)   </span><span class="comment">// Skip validation if used recently (default: 500ms)
-</span><span>  .</span><span class="identifier">setKeepaliveTime</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>)        </span><span class="comment">// Idle validation interval (default: 2min)
-</span><span>  .</span><span class="identifier">setConnectionTestQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>) </span><span class="comment">// Custom test query (optional)
+</span><span>  </span><span class="identifier">aliveBypassWindow</span><span>      = </span><span class="number-literal">500</span><span>.</span><span class="identifier">millis</span><span>,      </span><span class="comment">// Skip validation if used recently (default: 500ms)
+</span><span>  </span><span class="identifier">keepaliveTime</span><span>          = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>), </span><span class="comment">// Idle validation interval (default: none)
 </span><span>  </span><span class="comment">// Leak detection
-</span><span>  .</span><span class="identifier">setLeakDetectionThreshold</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>) </span><span class="comment">// Connection leak detection (default: none)
+</span><span>  </span><span class="identifier">leakDetectionThreshold</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>), </span><span class="comment">// Connection leak detection (default: none)
 </span><span>  </span><span class="comment">// Maintenance
-</span><span>  .</span><span class="identifier">setMaintenanceInterval</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)  </span><span class="comment">// Background cleanup interval (default: 30s)
+</span><span>  </span><span class="identifier">maintenanceInterval</span><span>    = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>,      </span><span class="comment">// Background cleanup interval (default: 30s)
 </span><span>  </span><span class="comment">// Adaptive sizing
-</span><span>  .</span><span class="identifier">setAdaptiveSizing</span><span>(</span><span class="boolean-literal">true</span><span>)            </span><span class="comment">// Dynamic pool size adjustment (default: false)
-</span><span>  .</span><span class="identifier">setAdaptiveInterval</span><span>(</span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>)      </span><span class="comment">// Adaptive sizing check interval (default: 1min)
-</span><span>
-</span><span class="comment">// Create pooled datasource
-</span><span class="keyword">val</span><span> </span><span class="identifier">poolResource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>)
+</span><span>  </span><span class="identifier">adaptiveSizing</span><span>         = </span><span class="boolean-literal">true</span><span>,            </span><span class="comment">// Dynamic pool size adjustment (default: false)
+</span><span>  </span><span class="identifier">adaptiveInterval</span><span>       = </span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>         </span><span class="comment">// Adaptive sizing check interval (default: 30s)
+</span><span>)
+
+</span><span class="comment">// Create the pooled datasource (pass a custom test query as an argument to fromDataSource)
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolResource</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+  </span><span class="identifier">config</span><span>,
+  </span><span class="identifier">datasource</span><span>,
+  </span><span class="identifier">connectionTestQuery</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+)
 
 </span><span class="comment">// Use the pool
 </span><span class="identifier">poolResource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-    </span><span class="comment">// Use connection
-</span><span>    </span><span class="keyword">for</span><span>
-      </span><span class="identifier">stmt</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
-      </span><span class="identifier">rs</span><span>   &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
-      </span><span class="identifier">_</span><span>    &lt;- </span><span class="identifier">rs</span><span>.</span><span class="identifier">next</span><span>()
-      </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">rs</span><span>.</span><span class="identifier">getInt</span><span>(</span><span class="number-literal">1</span><span>)
-    </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span>
-  }
+  </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
 }</span></code></pre>
     
     <h3 id="pool-with-metrics-tracking" class="section"><a class="anchor-link left" href="#pool-with-metrics-tracking"><i class="icofont-laika link">&#xef71;</i></a>Pool with Metrics Tracking</h3>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">pool</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">Resource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.*
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">metricsResource</span><span> = </span><span class="keyword">for</span><span>
   </span><span class="identifier">tracker</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">PoolMetricsTracker</span><span>.</span><span class="identifier">inMemory</span><span>[</span><span class="type-name">IO</span><span>])
-  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](
-    </span><span class="identifier">config</span><span>,
-    </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
-  )
+  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+               </span><span class="identifier">config</span><span>,
+               </span><span class="identifier">datasource</span><span>,
+               </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
+             )
 </span><span class="keyword">yield</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>)
 
 </span><span class="identifier">metricsResource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="keyword">case</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>) =&gt;
   </span><span class="comment">// Use pool and monitor metrics
 </span><span>  </span><span class="keyword">for</span><span>
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span>(</span><span class="identifier">conn</span><span> =&gt; </span><span class="comment">/* use connection */</span><span> </span><span class="type-name">IO</span><span>.</span><span class="identifier">unit</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
     </span><span class="identifier">metrics</span><span> &lt;- </span><span class="identifier">tracker</span><span>.</span><span class="identifier">getMetrics</span><span>
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;Total acquisitions: </span><span class="substitution">${metrics.totalAcquisitions}</span><span class="string-literal">&quot;</span><span>)
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;Average acquisition time: </span><span class="substitution">${metrics.acquisitionTime}</span><span class="string-literal">&quot;</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;Total acquisitions: </span><span class="substitution">${ metrics.totalAcquisitions }</span><span class="string-literal">&quot;</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;Average acquisition time: </span><span class="substitution">${ metrics.acquisitionTime }</span><span class="string-literal">&quot;</span><span>)
   </span><span class="keyword">yield</span><span> ()
 }</span></code></pre>
     
     <h3 id="pool-with-lifecycle-hooks" class="section"><a class="anchor-link left" href="#pool-with-lifecycle-hooks"><i class="icofont-laika link">&#xef71;</i></a>Pool with Lifecycle Hooks</h3>
-    <pre><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">SessionContext</span><span>(</span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">startTime</span><span>: </span><span class="type-name">Long</span><span>)
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Connection</span><span>
+
+</span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">SessionContext</span><span>(</span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">startTime</span><span>: </span><span class="type-name">Long</span><span>)
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">beforeHook</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>] =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">SessionContext</span><span>] = </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
@@ -585,28 +619,29 @@
 </span><span class="keyword">val</span><span> </span><span class="identifier">afterHook</span><span>: (</span><span class="type-name">SessionContext</span><span>, </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>]) =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">Unit</span><span>] = (</span><span class="identifier">ctx</span><span>, </span><span class="identifier">conn</span><span>) =&gt;
   </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;Connection used by </span><span class="substitution">${ctx.userId}</span><span class="string-literal"> for </span><span class="substitution">${System.currentTimeMillis - ctx.startTime}</span><span class="string-literal">ms&quot;</span><span>)
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">poolWithHooks</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">poolingWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">SessionContext</span><span>](
-  </span><span class="identifier">config</span><span> = </span><span class="identifier">config</span><span>,
-  </span><span class="identifier">before</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">beforeHook</span><span>),
-  </span><span class="identifier">after</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">afterHook</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolWithHooks</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSourceWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">SessionContext</span><span>](
+  </span><span class="identifier">config</span><span>,
+  </span><span class="identifier">datasource</span><span>,
+  </span><span class="identifier">before</span><span> = </span><span class="identifier">beforeHook</span><span>,
+  </span><span class="identifier">after</span><span>  = </span><span class="identifier">afterHook</span><span>
 )</span></code></pre>
     
     <h3 id="circuitbreaker-configuration" class="section"><a class="anchor-link left" href="#circuitbreaker-configuration"><i class="icofont-laika link">&#xef71;</i></a>CircuitBreaker Configuration</h3>
     <p>CircuitBreaker is configured automatically internally, with the following default values in the current implementation:</p>
     <ul>
-      <li><code>maxFailures</code>: 5 (threshold for transitioning to Open state)</li>
+      <li><code>maxFailures</code>: 5 consecutive failures (threshold for transitioning to Open state)</li>
       <li><code>resetTimeout</code>: 30 seconds (time before transitioning to Half-Open state)</li>
       <li><code>exponentialBackoffFactor</code>: 2.0 (backoff factor)</li>
       <li><code>maxResetTimeout</code>: 5 minutes (maximum reset timeout)</li>
     </ul>
     
     <h2 id="benchmark-results" class="section"><a class="anchor-link left" href="#benchmark-results"><i class="icofont-laika link">&#xef71;</i></a>Benchmark Results</h2>
-    <p>The following shows benchmark results comparing the performance of ldbc-connector and HikariCP with different thread counts. The benchmark measures concurrent performance in executing SELECT statements.</p>
+    <p>The following shows benchmark results comparing the performance of ldbc-pool and HikariCP with different thread counts. The benchmark measures concurrent performance in executing SELECT statements.</p>
     
     <h3 id="test-environment" class="section"><a class="anchor-link left" href="#test-environment"><i class="icofont-laika link">&#xef71;</i></a>Test Environment</h3>
     <ul>
       <li>Benchmark content: Concurrent execution of SELECT statements</li>
-      <li>Test targets: ldbc-connector vs HikariCP</li>
+      <li>Test targets: ldbc-pool vs HikariCP</li>
       <li>Thread counts: 1, 2, 4, 8, 16</li>
     </ul>
     
@@ -655,7 +690,7 @@
     
     <h3 id="performance-characteristics-discussion" class="section"><a class="anchor-link left" href="#performance-characteristics-discussion"><i class="icofont-laika link">&#xef71;</i></a>Performance Characteristics Discussion</h3>
     <p>The benchmark results reflect the inherent characteristics of each approach:</p>
-    <p><strong>ldbc-connector (Fiber-based)</strong></p>
+    <p><strong>ldbc-pool (Fiber-based)</strong></p>
     <ul>
       <li>Efficient resource utilization through lightweight concurrency primitives</li>
       <li>CPU usage optimization through semantic blocking</li>
@@ -696,9 +731,9 @@
     <p>It&#39;s important to note that benchmark results are measurements under specific conditions, and actual application performance is influenced by many factors including workload characteristics, database configuration, and network environment. Testing with actual workloads is recommended before production deployment.</p>
     
     <h2 id="summary" class="section"><a class="anchor-link left" href="#summary"><i class="icofont-laika link">&#xef71;</i></a>Summary</h2>
-    <p>The ldbc-connector pooling system is an implementation that leverages Cats Effect&#39;s concurrency model. By incorporating the CircuitBreaker pattern, it enhances resilience during database failures.</p>
+    <p>The ldbc-pool pooling system is an implementation that leverages Cats Effect&#39;s concurrency model. By incorporating the CircuitBreaker pattern, it enhances resilience during database failures.</p>
     <p>Fiber-based and thread-based approaches each have their strengths and weaknesses. It&#39;s important to make appropriate choices by comprehensively evaluating application requirements, existing infrastructure, team skill sets, and operational considerations.</p>
-    <p>ldbc-connector is a choice that can maximize its characteristics particularly in environments requiring high concurrency or when adopting the Cats Effect ecosystem.</p>
+    <p>ldbc-pool is a choice that can maximize its characteristics particularly in environments requiring high concurrency or when adopting the Cats Effect ecosystem.</p>
 
     
 <hr class="footer-rule"/>

@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="../reference/">Introduction</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Platforms.html">Platform Support</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Performance.html">Performance</a></li>
     <li class="level2 nav-leaf"><a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Telemetry.html">Telemetry</a></li>
+    <li class="level2 nav-leaf"><a href="../reference/Fx.html">Fx</a></li>
     <li class="level2 nav-leaf"><a href="../reference/Pooling.html">Connection pooling</a></li>
   </ul>
   
@@ -199,24 +201,28 @@
     <p><strong>jdbc-connector</strong></p>
     <p>If you want to use the traditional connector written in Java, set the following dependencies:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;jdbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;jdbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
   </span><span class="string-literal">&quot;com.mysql&quot;</span><span> % </span><span class="string-literal">&quot;mysql-connector-j&quot;</span><span> % </span><span class="string-literal">&quot;9.7.0&quot;</span><span>
 )</span></code></pre>
-    <p><strong>ldbc-connector</strong></p>
-    <p>If you want to use the new connector written in Scala, set the following dependencies:</p>
+    <p><strong>ldbc-mysql (effect-agnostic MySQL driver)</strong></p>
+    <p>To use the MySQL driver written in Scala, set the driver itself <code>ldbc-mysql</code> and the bridge for the effect you use. For Cats Effect (<code>IO</code>), add <code>ldbc-cats-effect</code>:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
-    <p>ldbc-connector works not only on JVM but also on JS and Native platforms.</p>
+    <p>For ZIO (<code>Task</code>), add <code>ldbc-zio</code>; for <code>scala.concurrent.Future</code>, add <code>ldbc-future</code> instead of <code>ldbc-cats-effect</code>.</p>
+    <p>ldbc-mysql works not only on JVM but also on JS and Native platforms. Scala.js needs Node.js, and Scala Native needs Linux or macOS with s2n-tls and OpenSSL installed; see <a href="../reference/Platforms.html">Platform Support</a> for what each platform needs and supports.</p>
     <p>To use ldbc with Scala.js or Scala Native, set the dependencies as follows:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
+    <blockquote><strong>Note</strong>: The legacy <code>ldbc-connector</code> is deprecated and scheduled for removal in a future version. Use <code>ldbc-mysql</code> instead.</blockquote>
     
     <h3 id="plain-dsl" class="section"><a class="anchor-link left" href="#plain-dsl"><i class="icofont-laika link">&#xef71;</i></a>Plain DSL</h3>
     <p>To use the plain DSL, set the following dependencies:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
     <p>Plain DSL is a method to write simple SQL statements as they are. For example, you can execute queries using SQL literals directly.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
@@ -230,7 +236,7 @@
     <h3 id="query-builder" class="section"><a class="anchor-link left" href="#query-builder"><i class="icofont-laika link">&#xef71;</i></a>Query Builder</h3>
     <p>To use the query builder, set the following dependencies:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-query-builder&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-query-builder&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
     <p>Query builder is a method to construct queries with type-safe API. In the following example, we define a <code>User</code> model and build a SELECT statement using <code>TableQuery</code>.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">Codec</span><span>
@@ -249,7 +255,7 @@
     <h3 id="schema-definition-and-model-mapping" class="section"><a class="anchor-link left" href="#schema-definition-and-model-mapping"><i class="icofont-laika link">&#xef71;</i></a>Schema Definition and Model Mapping</h3>
     <p>To use schema definition and model mapping, set the following dependencies:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
     <p>Schema definition and model mapping enable one-to-one mapping between table definitions and Scala models. Here&#39;s an example of defining a <code>User</code> table:</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">schema</span><span>.*
@@ -273,39 +279,42 @@
     <p>To write integration tests for repositories that use ldbc, set the following dependencies:</p>
     <p><strong>ldbc-testkit</strong> (framework-agnostic core)</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
     <p><strong>ldbc-testkit-munit</strong> (MUnit integration)</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
     <p>Both modules work on JVM, Scala.js, and Scala Native platforms:</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
-    <p><code>ldbc-testkit-munit</code> provides <code>LdbcSuite</code>, a base trait that extends MUnit&#39;s <code>CatsEffectSuite</code> and offers <code>ephemeralTest</code> (auto-rollback after each test) and <code>persistentTest</code> (actual commits, for DDL).</p>
+    <p>Add the driver you test against (<code>ldbc-mysql</code> or <code>ldbc-connector</code>) as well; the test kit works with either, through <code>ldbc.sql.DataSource</code>.</p>
+    <p><code>ldbc-testkit-munit</code> provides <code>LdbcSuite</code>, a base trait that extends MUnit&#39;s <code>CatsEffectSuite</code> and offers <code>ephemeralTest</code> (auto-rollback after each test) and <code>persistentTest</code> (actual commits, for DDL). For an effect other than Cats Effect&#39;s <code>IO</code>, such as ZIO&#39;s <code>Task</code>, extend <code>LdbcFunSuite[F]</code> and implement <code>unsafeToFuture</code>, which tells MUnit how to run an <code>F</code> value.</p>
     
     <h3 id="code-generation-from-sql-files" class="section"><a class="anchor-link left" href="#code-generation-from-sql-files"><i class="icofont-laika link">&#xef71;</i></a>Code Generation from SQL Files</h3>
     <p>To generate models and table definitions from existing SQL files, add the sbt plugin to <code>project/plugins.sbt</code>. It supports both sbt 1 and sbt 2.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>)</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>)</span></code></pre>
     <p>See <a href="../tutorial/Schema-Code-Generation.html">Schema Code Generation</a> for details.</p>
     
     <h3 id="using-ldbc-with-zio" class="section"><a class="anchor-link left" href="#using-ldbc-with-zio"><i class="icofont-laika link">&#xef71;</i></a>Using ldbc with ZIO</h3>
-    <p>If you use ZIO instead of Cats Effect, add <code>ldbc-zio-interop</code>.</p>
+    <p>If you use ZIO (<code>Task</code>) instead of Cats Effect, add <code>ldbc-mysql</code> and the ZIO bridge <code>ldbc-zio</code>. It runs natively on ZIO without going through <code>zio-interop-cats</code>.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio-interop&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
-    <p>It works on JVM and Scala.js (Scala Native is not available because ZIO Interop Cats does not support it). See <a href="How-to-use-with-ZIO.html">How to use with ZIO</a> for details.</p>
+    <p>See <a href="How-to-use-with-ZIO.html">How to use with ZIO</a> for details.</p>
+    <blockquote>The legacy <code>ldbc-zio-interop</code> (using <code>ldbc-connector</code> from ZIO via <code>zio-interop-cats</code>) is deprecated and scheduled for removal in a future version. Use the native <code>ldbc-zio</code> instead.</blockquote>
     
     <h3 id="authentication-plugins" class="section"><a class="anchor-link left" href="#authentication-plugins"><i class="icofont-laika link">&#xef71;</i></a>Authentication Plugins</h3>
-    <p><code>ldbc-connector</code> bundles the major MySQL authentication plugins, so no extra dependency is normally required. Add the following only when implementing your own authentication plugin, or when using Aurora IAM authentication.</p>
+    <p><code>ldbc-mysql</code> bundles the major MySQL authentication plugins, so no extra dependency is normally required. Add the following only when implementing your own authentication plugin, or when using Aurora IAM authentication.</p>
     <p><strong>ldbc-authentication-plugin</strong> (authentication plugin foundation)</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
     <p><strong>ldbc-aws-authentication-plugin</strong> (Aurora IAM authentication)</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.8.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
 )</span></code></pre>
     <p>Both work on JVM, Scala.js, and Scala Native. See <a href="../reference/AuthenticationPlugin.html">Authentication Plugin</a> for details.</p>
     

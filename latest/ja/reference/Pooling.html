@@ -44,7 +44,7 @@
     </a>
     
     <div class="menu-container version-menu">
-      <a class="text-link menu-toggle" href="#">Version 0.8</a>
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
       <nav class="menu-content">
         <ul class="nav-list">
           <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
@@ -153,9 +153,11 @@
     <li class="level1 nav-header">Reference</li>
     <li class="level2 nav-leaf"><a href="index.html">はじめに</a></li>
     <li class="level2 nav-leaf"><a href="Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">プラットフォーム対応</a></li>
     <li class="level2 nav-leaf"><a href="Performance.html">パフォーマンス</a></li>
     <li class="level2 nav-leaf"><a href="AuthenticationPlugin.html">認証プラグイン</a></li>
     <li class="level2 nav-leaf"><a href="Telemetry.html">テレメトリ</a></li>
+    <li class="level2 nav-leaf"><a href="Fx.html">Fx</a></li>
     <li class="level2 active nav-leaf"><a href="#">コネクションプーリング</a></li>
   </ul>
   
@@ -186,6 +188,8 @@
     <li class="level2 nav-leaf"><a href="#共通点">共通点</a></li>
     <li class="level2 nav-leaf"><a href="#相違点">相違点</a></li>
     <li class="level2 nav-leaf"><a href="#使用シナリオと適用判断">使用シナリオと適用判断</a></li>
+    <li class="level1 nav-leaf"><a href="#プールへの接続の返却">プールへの接続の返却</a></li>
+    <li class="level1 nav-leaf"><a href="#接続の確立">接続の確立</a></li>
     <li class="level1 nav-node"><a href="#バックグラウンドタスク">バックグラウンドタスク</a></li>
     <li class="level2 nav-leaf"><a href="#housekeeper">HouseKeeper</a></li>
     <li class="level2 nav-leaf"><a href="#adaptivepoolsizer">AdaptivePoolSizer</a></li>
@@ -213,11 +217,11 @@
     <h1 id="コネクションプーリング" class="title">コネクションプーリング</h1>
     
     <h2 id="概要" class="section"><a class="anchor-link left" href="#概要"><i class="icofont-laika link">&#xef71;</i></a>概要</h2>
-    <p>ldbc-connectorは、高性能で安全なデータベースコネクションプーリングを提供する、Cats Effect向けに設計されたライブラリです。JVMの伝統的なスレッドベースのプーリング（HikariCPなど）とは異なり、Cats Effectのファイバーベースの並行性モデルを最大限に活用した設計となっています。</p>
+    <p><code>ldbc-pool</code>は、高性能で安全なデータベースコネクションプーリングを提供する独立モジュールです。エフェクト非依存（<code>F: Concurrent</code>）に実装されており、Cats Effect（<code>IO</code>）・ZIO（<code>Task</code>）・<code>Fx</code> のいずれのエフェクトでも利用できます。JVMの伝統的なスレッドベースのプーリング（HikariCPなど）とは異なり、ファイバーベースの並行性モデルを最大限に活用した設計となっています（以下の説明とベンチマークは Cats Effect を例にしています）。</p>
     
     <h2 id="アーキテクチャ概要" class="section"><a class="anchor-link left" href="#アーキテクチャ概要"><i class="icofont-laika link">&#xef71;</i></a>アーキテクチャ概要</h2>
     <p><img src="../../img/pooling/ConnectionPoolWithCircuitBreaker.svg" alt="Connection Pool Architecture"></p>
-    <p>ldbc-connectorのプーリングシステムは、以下の主要コンポーネントで構成されています：</p>
+    <p>ldbc-poolのプーリングシステムは、以下の主要コンポーネントで構成されています：</p>
     
     <h3 id="_1-pooleddatasource" class="section"><a class="anchor-link left" href="#_1-pooleddatasource"><i class="icofont-laika link">&#xef71;</i></a>1. PooledDataSource</h3>
     <p>プールの中核となるコンポーネントで、コネクションのライフサイクル全体を管理します。</p>
@@ -280,7 +284,7 @@
   </span><span class="keyword">def</span><span> </span><span class="declaration-name">reset</span><span>: </span><span class="type-name">F</span><span>[</span><span class="type-name">Unit</span><span>]</span></code></pre>
     <p>設定パラメータ：</p>
     <ul>
-      <li><code>maxFailures</code>: Open状態に移行するまでの失敗回数（デフォルト: 5）</li>
+      <li><code>maxFailures</code>: Open状態に移行するまでの<strong>連続した</strong>失敗の回数。Closed のあいだに成功すると数え直します（デフォルト: 5）</li>
       <li><code>resetTimeout</code>: Open状態から Half-Open状態への移行までの時間（デフォルト: 60秒）</li>
       <li><code>exponentialBackoffFactor</code>: 失敗時のタイムアウト増加係数（デフォルト: 2.0）</li>
       <li><code>maxResetTimeout</code>: 最大リセットタイムアウト（デフォルト: 5分）</li>
@@ -333,7 +337,7 @@
       <li><strong>ブロッキング</strong>: スレッドが実際にブロックされる</li>
     </ul>
     
-    <h4 id="cats-effectファイバーの特性-ldbc-connector" class="section"><a class="anchor-link left" href="#cats-effectファイバーの特性-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>Cats Effectファイバーの特性（ldbc-connector）</h4>
+    <h4 id="cats-effectファイバーの特性-ldbc-pool" class="section"><a class="anchor-link left" href="#cats-effectファイバーの特性-ldbc-pool"><i class="icofont-laika link">&#xef71;</i></a>Cats Effectファイバーの特性（ldbc-pool）</h4>
     <p><strong>利点:</strong></p>
     <ul>
       <li><strong>メモリ効率</strong>: ファイバーあたり約150バイト</li>
@@ -360,7 +364,7 @@
       <li><strong>運用</strong>: 既存の監視ツールでの管理が容易</li>
     </ul>
     
-    <h4 id="ファイバーベースプール-ldbc-connector" class="section"><a class="anchor-link left" href="#ファイバーベースプール-ldbc-connector"><i class="icofont-laika link">&#xef71;</i></a>ファイバーベースプール（ldbc-connector）</h4>
+    <h4 id="ファイバーベースプール-ldbc-pool" class="section"><a class="anchor-link left" href="#ファイバーベースプール-ldbc-pool"><i class="icofont-laika link">&#xef71;</i></a>ファイバーベースプール（ldbc-pool）</h4>
     <ul>
       <li><strong>プールサイズ</strong>: より大きなプールサイズが可能</li>
       <li><strong>待機戦略</strong>: 非ブロッキング待機、効率的なリソース共有</li>
@@ -384,7 +388,7 @@
         <tr>
           <th>特徴</th>
           <th>HikariCP</th>
-          <th>ldbc-connector</th>
+          <th>ldbc-pool</th>
         </tr>
       </thead>
       <tbody>
@@ -423,7 +427,7 @@
     
     <h3 id="使用シナリオと適用判断" class="section"><a class="anchor-link left" href="#使用シナリオと適用判断"><i class="icofont-laika link">&#xef71;</i></a>使用シナリオと適用判断</h3>
     
-    <h4 id="ldbc-connectorが適している場面" class="section"><a class="anchor-link left" href="#ldbc-connectorが適している場面"><i class="icofont-laika link">&#xef71;</i></a>ldbc-connectorが適している場面：</h4>
+    <h4 id="ldbc-poolが適している場面" class="section"><a class="anchor-link left" href="#ldbc-poolが適している場面"><i class="icofont-laika link">&#xef71;</i></a>ldbc-poolが適している場面：</h4>
     <ol class="arabic">
       <li>
         <p><strong>高並行性環境</strong></p>
@@ -479,8 +483,31 @@
       </li>
     </ol>
     
+    <h2 id="プールへの接続の返却" class="section"><a class="anchor-link left" href="#プールへの接続の返却"><i class="icofont-laika link">&#xef71;</i></a>プールへの接続の返却</h2>
+    <p>借りた接続が返却されると、プールは次の利用者に渡す前に、借りたときの状態に戻します。</p>
+    <ul>
+      <li>利用者が閉じ忘れた文（Statement）を閉じます。</li>
+      <li>自動コミットモードでなければ、開いているトランザクションをロールバックします。</li>
+      <li>利用者が <code>Connection</code> の API で変更した自動コミットモード、読み取り専用の設定、トランザクション分離レベル、スキーマ、カタログを元に戻します。自動コミットモードは、元の値と違う場合にだけ設定し直します（HikariCP と同じ）。自動コミットを有効にすると、開いているトランザクションがコミットされるためです。</li>
+    </ul>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p>トランザクションは、<code>Connection</code> の API（<code>setAutoCommit</code>、<code>commit</code>、<code>rollback</code>）か、DBIO のコンビネーター（<code>transaction</code>、<code>commit</code>、<code>rollback</code>）で制御してください。<code>START TRANSACTION</code>、<code>BEGIN</code>、<code>SET autocommit = 0</code> などの SQL 文で制御しないでください。プールは、MySQL Connector/J や HikariCP と同じく、API を通じて変更されたトランザクションの状態しか把握できません。SQL 文で始めたトランザクションを終えないまま接続を返却すると、ロールバックされず、次の利用者がそのトランザクションの中で処理を続けることになります。</p>
+    </div>
+    <p>ユーザー変数、一時テーブル、<code>GET_LOCK</code> で取得した名前付きロックなど、<code>Connection</code> の API の外にあるセッションの状態も元に戻しません。</p>
+    
+    <h2 id="接続の確立" class="section"><a class="anchor-link left" href="#接続の確立"><i class="icofont-laika link">&#xef71;</i></a>接続の確立</h2>
+    <p><code>connectionTimeout</code> は、<code>getConnection</code> が接続を待つ最長の時間です。<code>PooledDataSource.fromDataSource</code> でプールを作った場合は、物理的な接続を 1 つ確立するのにかけてよい時間の上限にもなります。</p>
+    <ul>
+      <li><strong>TCP の接続</strong>: プールは <code>connectionTimeout</code> を <code>DataSource#withConnectTimeout</code> に渡します。DataSource に設定した <code>connectTimeout</code> のほうが短ければ、そちらを使います。そのため、DataSource はプールに渡しても単体で使っても同じように振る舞います。</li>
+      <li><strong>ハンドシェイク</strong>: プールは <code>connectionTimeout</code> に 500 ms を足した値を <code>DataSource#withLoginTimeout</code> に渡します。HikariCP がドライバにログインタイムアウトを渡すのと同じです。この時点でプールはもう待つのをやめていますが、このタイムアウトがあることで、TCP の接続は受け付けたのに応答しないサーバーへの試行も、続き続けることなく終わり、ソケットを解放します。</li>
+      <li><strong>再試行</strong>: 接続の作成に失敗しても、最初のエラーで取得を失敗にはせず、呼び出し側の <code>connectionTimeout</code> の範囲内で作り直します。</li>
+    </ul>
+    <p><code>PoolStatus</code> は、<code>total</code>・<code>active</code>・<code>idle</code>・<code>waiting</code> に加えて、確立している途中の接続の数を <code>creating</code> で返します。<code>committed</code>（<code>total + creating</code>）は、プールが持っている接続と、確立すると決めた接続の合計です。</p>
+    <p>サーキットブレーカーは接続の作成を守ります。<code>maxFailures</code> 回<strong>連続して</strong>失敗すると開き、その間に 1 回でも成功すれば数え直します。</p>
+    
     <h2 id="バックグラウンドタスク" class="section"><a class="anchor-link left" href="#バックグラウンドタスク"><i class="icofont-laika link">&#xef71;</i></a>バックグラウンドタスク</h2>
-    <p>ldbc-connectorは、プールの健全性を維持するために複数のバックグラウンドタスクを実行します：</p>
+    <p>ldbc-poolは、プールの健全性を維持するために複数のバックグラウンドタスクを実行します：</p>
     
     <h3 id="housekeeper" class="section"><a class="anchor-link left" href="#housekeeper"><i class="icofont-laika link">&#xef71;</i></a>HouseKeeper</h3>
     <ul>
@@ -506,75 +533,82 @@
     
     <h3 id="基本的な使用方法" class="section"><a class="anchor-link left" href="#基本的な使用方法"><i class="icofont-laika link">&#xef71;</i></a>基本的な使用方法</h3>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">cats</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">IO</span><span>
-</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.*
 </span><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="identifier">duration</span><span>.*
 
-</span><span class="comment">// プール設定
-</span><span class="keyword">val</span><span> </span><span class="identifier">config</span><span> = </span><span class="type-name">MySQLConfig</span><span>.</span><span class="identifier">default</span><span>
-  .</span><span class="identifier">setHost</span><span>(</span><span class="string-literal">&quot;localhost&quot;</span><span>)
-  .</span><span class="identifier">setPort</span><span>(</span><span class="number-literal">3306</span><span>)
-  .</span><span class="identifier">setUser</span><span>(</span><span class="string-literal">&quot;myuser&quot;</span><span>)
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">catseffect</span><span>.{ *, </span><span class="keyword">given</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.{ </span><span class="type-name">ConnectionPoolConfig</span><span>, </span><span class="type-name">PooledDataSource</span><span>, </span><span class="type-name">PoolLogger</span><span> }
+
+</span><span class="comment">// 接続情報
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="string-literal">&quot;localhost&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;myuser&quot;</span><span>)
   .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;mypassword&quot;</span><span>)
   .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;mydb&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="comment">// プール設定
+</span><span class="keyword">val</span><span> </span><span class="identifier">config</span><span> = </span><span class="type-name">ConnectionPoolConfig</span><span>(
   </span><span class="comment">// プールサイズ設定
-</span><span>  .</span><span class="identifier">setMinConnections</span><span>(</span><span class="number-literal">5</span><span>)           </span><span class="comment">// 最小接続数（デフォルト: 5）
-</span><span>  .</span><span class="identifier">setMaxConnections</span><span>(</span><span class="number-literal">20</span><span>)          </span><span class="comment">// 最大接続数（デフォルト: 10）
+</span><span>  </span><span class="identifier">minConnections</span><span>         = </span><span class="number-literal">5</span><span>,               </span><span class="comment">// 最小接続数
+</span><span>  </span><span class="identifier">maxConnections</span><span>         = </span><span class="number-literal">20</span><span>,              </span><span class="comment">// 最大接続数
 </span><span>  </span><span class="comment">// タイムアウト設定
-</span><span>  .</span><span class="identifier">setConnectionTimeout</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)    </span><span class="comment">// 接続取得タイムアウト（デフォルト: 30秒）
-</span><span>  .</span><span class="identifier">setIdleTimeout</span><span>(</span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>)         </span><span class="comment">// アイドルタイムアウト（デフォルト: 10分）
-</span><span>  .</span><span class="identifier">setMaxLifetime</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>)         </span><span class="comment">// 最大生存時間（デフォルト: 30分）
-</span><span>  .</span><span class="identifier">setValidationTimeout</span><span>(</span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>)    </span><span class="comment">// 検証タイムアウト（デフォルト: 5秒）
+</span><span>  </span><span class="identifier">connectionTimeout</span><span>      = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>,      </span><span class="comment">// 接続取得タイムアウト（デフォルト: 30秒）
+</span><span>  </span><span class="identifier">validationTimeout</span><span>      = </span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>,       </span><span class="comment">// 検証タイムアウト（デフォルト: 5秒）
+</span><span>  </span><span class="identifier">idleTimeout</span><span>            = </span><span class="number-literal">10</span><span>.</span><span class="identifier">minutes</span><span>,      </span><span class="comment">// アイドルタイムアウト（デフォルト: 10分）
+</span><span>  </span><span class="identifier">maxLifetime</span><span>            = </span><span class="number-literal">30</span><span>.</span><span class="identifier">minutes</span><span>,      </span><span class="comment">// 最大生存時間（デフォルト: 30分）
 </span><span>  </span><span class="comment">// 検証とヘルスチェック
-</span><span>  .</span><span class="identifier">setAliveBypassWindow</span><span>(</span><span class="number-literal">500</span><span>.</span><span class="identifier">millis</span><span>)   </span><span class="comment">// 最近使用時の検証スキップ（デフォルト: 500ms）
-</span><span>  .</span><span class="identifier">setKeepaliveTime</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>)        </span><span class="comment">// アイドル検証間隔（デフォルト: 2分）
-</span><span>  .</span><span class="identifier">setConnectionTestQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>) </span><span class="comment">// カスタムテストクエリ（オプション）
+</span><span>  </span><span class="identifier">aliveBypassWindow</span><span>      = </span><span class="number-literal">500</span><span>.</span><span class="identifier">millis</span><span>,      </span><span class="comment">// 最近使用時の検証スキップ（デフォルト: 500ms）
+</span><span>  </span><span class="identifier">keepaliveTime</span><span>          = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>), </span><span class="comment">// アイドル検証間隔（デフォルト: なし）
 </span><span>  </span><span class="comment">// リーク検出
-</span><span>  .</span><span class="identifier">setLeakDetectionThreshold</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>) </span><span class="comment">// 接続リーク検出（デフォルト: なし）
+</span><span>  </span><span class="identifier">leakDetectionThreshold</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="number-literal">2</span><span>.</span><span class="identifier">minutes</span><span>), </span><span class="comment">// 接続リーク検出（デフォルト: なし）
 </span><span>  </span><span class="comment">// メンテナンス
-</span><span>  .</span><span class="identifier">setMaintenanceInterval</span><span>(</span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>)  </span><span class="comment">// バックグラウンドクリーンアップ間隔（デフォルト: 30秒）
+</span><span>  </span><span class="identifier">maintenanceInterval</span><span>    = </span><span class="number-literal">30</span><span>.</span><span class="identifier">seconds</span><span>,      </span><span class="comment">// バックグラウンドクリーンアップ間隔（デフォルト: 30秒）
 </span><span>  </span><span class="comment">// アダプティブサイジング
-</span><span>  .</span><span class="identifier">setAdaptiveSizing</span><span>(</span><span class="boolean-literal">true</span><span>)            </span><span class="comment">// 動的プールサイズ調整（デフォルト: false）
-</span><span>  .</span><span class="identifier">setAdaptiveInterval</span><span>(</span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>)      </span><span class="comment">// アダプティブサイジング確認間隔（デフォルト: 1分）
-</span><span>
-</span><span class="comment">// プールデータソースの作成
-</span><span class="keyword">val</span><span> </span><span class="identifier">poolResource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](</span><span class="identifier">config</span><span>)
+</span><span>  </span><span class="identifier">adaptiveSizing</span><span>         = </span><span class="boolean-literal">true</span><span>,            </span><span class="comment">// 動的プールサイズ調整（デフォルト: false）
+</span><span>  </span><span class="identifier">adaptiveInterval</span><span>       = </span><span class="number-literal">1</span><span>.</span><span class="identifier">minute</span><span>         </span><span class="comment">// アダプティブサイジング確認間隔（デフォルト: 30秒）
+</span><span>)
+
+</span><span class="comment">// プールデータソースの作成（カスタムテストクエリは fromDataSource の引数で渡す）
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolResource</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+  </span><span class="identifier">config</span><span>,
+  </span><span class="identifier">datasource</span><span>,
+  </span><span class="identifier">connectionTestQuery</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
+)
 
 </span><span class="comment">// プールの使用
 </span><span class="identifier">poolResource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">pool</span><span> =&gt;
-  </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span> { </span><span class="identifier">conn</span><span> =&gt;
-    </span><span class="comment">// コネクションの使用
-</span><span>    </span><span class="keyword">for</span><span>
-      </span><span class="identifier">stmt</span><span> &lt;- </span><span class="identifier">conn</span><span>.</span><span class="identifier">createStatement</span><span>()
-      </span><span class="identifier">rs</span><span>   &lt;- </span><span class="identifier">stmt</span><span>.</span><span class="identifier">executeQuery</span><span>(</span><span class="string-literal">&quot;SELECT 1&quot;</span><span>)
-      </span><span class="identifier">_</span><span>    &lt;- </span><span class="identifier">rs</span><span>.</span><span class="identifier">next</span><span>()
-      </span><span class="identifier">result</span><span> &lt;- </span><span class="identifier">rs</span><span>.</span><span class="identifier">getInt</span><span>(</span><span class="number-literal">1</span><span>)
-    </span><span class="keyword">yield</span><span> </span><span class="identifier">result</span><span>
-  }
+  </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
 }</span></code></pre>
     
     <h3 id="メトリクス追跡付きプール" class="section"><a class="anchor-link left" href="#メトリクス追跡付きプール"><i class="icofont-laika link">&#xef71;</i></a>メトリクス追跡付きプール</h3>
-    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">connector</span><span>.</span><span class="identifier">pool</span><span>.*
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">effect</span><span>.</span><span class="type-name">Resource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">pool</span><span>.*
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">metricsResource</span><span> = </span><span class="keyword">for</span><span>
   </span><span class="identifier">tracker</span><span> &lt;- </span><span class="type-name">Resource</span><span>.</span><span class="identifier">eval</span><span>(</span><span class="type-name">PoolMetricsTracker</span><span>.</span><span class="identifier">inMemory</span><span>[</span><span class="type-name">IO</span><span>])
-  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">pooling</span><span>[</span><span class="type-name">IO</span><span>](
-    </span><span class="identifier">config</span><span>,
-    </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
-  )
+  </span><span class="identifier">pool</span><span>    &lt;- </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSource</span><span>[</span><span class="type-name">IO</span><span>](
+               </span><span class="identifier">config</span><span>,
+               </span><span class="identifier">datasource</span><span>,
+               </span><span class="identifier">metricsTracker</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">tracker</span><span>)
+             )
 </span><span class="keyword">yield</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>)
 
 </span><span class="identifier">metricsResource</span><span>.</span><span class="identifier">use</span><span> { </span><span class="keyword">case</span><span> (</span><span class="identifier">pool</span><span>, </span><span class="identifier">tracker</span><span>) =&gt;
   </span><span class="comment">// プールの使用とメトリクス監視
 </span><span>  </span><span class="keyword">for</span><span>
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="identifier">pool</span><span>.</span><span class="identifier">getConnection</span><span>.</span><span class="identifier">use</span><span>(</span><span class="identifier">conn</span><span> =&gt; </span><span class="comment">/* コネクション使用 */</span><span> </span><span class="type-name">IO</span><span>.</span><span class="identifier">unit</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="string-literal">sql&quot;SELECT 1&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">Int</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">Option</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">pool</span><span>))
     </span><span class="identifier">metrics</span><span> &lt;- </span><span class="identifier">tracker</span><span>.</span><span class="identifier">getMetrics</span><span>
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;総取得数: </span><span class="substitution">${metrics.totalAcquisitions}</span><span class="string-literal">&quot;</span><span>)
-    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;平均取得時間: </span><span class="substitution">${metrics.acquisitionTime}</span><span class="string-literal">&quot;</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;総取得数: </span><span class="substitution">${ metrics.totalAcquisitions }</span><span class="string-literal">&quot;</span><span>)
+    </span><span class="identifier">_</span><span>       &lt;- </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;平均取得時間: </span><span class="substitution">${ metrics.acquisitionTime }</span><span class="string-literal">&quot;</span><span>)
   </span><span class="keyword">yield</span><span> ()
 }</span></code></pre>
     
     <h3 id="ライフサイクルフック付きプール" class="section"><a class="anchor-link left" href="#ライフサイクルフック付きプール"><i class="icofont-laika link">&#xef71;</i></a>ライフサイクルフック付きプール</h3>
-    <pre><code class="nohighlight"><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">SessionContext</span><span>(</span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">startTime</span><span>: </span><span class="type-name">Long</span><span>)
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">sql</span><span>.</span><span class="type-name">Connection</span><span>
+
+</span><span class="keyword">case</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">SessionContext</span><span>(</span><span class="identifier">userId</span><span>: </span><span class="type-name">String</span><span>, </span><span class="identifier">startTime</span><span>: </span><span class="type-name">Long</span><span>)
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">beforeHook</span><span>: </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>] =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">SessionContext</span><span>] = </span><span class="identifier">conn</span><span> =&gt;
   </span><span class="keyword">for</span><span>
@@ -583,30 +617,31 @@
   </span><span class="keyword">yield</span><span> </span><span class="type-name">SessionContext</span><span>(</span><span class="string-literal">&quot;user123&quot;</span><span>, </span><span class="identifier">startTime</span><span>)
 
 </span><span class="keyword">val</span><span> </span><span class="identifier">afterHook</span><span>: (</span><span class="type-name">SessionContext</span><span>, </span><span class="type-name">Connection</span><span>[</span><span class="type-name">IO</span><span>]) =&gt; </span><span class="type-name">IO</span><span>[</span><span class="type-name">Unit</span><span>] = (</span><span class="identifier">ctx</span><span>, </span><span class="identifier">conn</span><span>) =&gt;
-  </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;ユーザー </span><span class="substitution">${ctx.userId}</span><span class="string-literal"> が接続を </span><span class="substitution">${System.currentTimeMillis - ctx.startTime}</span><span class="string-literal">ms 使用&quot;</span><span>)
+  </span><span class="type-name">IO</span><span>.</span><span class="identifier">println</span><span>(</span><span class="string-literal">s&quot;ユーザー </span><span class="substitution">${ ctx.userId }</span><span class="string-literal"> が接続を </span><span class="substitution">${ System.currentTimeMillis - ctx.startTime }</span><span class="string-literal">ms 使用&quot;</span><span>)
 
-</span><span class="keyword">val</span><span> </span><span class="identifier">poolWithHooks</span><span> = </span><span class="type-name">MySQLDataSource</span><span>.</span><span class="identifier">poolingWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">SessionContext</span><span>](
-  </span><span class="identifier">config</span><span> = </span><span class="identifier">config</span><span>,
-  </span><span class="identifier">before</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">beforeHook</span><span>),
-  </span><span class="identifier">after</span><span> = </span><span class="type-name">Some</span><span>(</span><span class="identifier">afterHook</span><span>)
+</span><span class="keyword">val</span><span> </span><span class="identifier">poolWithHooks</span><span> = </span><span class="type-name">PooledDataSource</span><span>.</span><span class="identifier">fromDataSourceWithBeforeAfter</span><span>[</span><span class="type-name">IO</span><span>, </span><span class="type-name">SessionContext</span><span>](
+  </span><span class="identifier">config</span><span>,
+  </span><span class="identifier">datasource</span><span>,
+  </span><span class="identifier">before</span><span> = </span><span class="identifier">beforeHook</span><span>,
+  </span><span class="identifier">after</span><span>  = </span><span class="identifier">afterHook</span><span>
 )</span></code></pre>
     
     <h3 id="circuitbreakerの設定" class="section"><a class="anchor-link left" href="#circuitbreakerの設定"><i class="icofont-laika link">&#xef71;</i></a>CircuitBreakerの設定</h3>
     <p>CircuitBreakerは内部で自動的に設定されますが、現在の実装では以下のデフォルト値が使用されます：</p>
     <ul>
-      <li><code>maxFailures</code>: 5回（Open状態への移行閾値）</li>
+      <li><code>maxFailures</code>: 連続 5 回（Open状態への移行閾値）</li>
       <li><code>resetTimeout</code>: 30秒（Half-Open状態への移行時間）</li>
       <li><code>exponentialBackoffFactor</code>: 2.0（バックオフ係数）</li>
       <li><code>maxResetTimeout</code>: 5分（最大リセットタイムアウト）</li>
     </ul>
     
     <h2 id="ベンチマーク結果" class="section"><a class="anchor-link left" href="#ベンチマーク結果"><i class="icofont-laika link">&#xef71;</i></a>ベンチマーク結果</h2>
-    <p>ldbc-connectorとHikariCPのパフォーマンスを、異なるスレッド数で比較したベンチマーク結果を以下に示します。ベンチマークは、SELECT文の実行における並行性能を測定したものです。</p>
+    <p>ldbc-poolとHikariCPのパフォーマンスを、異なるスレッド数で比較したベンチマーク結果を以下に示します。ベンチマークは、SELECT文の実行における並行性能を測定したものです。</p>
     
     <h3 id="測定環境" class="section"><a class="anchor-link left" href="#測定環境"><i class="icofont-laika link">&#xef71;</i></a>測定環境</h3>
     <ul>
       <li>ベンチマーク内容: SELECT文の並行実行</li>
-      <li>測定対象: ldbc-connector vs HikariCP</li>
+      <li>測定対象: ldbc-pool vs HikariCP</li>
       <li>スレッド数: 1, 2, 4, 8, 16</li>
     </ul>
     
@@ -655,7 +690,7 @@
     
     <h3 id="パフォーマンス特性の考察" class="section"><a class="anchor-link left" href="#パフォーマンス特性の考察"><i class="icofont-laika link">&#xef71;</i></a>パフォーマンス特性の考察</h3>
     <p>ベンチマーク結果は、それぞれのアプローチが持つ固有の特性を反映しています：</p>
-    <p><strong>ldbc-connector（ファイバーベース）</strong></p>
+    <p><strong>ldbc-pool（ファイバーベース）</strong></p>
     <ul>
       <li>軽量な並行性プリミティブによる効率的なリソース利用</li>
       <li>セマンティックブロッキングによるCPU使用率の最適化</li>
@@ -696,9 +731,9 @@
     <p>重要な点は、ベンチマーク結果は特定の条件下での測定値であり、実際のアプリケーションでのパフォーマンスは、ワークロードの特性、データベースの設定、ネットワーク環境など、多くの要因に影響されることです。本番環境への適用前には、実際のワークロードでのテストを推奨します。</p>
     
     <h2 id="まとめ" class="section"><a class="anchor-link left" href="#まとめ"><i class="icofont-laika link">&#xef71;</i></a>まとめ</h2>
-    <p>ldbc-connectorのプーリングシステムは、Cats Effectの並行性モデルを活用した実装です。CircuitBreakerパターンを組み込むことで、データベース障害時の回復力を高めています。</p>
+    <p>ldbc-poolのプーリングシステムは、Cats Effectの並行性モデルを活用した実装です。CircuitBreakerパターンを組み込むことで、データベース障害時の回復力を高めています。</p>
     <p>ファイバーベースとスレッドベースのアプローチには、それぞれ長所と短所があります。アプリケーションの要件、既存のインフラストラクチャ、チームのスキルセット、運用面の考慮事項などを総合的に評価して、適切な選択をすることが重要です。</p>
-    <p>ldbc-connectorは、特に高並行性が求められる環境や、Cats Effectエコシステムを採用している場合に、その特性を最大限に活用できる選択肢となります。</p>
+    <p>ldbc-poolは、特に高並行性が求められる環境や、Cats Effectエコシステムを採用している場合に、その特性を最大限に活用できる選択肢となります。</p>
 
     
 <hr class="footer-rule"/>
