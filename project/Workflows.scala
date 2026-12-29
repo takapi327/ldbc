@@ -10,6 +10,7 @@ import org.typelevel.sbt.gha.GenerativePlugin.autoImport.*
 import org.typelevel.sbt.TypelevelSitePlugin.autoImport.*
 
 import JavaVersions.*
+import SbtVersions.*
 import ScalaVersions.*
 
 object Workflows {
@@ -26,11 +27,35 @@ object Workflows {
         WorkflowStep.Run(
           List("sbt scripted"),
           name = Some("sbt scripted")
+        ),
+        WorkflowStep.Run(
+          List(s"sbt '++ $scala38' ldbc-plugin/scripted"),
+          name = Some(s"sbt scripted (sbt $sbt2)")
+        ),
+        WorkflowStep.Run(
+          List(
+            s"""sbt '++ $scala38' 'set LocalProject("ldbc-plugin") / scriptedSbt := "$sbtLatest"' ldbc-plugin/scripted"""
+          ),
+          name = Some(s"sbt scripted (sbt $sbtLatest)")
         )
       ),
       scalas = List(scala3),
       javas  = List(JavaSpec.corretto(java17), JavaSpec.corretto(java21))
     )
+  )
+
+  /**
+   * Checks the headers and formatting and generates the API documentation of the Scala Native projects.
+   *
+   * sbt-typelevel runs these steps on the first OS of the matrix only, ubuntu-22.04, but the Scala Native
+   * projects are built on ubuntu-24.04 only, so the sources that exist only for Scala Native (the epoll and
+   * kqueue engines or the s2n TLS of `ldbc-net`, for example) were never checked. This runs them there, on
+   * the same Java version as the generated steps.
+   */
+  val nativeChecks: WorkflowStep.Sbt = WorkflowStep.Sbt(
+    commands = List("headerCheckAll", "scalafmtCheckAll", "doc"),
+    name     = Some("Check headers and formatting and generate API documentation (Scala Native)"),
+    cond     = Some(s"matrix.project == 'ldbcNative' && matrix.java == '${ JavaSpec.corretto(java17).render }'")
   )
 
   val dockerRun: WorkflowStep.Run = WorkflowStep.Run(

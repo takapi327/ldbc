@@ -11,8 +11,9 @@ import cats.effect.IO
 
 import ldbc.dsl.*
 
-import ldbc.connector.{ MySQLDataSource, SSL }
-
+import ldbc.catseffect.given
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
 import ldbc.testkit.munit.*
 
 class UserRepositoryTest extends LdbcSuite:

@@ -26,25 +26,31 @@ libraryDependencies ++= Seq(
 )
 ```
 
-**ldbc-connector**
+**ldbc-mysql（エフェクト非依存の MySQL ドライバ）**
 
-Scalaで書かれた新しいコネクタを使用する場合は以下の依存関係を設定します。
+Scalaで書かれたMySQLドライバを使用する場合は、ドライバ本体`ldbc-mysql`と、使用するエフェクトに対応するブリッジを設定します。Cats Effect（`IO`）の場合は`ldbc-cats-effect`を追加します。
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "@ORGANIZATION@" %% "ldbc-connector" % "@VERSION@"
+  "@ORGANIZATION@" %% "ldbc-mysql"       % "@VERSION@",
+  "@ORGANIZATION@" %% "ldbc-cats-effect" % "@VERSION@"
 )
 ```
 
-ldbc-connectorは、JVMだけではなくJS, Nativeのプラットフォームでも動作します。
+ZIO（`Task`）を使う場合は`ldbc-zio`、`scala.concurrent.Future`を使う場合は`ldbc-future`を`ldbc-cats-effect`の代わりに追加します。
+
+ldbc-mysqlは、JVMだけではなくJS, Nativeのプラットフォームでも動作します。Scala.jsではNode.jsが、Scala NativeではLinuxかmacOSと、s2n-tls・OpenSSLのインストールが必要です。プラットフォームごとに必要なものと対応している機能は、[プラットフォーム対応](../reference/Platforms.md)を参照してください。
 
 Scala.jsやScala Nativeでldbcを使用する場合は、以下のように依存関係を設定します。
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "@ORGANIZATION@" %%% "ldbc-connector" % "@VERSION@"
+  "@ORGANIZATION@" %%% "ldbc-mysql"       % "@VERSION@",
+  "@ORGANIZATION@" %%% "ldbc-cats-effect" % "@VERSION@"
 )
 ```
+
+> **補足**: 従来の`ldbc-connector`は非推奨で、将来のバージョンで削除予定です。`ldbc-mysql`を使ってください。
 
 ### プレーンなDSL
 
@@ -154,7 +160,9 @@ libraryDependencies ++= Seq(
 )
 ```
 
-`ldbc-testkit-munit`はMUnitの`CatsEffectSuite`を継承した`LdbcSuite`トレイトを提供します。`ephemeralTest`（テスト終了後に自動ロールバック）と`persistentTest`（DDLなど実際のコミットが必要な場合）を使ってRepositoryのテストを簡潔に記述できます。
+テスト対象のドライバ（`ldbc-mysql`または`ldbc-connector`）も追加してください。テストキットは`ldbc.sql.DataSource`を通して、どちらのドライバでも使えます。
+
+`ldbc-testkit-munit`はMUnitの`CatsEffectSuite`を継承した`LdbcSuite`トレイトを提供します。`ephemeralTest`（テスト終了後に自動ロールバック）と`persistentTest`（DDLなど実際のコミットが必要な場合）を使ってRepositoryのテストを簡潔に記述できます。ZIOの`Task`など、Cats Effectの`IO`以外のエフェクトでは、`LdbcFunSuite[F]`を継承し、MUnitに`F`の値の実行方法を教える`unsafeToFuture`を実装します。
 
 ### SQLファイルからのコード生成
 
@@ -168,19 +176,22 @@ addSbtPlugin("@ORGANIZATION@" % "ldbc-plugin" % "@VERSION@")
 
 ### ZIOとの併用
 
-Cats EffectではなくZIOを使用する場合は、`ldbc-zio-interop`を追加します。
+Cats EffectではなくZIO（`Task`）を使用する場合は、`ldbc-mysql`と ZIO ブリッジ`ldbc-zio`を追加します。`zio-interop-cats`を介さず、ZIO ネイティブで動作します。
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "@ORGANIZATION@" %% "ldbc-zio-interop" % "@VERSION@"
+  "@ORGANIZATION@" %% "ldbc-mysql" % "@VERSION@",
+  "@ORGANIZATION@" %% "ldbc-zio"   % "@VERSION@"
 )
 ```
 
-JVMとScala.jsで動作します（ZIO Interop CatsがScala Nativeに未対応のため、Scala Nativeでは利用できません）。詳細は[ZIOとの併用](/ja/qa/How-to-use-with-ZIO.md)を参照してください。
+詳細は[ZIOとの併用](/ja/qa/How-to-use-with-ZIO.md)を参照してください。
+
+> 従来の`ldbc-zio-interop`（`ldbc-connector`を`zio-interop-cats`で ZIO から利用する方式）は非推奨で、将来のバージョンで削除予定です。native な`ldbc-zio`を使ってください。
 
 ### 認証プラグイン
 
-`ldbc-connector`には主要なMySQL認証プラグインが同梱されているため、通常は追加の依存関係は不要です。独自の認証プラグインを実装する場合や、Aurora IAM認証を利用する場合のみ以下を追加します。
+`ldbc-mysql`には主要なMySQL認証プラグインが同梱されているため、通常は追加の依存関係は不要です。独自の認証プラグインを実装する場合や、Aurora IAM認証を利用する場合のみ以下を追加します。
 
 **ldbc-authentication-plugin**（認証プラグインの基盤）
 

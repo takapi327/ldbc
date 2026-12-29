@@ -13,7 +13,9 @@ import ldbc.statement.formatter.Naming
 
 import ldbc.schema.*
 
-import ldbc.connector.*
+import ldbc.catseffect.{ *, given }
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
 
 import org.http4s.*
 import org.http4s.circe.CirceEntityEncoder.*

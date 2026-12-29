@@ -4,45 +4,40 @@
  * For more information see LICENSE or https://opensource.org/licenses/MIT
  */
 
-import org.typelevel.otel4s.metrics.MeterProvider
-import org.typelevel.otel4s.trace.TracerProvider
-
 import ldbc.dsl.*
 
-import ldbc.connector.*
-
-import ldbc.zio.interop.*
+import ldbc.mysql.MySQLDataSource
+import ldbc.net.SSL
+import ldbc.pool.{ ConnectionPoolConfig, PooledDataSource }
+import ldbc.zio.given
+import ldbc.zio.Connector
 
 import zio.*
 import zio.http.*
-import zio.interop.catz.*
 import zio.json.*
 
 object Main extends ZIOAppDefault:
 
-  private val poolConfig = MySQLConfig.default
-    .setHost("localhost")
-    .setPort(13306)
-    .setUser("ldbc")
+  private val datasource = MySQLDataSource
+    .build[Task]("localhost", 13306, "ldbc")
     .setPassword("password")
     .setDatabase("world")
     .setSSL(SSL.Trusted)
-    .setMinConnections(5)
-    .setMaxConnections(10)
 
-  given TracerProvider[Task] = TracerProvider.noop[Task]
-  given MeterProvider[Task]  = MeterProvider.noop[Task]
+  private val poolConfig = ConnectionPoolConfig(minConnections = 5, maxConnections = 10)
 
-  private val connectorLayer: ZLayer[Any, Throwable, Connector[Task]] =
+  private val connectorLayer: ZLayer[Any, Throwable, ldbc.Connector[Task]] =
     ZLayer.scoped {
-      MySQLDataSource.pooling[Task](poolConfig).map(ds => Connector.fromDataSource[Task](ds)).toScopedZIO
+      ZIO
+        .acquireRelease(PooledDataSource.fromDataSource[Task](poolConfig, datasource).allocatedCase)(_._2.orDie)
+        .map((pool, _) => Connector.fromDataSource(pool))
     }
 
   private val routes = Routes(
     Method.GET / Root               -> handler(Response.text("Hello, World!")),
     Method.GET / Root / "countries" -> handler {
       for
-        connector <- ZIO.service[Connector[Task]]
+        connector <- ZIO.service[ldbc.Connector[Task]]
         countries <- sql"SELECT Name FROM country".query[String].to[List].readOnly(connector)
       yield Response.json(countries.toJson)
     }.catchAll { error =>

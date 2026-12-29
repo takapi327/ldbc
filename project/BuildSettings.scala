@@ -31,11 +31,14 @@ object BuildSettings {
 
   /**
    * Set up a scripted framework to test the plugin.
+   *
+   * The test projects build with the Scala 3 version ldbc is built with. sbt 2.1 refuses a compiler older
+   * than the Scala library on the classpath, which ldbc's dependency raises to that version.
    */
   def scriptedSettings: Seq[Setting[?]] = Seq(
     scriptedLaunchOpts := {
       scriptedLaunchOpts.value ++
-        Seq("-Xmx1024M", "-Dplugin.version=" + version.value)
+        Seq("-Xmx1024M", "-Dplugin.version=" + version.value, "-Dscala.version=" + scala3)
     },
     scriptedBufferLog := false
   )

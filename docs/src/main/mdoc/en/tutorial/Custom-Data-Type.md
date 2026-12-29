@@ -27,7 +27,12 @@ By implementing `Encoder`, you can represent values passed to statements with cu
 
 Let's add a `Status` to represent the user's status in the user information. Here's an example using an `enum`:
 
-```scala 3
+```scala mdoc:invisible
+import ldbc.dsl.*
+import ldbc.dsl.codec.*
+```
+
+```scala mdoc:silent:nest
 enum Status(val done: Boolean, val name: String):
   case Active   extends Status(false, "Active")
   case InActive extends Status(true, "InActive")
@@ -35,13 +40,13 @@ enum Status(val done: Boolean, val name: String):
 
 In the code example below, we define an `Encoder` for a custom type. The `contramap` method is used to specify how to convert from the custom type to a basic type (in this case, `Boolean`):
 
-```scala 3
+```scala mdoc:silent:nest
 given Encoder[Status] = Encoder[Boolean].contramap(_.done)
 ```
 
 This allows you to bind custom types to statements. Here's a specific example:
 
-```scala 3
+```scala mdoc:silent:nest
 val program1: DBIO[Int] =
   sql"INSERT INTO user (name, email, status) VALUES (${ "user 1" }, ${ "user@example.com" }, ${ Status.Active })".update
 ```
@@ -50,13 +55,13 @@ val program1: DBIO[Int] =
 
 Encoders can also create new types by composing multiple types. You can compose types using the `*:` operator:
 
-```scala 3
+```scala mdoc:silent:nest
 val encoder: Encoder[(Int, String)] = Encoder[Int] *: Encoder[String]
 ```
 
 Composed types can also be converted to arbitrary classes. In the example below, the `to` method is used to convert from a tuple to a case class:
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Encoder[Status] = (Encoder[Int] *: Encoder[String]).to[Status]
 ```
@@ -73,7 +78,7 @@ By implementing `Decoder`, you can retrieve custom types from statement executio
 
 The code example below shows how to use `Decoder` to convert a `Boolean` value to a `Status` type:
 
-```scala 3
+```scala mdoc:silent:nest
 given Decoder[Status] = Decoder[Boolean].map {
   case true  => Status.InActive
   case false => Status.Active
@@ -82,7 +87,7 @@ given Decoder[Status] = Decoder[Boolean].map {
 
 This allows you to directly retrieve `Status` type values from query results:
 
-```scala 3
+```scala mdoc:silent:nest
 val program2: DBIO[(String, String, Status)] =
   sql"SELECT name, email, status FROM user WHERE id = 1".query[(String, String, Status)].unsafe
 ```
@@ -91,13 +96,13 @@ val program2: DBIO[(String, String, Status)] =
 
 Decoders can also create new types by composing multiple types. Use the `*:` operator to compose types:
 
-```scala 3
+```scala mdoc:silent:nest
 val decoder: Decoder[(Int, String)] = Decoder[Int] *: Decoder[String]
 ```
 
 Composed types can also be converted to arbitrary classes:
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Decoder[Status] = (Decoder[Int] *: Decoder[String]).to[Status]
 ```
@@ -112,21 +117,21 @@ By using `Codec`, which combines `Encoder` and `Decoder`, you can use custom typ
 
 The code example below shows how to use `Codec` to integrate the `Encoder` and `Decoder` from earlier:
 
-```scala 3
-given Codec[Status] = Codec[Boolean].imap(_.done)(Status(_))
+```scala mdoc:silent:nest
+given Codec[Status] = Codec[Boolean].imap(done => if done then Status.InActive else Status.Active)(_.done)
 ```
 
 ### Composite Type Codec
 
 Codecs can also create new types by composing multiple types:
 
-```scala 3
+```scala mdoc:silent:nest
 val codec: Codec[(Int, String)] = Codec[Int] *: Codec[String]
 ```
 
 Composed types can also be converted to arbitrary classes:
 
-```scala 3
+```scala mdoc:compile-only
 case class Status(code: Int, name: String)
 given Codec[Status] = (Codec[Int] *: Codec[String]).to[Status]
 ```
@@ -135,7 +140,7 @@ given Codec[Status] = (Codec[Int] *: Codec[String]).to[Status]
 
 Since Codec is a combination of `Encoder` and `Decoder`, you can also get the conversion process for each type individually:
 
-```scala 3
+```scala mdoc:silent:nest
 val encoder: Encoder[Status] = Codec[Status].asEncoder
 val decoder: Decoder[Status] = Codec[Status].asDecoder
 ```
@@ -146,7 +151,7 @@ Since `Codec`, `Encoder`, and `Decoder` can each be composed, complex object str
 
 This allows users to convert retrieved records into nested hierarchical data:
 
-```scala 3
+```scala mdoc:silent:nest
 case class City(id: Int, name: String, countryCode: String)
 case class Country(code: String, name: String)
 case class CityWithCountry(city: City, country: Country)
@@ -157,7 +162,7 @@ val program3: DBIO[List[CityWithCountry]] =
     SELECT c.id, c.name, c.country_code, co.code, co.name 
     FROM city c 
     JOIN country co ON c.country_code = co.code
-  """.query[CityWithCountry].list
+  """.query[CityWithCountry].to[List]
 ```
 
 In the example above, `CityWithCountry` objects are automatically constructed from the query results. ldbc resolves types at compile time and generates appropriate encoders and decoders.
@@ -188,7 +193,7 @@ However, this method may increase compilation time.
 
 2. Manually construct explicit type conversions:
 
-```scala 3
+```scala mdoc:silent:nest
 // Explicitly build Decoder
 given Decoder[City] = (
   Decoder[Int] *: 
@@ -206,7 +211,7 @@ given Encoder[City] = (
 
 3. Use `Codec` to define both at once:
 
-```scala 3
+```scala mdoc:silent:nest
 given Codec[City] = (
   Codec[Int] *: 
   Codec[String] *: 
@@ -235,7 +240,7 @@ object UserId:
 case class User(id: UserId, name: String, email: Email, status: Status)
 object User:
   // Codec for User ID
-  given Codec[UserId] = Codec[Long].imap(UserId.apply)(_.value)
+  given Codec[UserId] = Codec[Long].imap(UserId.apply)(UserId.unapply)
   
   // Codec for Email
   given Codec[Email] = Codec[String].imap(Email.apply)(Email.unapply)

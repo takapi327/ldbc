@@ -9,7 +9,9 @@ import cats.effect.unsafe.implicits.global
 
 import ldbc.dsl.*
 
-import ldbc.connector.*
+import ldbc.catseffect.*
+import ldbc.catseffect.given
+import ldbc.mysql.MySQLDataSource
 
 @main def cleanup(): Unit =
 
@@ -28,6 +30,6 @@ import ldbc.connector.*
   // #run
   dropDatabase
     .commit(connector)
-    .as(println("Database dropped"))
+    .flatMap(_ => IO.println("Database dropped"))
     .unsafeRunSync()
   // #run
