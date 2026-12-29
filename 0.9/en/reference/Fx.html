@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="Typelevel Laika + Helium Theme" />
+  <title>Fx</title>
+  
+  <meta name="author" content="ldbc contributors"/>
+  
+  <meta name="author" content="Takahiko Tominaga"/>
+  
+  
+  <meta name="description" content="Documentation for ldbc"/>
+  
+  
+  
+  <link rel="icon" sizes="32x32" type="image/png" href="https://typelevel.org/img/favicon.png"/>
+  
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700">
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Fira+Mono:500">
+  
+  <link rel="stylesheet" type="text/css" href="../../helium/site/icofont.min.css" />
+    <link rel="stylesheet" type="text/css" href="../../helium/site/laika-helium.css" />
+    <link rel="stylesheet" type="text/css" href="../../css/site.css" />
+  <script src="../../helium/site/laika-helium.js"></script>
+    <script src="../../helium/site/laika-versions.js"></script>
+  <script>initVersions("../../../", "/en/reference/Fx.html", "0.9", null);</script>
+  
+  <script> /* for avoiding page load transitions */ </script>
+</head>
+
+<body>
+
+<header id="top-bar" class="light-default dark-default">
+
+  <div class="row">
+    <a id="nav-icon">
+      <i class="icofont-laika navigationMenu" title="Navigation">&#xefa2;</i>
+    </a>
+    
+    <div class="menu-container version-menu">
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
+      <nav class="menu-content">
+        <ul class="nav-list">
+          <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <a class="image-link" href="https://typelevel.org"><img src="https://typelevel.org/img/logo.svg"></a>
+
+  <div class="row links">
+    
+    <a class="icon-link svg-link" href="https://github.com/takapi327/ldbc"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link glyph-link" href="https://discord.gg/XF3CXcMzqD"><i class="icofont-laika chat" title="Chat">&#xeed5;</i></a>
+    
+    <a class="icon-link svg-link" href="https://fosstodon.org/@typelevel"><span class="mastodon" title="Mastodon"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <g class="svg-shape">
+    <path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a3.614 3.614 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522c0-.859.22-1.541.66-2.046.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764.442.505.661 1.187.661 2.046v4.203z"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link svg-link" href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3/latest/index.html"><span class="api" title="API"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M75,47.5c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm-50,-0c13.246,-0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,-0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm2.705,16.735l7.239,0l0.622,-4.904l-21.833,0l-0,4.904l7.589,0l0,22.067l6.383,0l-0,-22.067Zm58.076,7.265c-0,-8.757 -3.698,-14.166 -10.781,-14.166c-7.083,-0 -10.781,5.604 -10.781,14.166c0,8.757 3.698,14.166 10.781,14.166c7.083,0 10.781,-5.604 10.781,-14.166Zm-6.539,0c0,6.538 -1.128,9.496 -4.242,9.496c-2.997,0 -4.242,-2.88 -4.242,-9.496c-0,-6.616 1.206,-9.496 4.242,-9.496c3.036,-0 4.242,2.88 4.242,9.496Zm-29.242,-67c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm0.512,9.834c-7.122,-0 -12.609,5.098 -12.609,14.127c-0,9.263 5.215,14.205 12.532,14.205c4.164,0 7.083,-1.634 9.068,-3.658l-2.88,-3.697c-1.518,1.206 -3.153,2.413 -5.838,2.413c-3.697,-0 -6.266,-2.763 -6.266,-9.263c-0,-6.616 2.724,-9.379 6.149,-9.379c2.102,-0 3.892,0.778 5.371,1.984l3.113,-3.775c-2.257,-1.868 -4.748,-2.957 -8.64,-2.957Z"/>
+  </g>
+</svg></span></a>
+    
+  </div>  
+
+</header>
+
+<nav id="sidebar">
+
+  <div class="row">
+    
+    <a class="icon-link svg-link" href="https://github.com/takapi327/ldbc"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link glyph-link" href="https://discord.gg/XF3CXcMzqD"><i class="icofont-laika chat" title="Chat">&#xeed5;</i></a>
+    
+    <a class="icon-link svg-link" href="https://fosstodon.org/@typelevel"><span class="mastodon" title="Mastodon"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <g class="svg-shape">
+    <path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a3.614 3.614 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522c0-.859.22-1.541.66-2.046.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764.442.505.661 1.187.661 2.046v4.203z"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link svg-link" href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3/latest/index.html"><span class="api" title="API"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M75,47.5c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm-50,-0c13.246,-0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,-0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm2.705,16.735l7.239,0l0.622,-4.904l-21.833,0l-0,4.904l7.589,0l0,22.067l6.383,0l-0,-22.067Zm58.076,7.265c-0,-8.757 -3.698,-14.166 -10.781,-14.166c-7.083,-0 -10.781,5.604 -10.781,14.166c0,8.757 3.698,14.166 10.781,14.166c7.083,0 10.781,-5.604 10.781,-14.166Zm-6.539,0c0,6.538 -1.128,9.496 -4.242,9.496c-2.997,0 -4.242,-2.88 -4.242,-9.496c-0,-6.616 1.206,-9.496 4.242,-9.496c3.036,-0 4.242,2.88 4.242,9.496Zm-29.242,-67c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm0.512,9.834c-7.122,-0 -12.609,5.098 -12.609,14.127c-0,9.263 5.215,14.205 12.532,14.205c4.164,0 7.083,-1.634 9.068,-3.658l-2.88,-3.697c-1.518,1.206 -3.153,2.413 -5.838,2.413c-3.697,-0 -6.266,-2.763 -6.266,-9.263c-0,-6.616 2.724,-9.379 6.149,-9.379c2.102,-0 3.892,0.778 5.371,1.984l3.113,-3.775c-2.257,-1.868 -4.748,-2.957 -8.64,-2.957Z"/>
+  </g>
+</svg></span></a>
+    
+  </div>
+
+  
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="../">ldbc</a></li>
+    <li class="level1 nav-leaf"><a href="../migration-notes.html">Migration Notes</a></li>
+    <li class="level1 nav-header">Tutorial</li>
+    <li class="level2 nav-leaf"><a href="../tutorial/">Introduction</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Setup.html">Setup</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Connection.html">Connection</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Simple-Program.html">Simple Programs</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Database-Operations.html">Database Operations</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Parameterized-Queries.html">Parameterized Queries</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Selecting-Data.html">Selecting Data</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Updating-Data.html">Updating Data</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Error-Handling.html">Error Handling</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Logging.html">logging</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Custom-Data-Type.html">Custom Data Types</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Query-Builder.html">Query Builder</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Schema.html">Schema</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Schema-Code-Generation.html">Schema Code Generation</a></li>
+    <li class="level1 nav-header">Examples</li>
+    <li class="level2 nav-leaf"><a href="../examples/">Introduction</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/Http4s.html">Http4s</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/HikariCP.html">HikariCP</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/Otel.html">OpenTelemetry</a></li>
+    <li class="level1 nav-header">QA</li>
+    <li class="level2 nav-leaf"><a href="../qa/">Introduction</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/What-is-ldbc.html">Q: What is ldbc?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Which-dependencies-should-I-set.html">Q: Which dependencies should I set?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/What-is-the-difference-between-a-Java-connect-and-a-Scala-connector.html">Q: What is the difference between a Java connector and a Scala connector?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-define-complex-queries-with-plain-queries.html">Q: How to define complex queries with plain queries?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-my-own-type.html">Q: How do I use my own type?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-nested-models.html">Q: How do I use nested models?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-perform-DDL-with-schema.html">Q: How to perform DDL with schema?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-change-column-names-in-Query-Builder.html">Q: How to change column names in Query Builder?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-change-the-format-of-column-names-using-the-schema.html">Q: How to change the format of column names using the schema?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-add-processing-before-and-after-the-connection-is-established.html">Q: How do I add processing before and after the connection is established?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Implicit-search-problem-too-large.html">Q: How to handle the `Implicit search problem too large.` error?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-use-scala-connector-connection-pool.html">Q: How to use connection pool with Scala connector?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Is-there-a-way-to-stream-query-results-asynchronously.html">Q: Is there a way to stream query results asynchronously?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Is-there-a-function-to-limit-the-number-of-concurrent-queries.html">Q: Is there a function to limit the number of concurrent queries?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-handle-multiple-databases.html">Q: How to handle multiple databases (multi-tenant environment)?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-use-with-ZIO.html">Q: How to use with ZIO?</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-the-Enum-type.html">Q: How to use the Enum type?</a></li>
+    <li class="level1 nav-header">Reference</li>
+    <li class="level2 nav-leaf"><a href="index.html">Introduction</a></li>
+    <li class="level2 nav-leaf"><a href="Connector.html">Connector</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">Platform Support</a></li>
+    <li class="level2 nav-leaf"><a href="Performance.html">Performance</a></li>
+    <li class="level2 nav-leaf"><a href="AuthenticationPlugin.html">Authentication Plugin</a></li>
+    <li class="level2 nav-leaf"><a href="Telemetry.html">Telemetry</a></li>
+    <li class="level2 active nav-leaf"><a href="#">Fx</a></li>
+    <li class="level2 nav-leaf"><a href="Pooling.html">Connection pooling</a></li>
+  </ul>
+  
+
+</nav>
+
+<div id="container">
+
+  
+<nav id="page-nav">
+  <p class="header"><a href="#">Fx</a></p>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="#overview">Overview</a></li>
+    <li class="level1 nav-leaf"><a href="#using-it-as-the-future-backend">Using it as the Future backend</a></li>
+    <li class="level1 nav-node"><a href="#the-effect-type-fx">The effect type <code>Fx</code></a></li>
+    <li class="level2 nav-leaf"><a href="#construction">Construction</a></li>
+    <li class="level2 nav-leaf"><a href="#composition">Composition</a></li>
+    <li class="level2 nav-leaf"><a href="#resources-and-cancellation">Resources and cancellation</a></li>
+    <li class="level2 nav-leaf"><a href="#running">Running</a></li>
+    <li class="level1 nav-leaf"><a href="#concurrency-primitives">Concurrency primitives</a></li>
+    <li class="level1 nav-node"><a href="#fxruntime">FxRuntime</a></li>
+    <li class="level2 nav-leaf"><a href="#platform-default-runtimes">Platform default runtimes</a></li>
+    <li class="level2 nav-leaf"><a href="#which-runtime-a-program-runs-on">Which runtime a program runs on</a></li>
+    <li class="level2 nav-leaf"><a href="#tuning">Tuning</a></li>
+    <li class="level1 nav-leaf"><a href="#relationship-to-other-effects">Relationship to other effects</a></li>
+  </ul>
+
+  <p class="footer"></p>
+</nav>
+
+
+  <main class="content">
+
+    <h1 id="fx" class="title">Fx</h1>
+    
+    <h2 id="overview" class="section"><a class="anchor-link left" href="#overview"><i class="icofont-laika link">&#xef71;</i></a>Overview</h2>
+    <p><code>ldbc-fx</code> provides <code>Fx</code>, a small effect type with no dependency on an external effect library, together with its execution substrate <code>FxRuntime</code>.</p>
+    <p>In 0.9.x the driver, network layer and connection pool are written against the <code>ldbc-effect</code> type classes (<code>Async ⊂ Temporal ⊂ Concurrent</code>), so they run natively on any effect that has a <code>Concurrent</code> instance. <code>Fx</code> is one such implementation.</p>
+    <div class="callout info">
+      <i class="icofont-laika info">&#xef4e;</i>
+      <p><strong>Most users do not need this page</strong></p>
+      <p>If you use Cats Effect (<code>IO</code>) or ZIO (<code>Task</code>), <code>Fx</code> never appears. It is relevant in exactly two cases:</p>
+      <ul>
+        <li><strong>You use <code>scala.concurrent.Future</code></strong>: <code>Future</code> has neither cancellation nor fork, so it cannot satisfy <code>Concurrent</code>. <code>ldbc-future</code> therefore runs the driver on <code>Fx</code> internally and bridges to <code>Future</code> exactly once per run. Even then you never write <code>Fx</code> yourself</li>
+        <li><strong>You use no effect library at all</strong>: you can work with <code>Fx</code> directly</li>
+      </ul>
+    </div>
+    
+    <h2 id="using-it-as-the-future-backend" class="section"><a class="anchor-link left" href="#using-it-as-the-future-backend"><i class="icofont-laika link">&#xef71;</i></a>Using it as the Future backend</h2>
+    <p>With <code>ldbc-future</code>, <code>Fx</code> appears only as the type parameter of <code>MySQLDataSource</code>.</p>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="type-name">Future</span><span>
+
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">fx</span><span>.{ </span><span class="type-name">Fx</span><span>, </span><span class="identifier">concurrentFx</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">future</span><span>.</span><span class="type-name">Connector</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">Fx</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">cities</span><span>: </span><span class="type-name">Future</span><span>[</span><span class="type-name">List</span><span>[</span><span class="type-name">String</span><span>]] =
+  </span><span class="string-literal">sql&quot;SELECT Name FROM city&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
+    <p><code>Future</code> has no host runtime and no reason to swap one, so the <code>Fx</code> program on this path always runs on the platform default <code>FxRuntime.global</code>.</p>
+    
+    <h2 id="the-effect-type-fx" class="section"><a class="anchor-link left" href="#the-effect-type-fx"><i class="icofont-laika link">&#xef71;</i></a>The effect type <code>Fx</code></h2>
+    <p><code>Fx</code> is a lazy, cancelable, stack-safe asynchronous effect. Nothing runs until you call <code>unsafeRun</code>.</p>
+    
+    <h3 id="construction" class="section"><a class="anchor-link left" href="#construction"><i class="icofont-laika link">&#xef71;</i></a>Construction</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Constructor</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Fx.pure(a)</code></td>
+          <td>An already computed value</td>
+        </tr>
+        <tr>
+          <td><code>Fx.unit</code></td>
+          <td>Yields <code>()</code></td>
+        </tr>
+        <tr>
+          <td><code>Fx.raiseError(t)</code></td>
+          <td>Fails</td>
+        </tr>
+        <tr>
+          <td><code>Fx.delay(thunk)</code></td>
+          <td>Suspends a synchronous side effect. Runs on the calling thread</td>
+        </tr>
+        <tr>
+          <td><code>Fx.blocking(thunk)</code></td>
+          <td>Runs a blocking thunk on a dedicated pool (inline on JS)</td>
+        </tr>
+        <tr>
+          <td><code>Fx.interruptible(thunk)</code></td>
+          <td>Like <code>blocking</code>, but the thread is <code>Thread.interrupt()</code>ed on cancellation</td>
+        </tr>
+        <tr>
+          <td><code>Fx.async(k)</code></td>
+          <td>Bridges a callback API into <code>Fx</code>. <code>k</code> registers the completion callback and returns a <code>Canceler</code></td>
+        </tr>
+        <tr>
+          <td><code>Fx.never</code></td>
+          <td>Never completes</td>
+        </tr>
+        <tr>
+          <td><code>Fx.sleep(d)</code></td>
+          <td>Completes after the given delay</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The difference between <code>blocking</code> and <code>interruptible</code> is whether the thunk itself is interrupted on cancellation. <code>blocking</code> is cancelable at its boundary — the result is discarded and the continuation does not run — but the thunk still runs to completion.</p>
+    
+    <h3 id="composition" class="section"><a class="anchor-link left" href="#composition"><i class="icofont-laika link">&#xef71;</i></a>Composition</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">fx</span><span>.</span><span class="identifier">syntax</span><span>.*
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span>: </span><span class="type-name">Fx</span><span>[</span><span class="type-name">Int</span><span>] =
+  </span><span class="type-name">Fx</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="number-literal">1</span><span>)
+    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">n</span><span> =&gt; </span><span class="type-name">Fx</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="identifier">n</span><span> + </span><span class="number-literal">1</span><span>))
+    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span> * </span><span class="number-literal">10</span><span>)
+    .</span><span class="identifier">handleErrorWith</span><span>(</span><span class="identifier">_</span><span> =&gt; </span><span class="type-name">Fx</span><span>.</span><span class="identifier">pure</span><span>(</span><span class="number-literal">0</span><span>))</span></code></pre>
+    <p>Importing <code>ldbc.fx.syntax.*</code> gives you <code>&gt;&gt;</code> <code>*&gt;</code> <code>&lt;*</code> <code>void</code> <code>as</code> <code>flatTap</code> <code>attempt</code> <code>handleError</code> <code>guarantee</code> <code>onError</code> <code>start</code> <code>timeout</code>. For collections there are <code>traverse</code> <code>traverse_</code> <code>filterA</code> <code>parTraverse</code> <code>parTraverse_</code> <code>parTraverseN</code>, and for tuples <code>parTupled</code>.</p>
+    
+    <h3 id="resources-and-cancellation" class="section"><a class="anchor-link left" href="#resources-and-cancellation"><i class="icofont-laika link">&#xef71;</i></a>Resources and cancellation</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="type-name">Fx</span><span>.</span><span class="identifier">bracket</span><span>(</span><span class="identifier">acquire</span><span>)(</span><span class="identifier">use</span><span>)(</span><span class="identifier">release</span><span>)</span></code></pre>
+    <p><code>release</code> runs on success, failure and cancellation alike. <code>acquire</code> is masked, so a cancellation during acquisition cannot leak the resource.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>API</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Fx.bracket(acquire)(use)(release)</code></td>
+          <td>Acquire, use, release</td>
+        </tr>
+        <tr>
+          <td><code>Fx.uncancelable(body)</code></td>
+          <td>Defers cancellation for the duration of <code>body</code>. There is no partial <code>poll</code></td>
+        </tr>
+        <tr>
+          <td><code>fa.onCancel(fin)</code></td>
+          <td>Runs <code>fin</code> <strong>on cancellation only</strong> — not on success or failure</td>
+        </tr>
+        <tr>
+          <td><code>fa.guarantee(fin)</code></td>
+          <td>Runs <code>fin</code> on success, failure and cancellation</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3 id="running" class="section"><a class="anchor-link left" href="#running"><i class="icofont-laika link">&#xef71;</i></a>Running</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">canceler</span><span>: </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span> = </span><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span> {
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Right</span><span>(</span><span class="identifier">value</span><span>) =&gt; </span><span class="identifier">println</span><span>(</span><span class="identifier">value</span><span>)
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Left</span><span>(</span><span class="identifier">error</span><span>)  =&gt; </span><span class="identifier">error</span><span>.</span><span class="identifier">printStackTrace</span><span>()
+}</span></code></pre>
+    <p><code>unsafeRun</code> is the boundary where side effects actually happen. The returned <code>Canceler</code> requests interruption.</p>
+    <p><code>unsafeRunCancelable</code> returns a <code>CancelToken</code> instead of a <code>Canceler</code>. Its <code>cancel: Fx[Unit]</code> completes only <strong>after the finalizers on the cancellation path have actually finished</strong> — use it when you need to wait for a rollback or a resource release to complete.</p>
+    
+    <h2 id="concurrency-primitives" class="section"><a class="anchor-link left" href="#concurrency-primitives"><i class="icofont-laika link">&#xef71;</i></a>Concurrency primitives</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>Construction</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Ref[A]</code></td>
+          <td><code>Ref.of(a)</code> / <code>Ref.unsafe(a)</code></td>
+          <td>Atomically updatable mutable reference. <code>get</code> <code>set</code> <code>update</code> <code>modify</code> and more</td>
+        </tr>
+        <tr>
+          <td><code>Deferred[A]</code></td>
+          <td><code>Deferred[A]</code></td>
+          <td>A write-once asynchronous value. <code>get</code> suspends until it is completed</td>
+        </tr>
+        <tr>
+          <td><code>Semaphore</code></td>
+          <td><code>Semaphore(permits)</code></td>
+          <td>FIFO counting semaphore. Wrap work in <code>withPermit</code></td>
+        </tr>
+        <tr>
+          <td><code>Mutex</code></td>
+          <td><code>Mutex.create</code></td>
+          <td>Mutual exclusion. Wrap work in <code>surround</code></td>
+        </tr>
+        <tr>
+          <td><code>Resource[A]</code></td>
+          <td><code>Resource.make</code> / <code>eval</code> / <code>pure</code></td>
+          <td>An acquire/release pair. Consume with <code>use</code>; nesting via <code>flatMap</code> releases in LIFO order</td>
+        </tr>
+        <tr>
+          <td><code>Fiber[A]</code></td>
+          <td><code>fa.start</code></td>
+          <td>Concurrent execution. <code>join</code> yields an <code>Outcome</code>; <code>joinWithNever</code> / <code>joinWith</code> / <code>cancel</code> are also available</td>
+        </tr>
+      </tbody>
+    </table>
+    <p>The <code>Outcome</code> returned by <code>Fiber#join</code> is one of <code>Succeeded(a)</code> / <code>Errored(e)</code> / <code>Canceled</code>.</p>
+    
+    <h2 id="fxruntime" class="section"><a class="anchor-link left" href="#fxruntime"><i class="icofont-laika link">&#xef71;</i></a>FxRuntime</h2>
+    <p><code>FxRuntime</code> is the execution substrate for <code>Fx</code>. It decides where the run loop schedules work.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">trait</span><span> </span><span class="type-name">FxRuntime</span><span>:
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeCompute</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Unit</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeBlocking</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Unit</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeInterruptible</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">scheduleOnce</span><span>(</span><span class="identifier">delayNanos</span><span>: </span><span class="type-name">Long</span><span>, </span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span>
+
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">autoCedeThreshold</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">defaultAutoCedeThreshold</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">finalizerTimeout</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">defaultFinalizerTimeout</span></code></pre>
+    
+    <h3 id="platform-default-runtimes" class="section"><a class="anchor-link left" href="#platform-default-runtimes"><i class="icofont-laika link">&#xef71;</i></a>Platform default runtimes</h3>
+    <p><code>FxRuntime.global</code> is provided per platform. Every pool is created lazily, so you pay nothing for the ones you do not use.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Platform</th>
+          <th>compute</th>
+          <th>blocking</th>
+          <th>scheduler</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>JVM / Native</td>
+          <td>Fixed pool (core count, minimum 2) <code>fx-compute</code></td>
+          <td>Cached pool <code>fx-blocking</code></td>
+          <td>Single thread <code>fx-scheduler</code></td>
+        </tr>
+        <tr>
+          <td>Scala.js</td>
+          <td>Yields to the event loop via <code>setTimeout(0)</code></td>
+          <td>Runs inline (there is nowhere to offload to)</td>
+          <td><code>setTimeout</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>All threads are daemon threads.</p>
+    
+    <h3 id="which-runtime-a-program-runs-on" class="section"><a class="anchor-link left" href="#which-runtime-a-program-runs-on"><i class="icofont-laika link">&#xef71;</i></a>Which runtime a program runs on</h3>
+    <p><code>unsafeRun</code> takes <code>using rt: FxRuntime = FxRuntime.current</code>. <code>FxRuntime.current</code> is the runtime in effect on that thread, or <code>global</code> if there is none. A nested <code>unsafeRun</code> started during interpretation inherits the outer runtime.</p>
+    <p>To choose one explicitly:</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span>(</span><span class="identifier">callback</span><span>)(</span><span class="keyword">using</span><span> </span><span class="identifier">myRuntime</span><span>)</span></code></pre>
+    
+    <h3 id="tuning" class="section"><a class="anchor-link left" href="#tuning"><i class="icofont-laika link">&#xef71;</i></a>Tuning</h3>
+    <p><code>autoCedeThreshold</code> and <code>finalizerTimeout</code> have default implementations, so you only override the ones you need.</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">final</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">LatencySensitiveRuntime</span><span>(</span><span class="identifier">delegate</span><span>: </span><span class="type-name">FxRuntime</span><span>) </span><span class="keyword">extends</span><span> </span><span class="type-name">FxRuntime</span><span>:
+  </span><span class="keyword">export</span><span> </span><span class="identifier">delegate</span><span>.{ </span><span class="identifier">executeCompute</span><span>, </span><span class="identifier">executeBlocking</span><span>, </span><span class="identifier">executeInterruptible</span><span>, </span><span class="identifier">scheduleOnce</span><span> }
+
+  </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">autoCedeThreshold</span><span>: </span><span class="type-name">Int</span><span>            = </span><span class="number-literal">64</span><span>
+  </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">finalizerTimeout</span><span>:  </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">runtime</span><span>: </span><span class="type-name">FxRuntime</span><span> = </span><span class="keyword">new</span><span> </span><span class="type-name">LatencySensitiveRuntime</span><span>(</span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">global</span><span>)
+
+</span><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span>(</span><span class="identifier">callback</span><span>)(</span><span class="keyword">using</span><span> </span><span class="identifier">runtime</span><span>)</span></code></pre>
+    <p>The <code>export</code> targets the constructor parameter <code>delegate</code> rather than <code>FxRuntime.global</code> because <code>export</code> requires an immutable path, and <code>FxRuntime.global</code> is a <code>def</code>.</p>
+    <p><strong><code>autoCedeThreshold</code></strong> — how many consecutive synchronous steps the run loop takes before moving the continuation onto <code>executeCompute</code> and releasing the thread. The default is 1024.</p>
+    <p>This is what stops a long synchronous chain from monopolising an I/O poller or selector thread that resumes continuations inline. Lower it for runtimes whose threads are latency sensitive; raise it for compute-only runtimes.</p>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><strong>It must be at least <code>FxRuntime.minAutoCedeThreshold</code> (= 2).</strong></p>
+      <p>At 1 or below the cede condition holds before a single step has run, and the run loop keeps re-scheduling itself without making progress. The run loop clamps to this lower bound, so an out-of-range value will not hang — it just cedes very often — but it will not do what you intended either.</p>
+    </div>
+    <p><strong><code>finalizerTimeout</code></strong> — the upper bound for a single release on the cancellation path. The default is 30 seconds.</p>
+    <p>It keeps <code>CancelToken.cancel</code> from hanging forever when a release never completes — a rollback to a dead connection, for example. The right value depends on what the programs on that runtime release, which is why this is a per-runtime value rather than a process-wide one.</p>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><strong>It must be positive.</strong></p>
+      <p>A value of zero or less aborts every release before it runs. Errors from a release are swallowed, so resources that should have been released are silently left unreleased. Note that &quot;wait indefinitely&quot; cannot be expressed: this bound exists precisely to keep <code>cancel</code> from hanging.</p>
+    </div>
+    
+    <h2 id="relationship-to-other-effects" class="section"><a class="anchor-link left" href="#relationship-to-other-effects"><i class="icofont-laika link">&#xef71;</i></a>Relationship to other effects</h2>
+    <p><code>ldbc.fx.concurrentFx</code> is the <code>ldbc.effect.Concurrent[Fx]</code> instance. It is what lets the driver, network layer and pool — all written against <code>F: Concurrent</code> — run on <code>Fx</code> unchanged.</p>
+    <p>The bridge between <code>Fx</code> and cats (<code>cats.MonadError[Fx, Throwable]</code>) lives in <code>ldbc-future</code>&#39;s <code>FxInstances</code>. <code>ldbc-fx</code> itself does not depend on cats: the dependency is pushed to the consumer so that the DB-agnostic core stays effect-agnostic.</p>
+
+    
+<hr class="footer-rule"/>
+<footer>
+  ldbc is a <a href="https://typelevel.org/">Typelevel</a> project distributed under the <a href="https://img.shields.io/badge/license-MIT-green">MIT</a> license.
+</footer>
+
+
+  </main>
+
+</div>
+
+</body>
+
+</html>

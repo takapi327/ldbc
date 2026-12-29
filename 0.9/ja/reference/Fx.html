@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="Typelevel Laika + Helium Theme" />
+  <title>Fx</title>
+  
+  <meta name="author" content="ldbc contributors"/>
+  
+  <meta name="author" content="Takahiko Tominaga"/>
+  
+  
+  <meta name="description" content="Documentation for ldbc"/>
+  
+  
+  
+  <link rel="icon" sizes="32x32" type="image/png" href="https://typelevel.org/img/favicon.png"/>
+  
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Lato:400,700">
+  
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Fira+Mono:500">
+  
+  <link rel="stylesheet" type="text/css" href="../../helium/site/icofont.min.css" />
+    <link rel="stylesheet" type="text/css" href="../../helium/site/laika-helium.css" />
+    <link rel="stylesheet" type="text/css" href="../../css/site.css" />
+  <script src="../../helium/site/laika-helium.js"></script>
+    <script src="../../helium/site/laika-versions.js"></script>
+  <script>initVersions("../../../", "/ja/reference/Fx.html", "0.9", null);</script>
+  
+  <script> /* for avoiding page load transitions */ </script>
+</head>
+
+<body>
+
+<header id="top-bar" class="light-default dark-default">
+
+  <div class="row">
+    <a id="nav-icon">
+      <i class="icofont-laika navigationMenu" title="Navigation">&#xefa2;</i>
+    </a>
+    
+    <div class="menu-container version-menu">
+      <a class="text-link menu-toggle" href="#">Version 0.9</a>
+      <nav class="menu-content">
+        <ul class="nav-list">
+          <li class="level1 nav-leaf"><a href="../../older-versions.html">Older Versions</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  <a class="image-link" href="https://typelevel.org"><img src="https://typelevel.org/img/logo.svg"></a>
+
+  <div class="row links">
+    
+    <a class="icon-link svg-link" href="https://github.com/takapi327/ldbc"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link glyph-link" href="https://discord.gg/XF3CXcMzqD"><i class="icofont-laika chat" title="Chat">&#xeed5;</i></a>
+    
+    <a class="icon-link svg-link" href="https://fosstodon.org/@typelevel"><span class="mastodon" title="Mastodon"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <g class="svg-shape">
+    <path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a3.614 3.614 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522c0-.859.22-1.541.66-2.046.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764.442.505.661 1.187.661 2.046v4.203z"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link svg-link" href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3/latest/index.html"><span class="api" title="API"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M75,47.5c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm-50,-0c13.246,-0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,-0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm2.705,16.735l7.239,0l0.622,-4.904l-21.833,0l-0,4.904l7.589,0l0,22.067l6.383,0l-0,-22.067Zm58.076,7.265c-0,-8.757 -3.698,-14.166 -10.781,-14.166c-7.083,-0 -10.781,5.604 -10.781,14.166c0,8.757 3.698,14.166 10.781,14.166c7.083,0 10.781,-5.604 10.781,-14.166Zm-6.539,0c0,6.538 -1.128,9.496 -4.242,9.496c-2.997,0 -4.242,-2.88 -4.242,-9.496c-0,-6.616 1.206,-9.496 4.242,-9.496c3.036,-0 4.242,2.88 4.242,9.496Zm-29.242,-67c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm0.512,9.834c-7.122,-0 -12.609,5.098 -12.609,14.127c-0,9.263 5.215,14.205 12.532,14.205c4.164,0 7.083,-1.634 9.068,-3.658l-2.88,-3.697c-1.518,1.206 -3.153,2.413 -5.838,2.413c-3.697,-0 -6.266,-2.763 -6.266,-9.263c-0,-6.616 2.724,-9.379 6.149,-9.379c2.102,-0 3.892,0.778 5.371,1.984l3.113,-3.775c-2.257,-1.868 -4.748,-2.957 -8.64,-2.957Z"/>
+  </g>
+</svg></span></a>
+    
+  </div>  
+
+</header>
+
+<nav id="sidebar">
+
+  <div class="row">
+    
+    <a class="icon-link svg-link" href="https://github.com/takapi327/ldbc"><span class="github" title="Source Code"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M49.995,1c-27.609,-0 -49.995,22.386 -49.995,50.002c-0,22.09 14.325,40.83 34.194,47.444c2.501,0.458 3.413,-1.086 3.413,-2.412c0,-1.185 -0.043,-4.331 -0.067,-8.503c-13.908,3.021 -16.843,-6.704 -16.843,-6.704c-2.274,-5.773 -5.552,-7.311 -5.552,-7.311c-4.54,-3.103 0.344,-3.042 0.344,-3.042c5.018,0.356 7.658,5.154 7.658,5.154c4.46,7.64 11.704,5.433 14.552,4.156c0.454,-3.232 1.744,-5.436 3.174,-6.685c-11.102,-1.262 -22.775,-5.553 -22.775,-24.713c-0,-5.457 1.949,-9.92 5.147,-13.416c-0.516,-1.265 -2.231,-6.348 0.488,-13.233c0,0 4.199,-1.344 13.751,5.126c3.988,-1.108 8.266,-1.663 12.518,-1.682c4.245,0.019 8.523,0.574 12.517,1.682c9.546,-6.47 13.736,-5.126 13.736,-5.126c2.728,6.885 1.013,11.968 0.497,13.233c3.204,3.496 5.141,7.959 5.141,13.416c0,19.209 -11.691,23.436 -22.83,24.673c1.795,1.544 3.394,4.595 3.394,9.26c0,6.682 -0.061,12.076 -0.061,13.715c0,1.338 0.899,2.894 3.438,2.406c19.853,-6.627 34.166,-25.354 34.166,-47.438c-0,-27.616 -22.389,-50.002 -50.005,-50.002"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link glyph-link" href="https://discord.gg/XF3CXcMzqD"><i class="icofont-laika chat" title="Chat">&#xeed5;</i></a>
+    
+    <a class="icon-link svg-link" href="https://fosstodon.org/@typelevel"><span class="mastodon" title="Mastodon"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 16 16" version="1.1" xmlns="http://www.w3.org/2000/svg">
+  <g class="svg-shape">
+    <path d="M11.19 12.195c2.016-.24 3.77-1.475 3.99-2.603.348-1.778.32-4.339.32-4.339 0-3.47-2.286-4.488-2.286-4.488C12.062.238 10.083.017 8.027 0h-.05C5.92.017 3.942.238 2.79.765c0 0-2.285 1.017-2.285 4.488l-.002.662c-.004.64-.007 1.35.011 2.091.083 3.394.626 6.74 3.78 7.57 1.454.383 2.703.463 3.709.408 1.823-.1 2.847-.647 2.847-.647l-.06-1.317s-1.303.41-2.767.36c-1.45-.05-2.98-.156-3.215-1.928a3.614 3.614 0 0 1-.033-.496s1.424.346 3.228.428c1.103.05 2.137-.064 3.188-.189zm1.613-2.47H11.13v-4.08c0-.859-.364-1.295-1.091-1.295-.804 0-1.207.517-1.207 1.541v2.233H7.168V5.89c0-1.024-.403-1.541-1.207-1.541-.727 0-1.091.436-1.091 1.296v4.079H3.197V5.522c0-.859.22-1.541.66-2.046.456-.505 1.052-.764 1.793-.764.856 0 1.504.328 1.933.983L8 4.39l.417-.695c.429-.655 1.077-.983 1.934-.983.74 0 1.336.259 1.791.764.442.505.661 1.187.661 2.046v4.203z"/>
+  </g>
+</svg></span></a>
+    
+    <a class="icon-link svg-link" href="https://javadoc.io/doc/io.github.takapi327/ldbc-dsl_3/latest/index.html"><span class="api" title="API"><svg class="svg-icon" width="100%" height="100%" viewBox="0 0 100 100" version="1.1" xmlns="http://www.w3.org/2000/svg" xml:space="preserve" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linejoin:round;stroke-miterlimit:2;">
+  <g class="svg-shape">
+    <path d="M75,47.5c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm-50,-0c13.246,-0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,-0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm2.705,16.735l7.239,0l0.622,-4.904l-21.833,0l-0,4.904l7.589,0l0,22.067l6.383,0l-0,-22.067Zm58.076,7.265c-0,-8.757 -3.698,-14.166 -10.781,-14.166c-7.083,-0 -10.781,5.604 -10.781,14.166c0,8.757 3.698,14.166 10.781,14.166c7.083,0 10.781,-5.604 10.781,-14.166Zm-6.539,0c0,6.538 -1.128,9.496 -4.242,9.496c-2.997,0 -4.242,-2.88 -4.242,-9.496c-0,-6.616 1.206,-9.496 4.242,-9.496c3.036,-0 4.242,2.88 4.242,9.496Zm-29.242,-67c13.246,0 24,10.754 24,24c0,13.246 -10.754,24 -24,24c-13.246,0 -24,-10.754 -24,-24c0,-13.246 10.754,-24 24,-24Zm0.512,9.834c-7.122,-0 -12.609,5.098 -12.609,14.127c-0,9.263 5.215,14.205 12.532,14.205c4.164,0 7.083,-1.634 9.068,-3.658l-2.88,-3.697c-1.518,1.206 -3.153,2.413 -5.838,2.413c-3.697,-0 -6.266,-2.763 -6.266,-9.263c-0,-6.616 2.724,-9.379 6.149,-9.379c2.102,-0 3.892,0.778 5.371,1.984l3.113,-3.775c-2.257,-1.868 -4.748,-2.957 -8.64,-2.957Z"/>
+  </g>
+</svg></span></a>
+    
+  </div>
+
+  
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="../">ldbc</a></li>
+    <li class="level1 nav-leaf"><a href="../migration-notes.html">マイグレーションノート</a></li>
+    <li class="level1 nav-header">チュートリアル</li>
+    <li class="level2 nav-leaf"><a href="../tutorial/">はじめに</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Setup.html">セットアップ</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Connection.html">コネクション</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Simple-Program.html">シンプルプログラム</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Database-Operations.html">データベース操作</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Parameterized-Queries.html">パラメータ</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Selecting-Data.html">データ選択</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Updating-Data.html">データ更新</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Error-Handling.html">エラーハンドリング</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Logging.html">ロギング</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Custom-Data-Type.html">カスタム データ型</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Query-Builder.html">クエリビルダー</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Schema.html">スキーマ</a></li>
+    <li class="level2 nav-leaf"><a href="../tutorial/Schema-Code-Generation.html">スキーマコード生成</a></li>
+    <li class="level1 nav-header">Examples</li>
+    <li class="level2 nav-leaf"><a href="../examples/">はじめに</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/Http4s.html">Http4s</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/HikariCP.html">HikariCP</a></li>
+    <li class="level2 nav-leaf"><a href="../examples/Otel.html">OpenTelemetry</a></li>
+    <li class="level1 nav-header">QA</li>
+    <li class="level2 nav-leaf"><a href="../qa/">はじめに</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/What-is-ldbc.html">Q: ldbcとは何ですか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Which-dependencies-should-I-set.html">Q: どの依存関係を設定すればよいですか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/What-is-the-difference-between-a-Java-connect-and-a-Scala-connector.html">Q: JavaのコネクトとScalaのコネクタの違いは何ですか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-define-complex-queries-with-plain-queries.html">Q: プレーンクエリで複雑なクエリを定義する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-my-own-type.html">Q: 独自の型を使うにはどうすればいいですか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-nested-models.html">Q: ネストしたモデルを使うにはどうすればいいですか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-perform-DDL-with-schema.html">Q: スキーマを使用したDDLを実行する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-change-column-names-in-Query-Builder.html">Q: クエリビルダーでカラム名を変更する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-change-the-format-of-column-names-using-the-schema.html">Q: スキーマを使用したカラム名のフォーマットを変更する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-add-processing-before-and-after-the-connection-is-established.html">Q: コネクション確立の前後に処理を追加する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Implicit-search-problem-too-large.html">Q: `Implicit search problem too large.`が発生する場合の対処方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-use-scala-connector-connection-pool.html">Q: Scalaコネクタでコネクションプールを使用する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Is-there-a-way-to-stream-query-results-asynchronously.html">Q: クエリの結果を非同期でストリーミングする方法はありますか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/Is-there-a-function-to-limit-the-number-of-concurrent-queries.html">Q: 同時実行のクエリ数を制限する機能はありますか？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-handle-multiple-databases.html">Q: 複数のデータベース（マルチテナント環境）を扱う方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-to-use-with-ZIO.html">Q: ZIOで使用する方法は？</a></li>
+    <li class="level2 nav-leaf"><a href="../qa/How-do-I-use-the-Enum-type.html">Q: Enum型の使い方は？</a></li>
+    <li class="level1 nav-header">Reference</li>
+    <li class="level2 nav-leaf"><a href="index.html">はじめに</a></li>
+    <li class="level2 nav-leaf"><a href="Connector.html">コネクタ</a></li>
+    <li class="level2 nav-leaf"><a href="Platforms.html">プラットフォーム対応</a></li>
+    <li class="level2 nav-leaf"><a href="Performance.html">パフォーマンス</a></li>
+    <li class="level2 nav-leaf"><a href="AuthenticationPlugin.html">認証プラグイン</a></li>
+    <li class="level2 nav-leaf"><a href="Telemetry.html">テレメトリ</a></li>
+    <li class="level2 active nav-leaf"><a href="#">Fx</a></li>
+    <li class="level2 nav-leaf"><a href="Pooling.html">コネクションプーリング</a></li>
+  </ul>
+  
+
+</nav>
+
+<div id="container">
+
+  
+<nav id="page-nav">
+  <p class="header"><a href="#">Fx</a></p>
+
+  <ul class="nav-list">
+    <li class="level1 nav-leaf"><a href="#概要">概要</a></li>
+    <li class="level1 nav-leaf"><a href="#future-バックエンドとしての利用">Future バックエンドとしての利用</a></li>
+    <li class="level1 nav-node"><a href="#エフェクト型-fx">エフェクト型 <code>Fx</code></a></li>
+    <li class="level2 nav-leaf"><a href="#生成">生成</a></li>
+    <li class="level2 nav-leaf"><a href="#合成">合成</a></li>
+    <li class="level2 nav-leaf"><a href="#リソースとキャンセル">リソースとキャンセル</a></li>
+    <li class="level2 nav-leaf"><a href="#実行">実行</a></li>
+    <li class="level1 nav-leaf"><a href="#並行プリミティブ">並行プリミティブ</a></li>
+    <li class="level1 nav-node"><a href="#fxruntime">FxRuntime</a></li>
+    <li class="level2 nav-leaf"><a href="#プラットフォーム既定のランタイム">プラットフォーム既定のランタイム</a></li>
+    <li class="level2 nav-leaf"><a href="#どのランタイムで動くか">どのランタイムで動くか</a></li>
+    <li class="level2 nav-leaf"><a href="#チューニング">チューニング</a></li>
+    <li class="level1 nav-leaf"><a href="#他のエフェクトとの関係">他のエフェクトとの関係</a></li>
+  </ul>
+
+  <p class="footer"></p>
+</nav>
+
+
+  <main class="content">
+
+    <h1 id="fx" class="title">Fx</h1>
+    
+    <h2 id="概要" class="section"><a class="anchor-link left" href="#概要"><i class="icofont-laika link">&#xef71;</i></a>概要</h2>
+    <p><code>ldbc-fx</code>は、外部のエフェクトライブラリに依存しない軽量なエフェクト型<code>Fx</code>と、その実行基盤<code>FxRuntime</code>を提供するモジュールです。</p>
+    <p>0.9.x のドライバ・ネットワーク層・コネクションプールは<code>ldbc-effect</code>の型クラス（<code>Async ⊂ Temporal ⊂ Concurrent</code>）に対して書かれており、<code>Concurrent</code>インスタンスを持つエフェクトであればネイティブに動きます。<code>Fx</code>はその実装の 1 つです。</p>
+    <div class="callout info">
+      <i class="icofont-laika info">&#xef4e;</i>
+      <p><strong>ほとんどの利用者はこのページを読む必要がありません</strong></p>
+      <p>Cats Effect（<code>IO</code>）や ZIO（<code>Task</code>）を使う場合、<code>Fx</code>は登場しません。<code>Fx</code>が関係するのは次の 2 つの場合です。</p>
+      <ul>
+        <li><strong><code>scala.concurrent.Future</code>を使う場合</strong>: <code>Future</code>はキャンセルと fork を持たないため<code>Concurrent</code>を満たせません。そのため<code>ldbc-future</code>は内部で<code>Fx</code>上でドライバを動かし、実行 1 回につき 1 回だけ<code>Future</code>へ変換します。この場合も<code>Fx</code>を直接書く必要はありません</li>
+        <li><strong>エフェクトライブラリを一切使わない場合</strong>: <code>Fx</code>を直接扱えます</li>
+      </ul>
+    </div>
+    
+    <h2 id="future-バックエンドとしての利用" class="section"><a class="anchor-link left" href="#future-バックエンドとしての利用"><i class="icofont-laika link">&#xef71;</i></a>Future バックエンドとしての利用</h2>
+    <p><code>ldbc-future</code>を使う場合、<code>Fx</code>は<code>MySQLDataSource</code>の型パラメータとしてのみ現れます。</p>
+    <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">scala</span><span>.</span><span class="identifier">concurrent</span><span>.</span><span class="type-name">Future</span><span>
+
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">fx</span><span>.{ </span><span class="type-name">Fx</span><span>, </span><span class="identifier">concurrentFx</span><span> }
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">future</span><span>.</span><span class="type-name">Connector</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">mysql</span><span>.</span><span class="type-name">MySQLDataSource</span><span>
+</span><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">net</span><span>.</span><span class="type-name">SSL</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">datasource</span><span> = </span><span class="type-name">MySQLDataSource</span><span>
+  .</span><span class="identifier">build</span><span>[</span><span class="type-name">Fx</span><span>](</span><span class="string-literal">&quot;127.0.0.1&quot;</span><span>, </span><span class="number-literal">3306</span><span>, </span><span class="string-literal">&quot;ldbc&quot;</span><span>)
+  .</span><span class="identifier">setPassword</span><span>(</span><span class="string-literal">&quot;password&quot;</span><span>)
+  .</span><span class="identifier">setDatabase</span><span>(</span><span class="string-literal">&quot;world&quot;</span><span>)
+  .</span><span class="identifier">setSSL</span><span>(</span><span class="type-name">SSL</span><span>.</span><span class="type-name">Trusted</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">connector</span><span> = </span><span class="type-name">Connector</span><span>.</span><span class="identifier">fromDataSource</span><span>(</span><span class="identifier">datasource</span><span>)
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">cities</span><span>: </span><span class="type-name">Future</span><span>[</span><span class="type-name">List</span><span>[</span><span class="type-name">String</span><span>]] =
+  </span><span class="string-literal">sql&quot;SELECT Name FROM city&quot;</span><span>.</span><span class="identifier">query</span><span>[</span><span class="type-name">String</span><span>].</span><span class="identifier">to</span><span>[</span><span class="type-name">List</span><span>].</span><span class="identifier">readOnly</span><span>(</span><span class="identifier">connector</span><span>)</span></code></pre>
+    <p><code>Future</code>にはホストランタイムが無く差し替える理由も無いため、この経路の<code>Fx</code>プログラムは常にプラットフォーム既定の<code>FxRuntime.global</code>上で実行されます。</p>
+    
+    <h2 id="エフェクト型-fx" class="section"><a class="anchor-link left" href="#エフェクト型-fx"><i class="icofont-laika link">&#xef71;</i></a>エフェクト型 <code>Fx</code></h2>
+    <p><code>Fx</code>は遅延・キャンセル可能・スタックセーフな非同期エフェクトです。副作用は<code>unsafeRun</code>を呼ぶまで実行されません。</p>
+    
+    <h3 id="生成" class="section"><a class="anchor-link left" href="#生成"><i class="icofont-laika link">&#xef71;</i></a>生成</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>構築子</th>
+          <th>意味</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Fx.pure(a)</code></td>
+          <td>計算済みの値</td>
+        </tr>
+        <tr>
+          <td><code>Fx.unit</code></td>
+          <td><code>()</code> を返す</td>
+        </tr>
+        <tr>
+          <td><code>Fx.raiseError(t)</code></td>
+          <td>失敗する</td>
+        </tr>
+        <tr>
+          <td><code>Fx.delay(thunk)</code></td>
+          <td>同期的な副作用を遅延させる。呼び出しスレッドで実行される</td>
+        </tr>
+        <tr>
+          <td><code>Fx.blocking(thunk)</code></td>
+          <td>ブロックする処理を専用プールで実行する（JS ではインライン実行）</td>
+        </tr>
+        <tr>
+          <td><code>Fx.interruptible(thunk)</code></td>
+          <td><code>blocking</code>と同様。ただしキャンセル時に<code>Thread.interrupt()</code>される</td>
+        </tr>
+        <tr>
+          <td><code>Fx.async(k)</code></td>
+          <td>コールバック API を<code>Fx</code>に橋渡しする。<code>k</code>は完了コールバックを登録し<code>Canceler</code>を返す</td>
+        </tr>
+        <tr>
+          <td><code>Fx.never</code></td>
+          <td>決して完了しない</td>
+        </tr>
+        <tr>
+          <td><code>Fx.sleep(d)</code></td>
+          <td>指定時間後に完了する</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><code>blocking</code>と<code>interruptible</code>の違いは、キャンセル時に thunk 自体が中断されるかどうかです。<code>blocking</code>は境界でキャンセル可能（結果が捨てられ継続が動かない）ですが、thunk は最後まで走ります。</p>
+    
+    <h3 id="合成" class="section"><a class="anchor-link left" href="#合成"><i class="icofont-laika link">&#xef71;</i></a>合成</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">fx</span><span>.</span><span class="identifier">syntax</span><span>.*
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">program</span><span>: </span><span class="type-name">Fx</span><span>[</span><span class="type-name">Int</span><span>] =
+  </span><span class="type-name">Fx</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="number-literal">1</span><span>)
+    .</span><span class="identifier">flatMap</span><span>(</span><span class="identifier">n</span><span> =&gt; </span><span class="type-name">Fx</span><span>.</span><span class="identifier">delay</span><span>(</span><span class="identifier">n</span><span> + </span><span class="number-literal">1</span><span>))
+    .</span><span class="identifier">map</span><span>(</span><span class="identifier">_</span><span> * </span><span class="number-literal">10</span><span>)
+    .</span><span class="identifier">handleErrorWith</span><span>(</span><span class="identifier">_</span><span> =&gt; </span><span class="type-name">Fx</span><span>.</span><span class="identifier">pure</span><span>(</span><span class="number-literal">0</span><span>))</span></code></pre>
+    <p><code>ldbc.fx.syntax.*</code>をインポートすると<code>&gt;&gt;</code> <code>*&gt;</code> <code>&lt;*</code> <code>void</code> <code>as</code> <code>flatTap</code> <code>attempt</code> <code>handleError</code> <code>guarantee</code> <code>onError</code> <code>start</code> <code>timeout</code> が使えます。コレクションに対しては <code>traverse</code> <code>traverse_</code> <code>filterA</code> <code>parTraverse</code> <code>parTraverse_</code> <code>parTraverseN</code> が、タプルに対しては <code>parTupled</code> が使えます。</p>
+    
+    <h3 id="リソースとキャンセル" class="section"><a class="anchor-link left" href="#リソースとキャンセル"><i class="icofont-laika link">&#xef71;</i></a>リソースとキャンセル</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="type-name">Fx</span><span>.</span><span class="identifier">bracket</span><span>(</span><span class="identifier">acquire</span><span>)(</span><span class="identifier">use</span><span>)(</span><span class="identifier">release</span><span>)</span></code></pre>
+    <p><code>release</code>は成功・失敗・キャンセルのいずれでも実行されます。<code>acquire</code>はマスクされるため、獲得中のキャンセルでリソースが漏れることはありません。</p>
+    <table>
+      <thead>
+        <tr>
+          <th>API</th>
+          <th>意味</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Fx.bracket(acquire)(use)(release)</code></td>
+          <td>獲得・使用・解放</td>
+        </tr>
+        <tr>
+          <td><code>Fx.uncancelable(body)</code></td>
+          <td><code>body</code>の間キャンセルを保留する。部分的な<code>poll</code>は無い</td>
+        </tr>
+        <tr>
+          <td><code>fa.onCancel(fin)</code></td>
+          <td><strong>キャンセル時のみ</strong> <code>fin</code>を実行する。成功・失敗では実行されない</td>
+        </tr>
+        <tr>
+          <td><code>fa.guarantee(fin)</code></td>
+          <td>成功・失敗・キャンセルのいずれでも<code>fin</code>を実行する</td>
+        </tr>
+      </tbody>
+    </table>
+    
+    <h3 id="実行" class="section"><a class="anchor-link left" href="#実行"><i class="icofont-laika link">&#xef71;</i></a>実行</h3>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">val</span><span> </span><span class="identifier">canceler</span><span>: </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span> = </span><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span> {
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Right</span><span>(</span><span class="identifier">value</span><span>) =&gt; </span><span class="identifier">println</span><span>(</span><span class="identifier">value</span><span>)
+  </span><span class="keyword">case</span><span> </span><span class="type-name">Left</span><span>(</span><span class="identifier">error</span><span>)  =&gt; </span><span class="identifier">error</span><span>.</span><span class="identifier">printStackTrace</span><span>()
+}</span></code></pre>
+    <p><code>unsafeRun</code>は副作用が実際に起きる境界です。戻り値の<code>Canceler</code>で中断を要求できます。</p>
+    <p><code>unsafeRunCancelable</code>は<code>Canceler</code>の代わりに<code>CancelToken</code>を返します。こちらの<code>cancel: Fx[Unit]</code>は、<strong>キャンセル経路の finalizer が実際に流れ終わってから</strong>完了します。ロールバックやリソース解放の完了を待ちたい場合に使います。</p>
+    
+    <h2 id="並行プリミティブ" class="section"><a class="anchor-link left" href="#並行プリミティブ"><i class="icofont-laika link">&#xef71;</i></a>並行プリミティブ</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>型</th>
+          <th>生成</th>
+          <th>用途</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>Ref[A]</code></td>
+          <td><code>Ref.of(a)</code> / <code>Ref.unsafe(a)</code></td>
+          <td>アトミックに更新できる可変参照。<code>get</code> <code>set</code> <code>update</code> <code>modify</code> ほか</td>
+        </tr>
+        <tr>
+          <td><code>Deferred[A]</code></td>
+          <td><code>Deferred[A]</code></td>
+          <td>一度だけ書ける非同期の値。<code>get</code>は完了までサスペンドする</td>
+        </tr>
+        <tr>
+          <td><code>Semaphore</code></td>
+          <td><code>Semaphore(permits)</code></td>
+          <td>FIFO のカウンティングセマフォ。<code>withPermit</code>で囲む</td>
+        </tr>
+        <tr>
+          <td><code>Mutex</code></td>
+          <td><code>Mutex.create</code></td>
+          <td>排他制御。<code>surround</code>で囲む</td>
+        </tr>
+        <tr>
+          <td><code>Resource[A]</code></td>
+          <td><code>Resource.make</code> / <code>eval</code> / <code>pure</code></td>
+          <td>獲得・解放の組。<code>use</code>で消費し、<code>flatMap</code>で入れ子にすると LIFO で解放される</td>
+        </tr>
+        <tr>
+          <td><code>Fiber[A]</code></td>
+          <td><code>fa.start</code></td>
+          <td>並行実行。<code>join</code>は<code>Outcome</code>を返し、<code>joinWithNever</code> / <code>joinWith</code> / <code>cancel</code>もある</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><code>Fiber#join</code>が返す<code>Outcome</code>は<code>Succeeded(a)</code> / <code>Errored(e)</code> / <code>Canceled</code> の 3 つです。</p>
+    
+    <h2 id="fxruntime" class="section"><a class="anchor-link left" href="#fxruntime"><i class="icofont-laika link">&#xef71;</i></a>FxRuntime</h2>
+    <p><code>FxRuntime</code>は<code>Fx</code>の実行基盤です。run loop がどこに処理をスケジュールするかを決めます。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">trait</span><span> </span><span class="type-name">FxRuntime</span><span>:
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeCompute</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Unit</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeBlocking</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Unit</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">executeInterruptible</span><span>(</span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">scheduleOnce</span><span>(</span><span class="identifier">delayNanos</span><span>: </span><span class="type-name">Long</span><span>, </span><span class="identifier">task</span><span>: () =&gt; </span><span class="type-name">Unit</span><span>): </span><span class="type-name">Fx</span><span>.</span><span class="type-name">Canceler</span><span>
+
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">autoCedeThreshold</span><span>: </span><span class="type-name">Int</span><span> = </span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">defaultAutoCedeThreshold</span><span>
+  </span><span class="keyword">def</span><span> </span><span class="declaration-name">finalizerTimeout</span><span>: </span><span class="type-name">FiniteDuration</span><span> = </span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">defaultFinalizerTimeout</span></code></pre>
+    
+    <h3 id="プラットフォーム既定のランタイム" class="section"><a class="anchor-link left" href="#プラットフォーム既定のランタイム"><i class="icofont-laika link">&#xef71;</i></a>プラットフォーム既定のランタイム</h3>
+    <p><code>FxRuntime.global</code>はプラットフォームごとに用意されています。プールはいずれも遅延生成されるため、使わなければコストはかかりません。</p>
+    <table>
+      <thead>
+        <tr>
+          <th>プラットフォーム</th>
+          <th>compute</th>
+          <th>blocking</th>
+          <th>scheduler</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>JVM / Native</td>
+          <td>固定サイズプール（コア数、最小 2）<code>fx-compute</code></td>
+          <td>キャッシュプール <code>fx-blocking</code></td>
+          <td>単一スレッド <code>fx-scheduler</code></td>
+        </tr>
+        <tr>
+          <td>Scala.js</td>
+          <td><code>setTimeout(0)</code> でイベントループに譲る</td>
+          <td>インライン実行（オフロード先が無い）</td>
+          <td><code>setTimeout</code></td>
+        </tr>
+      </tbody>
+    </table>
+    <p>スレッドはすべてデーモンです。</p>
+    
+    <h3 id="どのランタイムで動くか" class="section"><a class="anchor-link left" href="#どのランタイムで動くか"><i class="icofont-laika link">&#xef71;</i></a>どのランタイムで動くか</h3>
+    <p><code>unsafeRun</code>は<code>using rt: FxRuntime = FxRuntime.current</code>を取ります。<code>FxRuntime.current</code>はそのスレッドで有効なランタイム、無ければ<code>global</code>です。解釈中に開始された入れ子の<code>unsafeRun</code>は、外側のランタイムを引き継ぎます。</p>
+    <p>明示的に指定する場合は次のように書きます。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span>(</span><span class="identifier">callback</span><span>)(</span><span class="keyword">using</span><span> </span><span class="identifier">myRuntime</span><span>)</span></code></pre>
+    
+    <h3 id="チューニング" class="section"><a class="anchor-link left" href="#チューニング"><i class="icofont-laika link">&#xef71;</i></a>チューニング</h3>
+    <p><code>autoCedeThreshold</code>と<code>finalizerTimeout</code>は既定実装を持つので、必要なものだけ override すれば足ります。</p>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">final</span><span> </span><span class="keyword">class</span><span> </span><span class="type-name">LatencySensitiveRuntime</span><span>(</span><span class="identifier">delegate</span><span>: </span><span class="type-name">FxRuntime</span><span>) </span><span class="keyword">extends</span><span> </span><span class="type-name">FxRuntime</span><span>:
+  </span><span class="keyword">export</span><span> </span><span class="identifier">delegate</span><span>.{ </span><span class="identifier">executeCompute</span><span>, </span><span class="identifier">executeBlocking</span><span>, </span><span class="identifier">executeInterruptible</span><span>, </span><span class="identifier">scheduleOnce</span><span> }
+
+  </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">autoCedeThreshold</span><span>: </span><span class="type-name">Int</span><span>            = </span><span class="number-literal">64</span><span>
+  </span><span class="keyword">override</span><span> </span><span class="keyword">def</span><span> </span><span class="declaration-name">finalizerTimeout</span><span>:  </span><span class="type-name">FiniteDuration</span><span> = </span><span class="number-literal">5</span><span>.</span><span class="identifier">seconds</span><span>
+
+</span><span class="keyword">val</span><span> </span><span class="identifier">runtime</span><span>: </span><span class="type-name">FxRuntime</span><span> = </span><span class="keyword">new</span><span> </span><span class="type-name">LatencySensitiveRuntime</span><span>(</span><span class="type-name">FxRuntime</span><span>.</span><span class="identifier">global</span><span>)
+
+</span><span class="identifier">program</span><span>.</span><span class="identifier">unsafeRun</span><span>(</span><span class="identifier">callback</span><span>)(</span><span class="keyword">using</span><span> </span><span class="identifier">runtime</span><span>)</span></code></pre>
+    <p><code>export</code>の対象を<code>FxRuntime.global</code>ではなくコンストラクタ引数の<code>delegate</code>にしているのは、<code>export</code>が不変のパス（immutable path）を要求するためです。<code>FxRuntime.global</code>は<code>def</code>なので直接は<code>export</code>できません。</p>
+    <p><strong><code>autoCedeThreshold</code></strong> — 連続した同期ステップが何回続いたら継続を<code>executeCompute</code>へ載せ替えてスレッドを解放するかの閾値です。既定は 1024。</p>
+    <p>長い同期チェーンが、継続をインラインで再開する I/O ポーラーやセレクタのスレッドを占有するのを防ぎます。レイテンシに敏感なスレッドを持つランタイムでは小さく、計算専用のランタイムでは大きくします。</p>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><strong><code>FxRuntime.minAutoCedeThreshold</code>（= 2）以上である必要があります。</strong></p>
+      <p>1 以下だと、1 ステップも実行しないうちに cede 判定が成立し、run loop が進行しないまま再スケジュールを繰り返します。run loop はこの下限でクランプするため、範囲外の値を指定してもハングはせず「頻繁に cede する」だけになりますが、意図した値にはなりません。</p>
+    </div>
+    <p><strong><code>finalizerTimeout</code></strong> — キャンセル経路の release 1 本あたりの上限です。既定は 30 秒。</p>
+    <p>死んだ接続へのロールバックのように、決して完了しない release があっても<code>CancelToken.cancel</code>が永久にハングしないようにします。適切な値はそのランタイムで動くプログラムが何を解放するかによるため、プロセス全体ではなくランタイムごとの値になっています。</p>
+    <div class="callout warning">
+      <i class="icofont-laika warning">&#xf026;</i>
+      <p><strong>正の値である必要があります。</strong></p>
+      <p>0 以下を指定すると、すべての release が実行前に打ち切られます。release のエラーは握り潰されるため、解放されるはずだったリソースが黙って解放されなくなります。なお「無制限に待つ」は表現できません。この上限は<code>cancel</code>のハングを防ぐために存在するためです。</p>
+    </div>
+    
+    <h2 id="他のエフェクトとの関係" class="section"><a class="anchor-link left" href="#他のエフェクトとの関係"><i class="icofont-laika link">&#xef71;</i></a>他のエフェクトとの関係</h2>
+    <p><code>ldbc.fx.concurrentFx</code>が<code>ldbc.effect.Concurrent[Fx]</code>のインスタンスです。これにより、<code>F: Concurrent</code>に対して書かれたドライバ・ネットワーク層・プールがそのまま<code>Fx</code>で動きます。</p>
+    <p><code>Fx</code>と cats の橋渡し（<code>cats.MonadError[Fx, Throwable]</code>）は<code>ldbc-future</code>の<code>FxInstances</code>にあります。<code>ldbc-fx</code>自体は cats に依存しません。DB 非依存のコアをエフェクト非依存に保つため、依存を利用する側へ寄せています。</p>
+
+    
+<hr class="footer-rule"/>
+<footer>
+  ldbc is a <a href="https://typelevel.org/">Typelevel</a> project distributed under the <a href="https://img.shields.io/badge/license-MIT-green">MIT</a> license.
+</footer>
+
+
+  </main>
+
+</div>
+
+</body>
+
+</html>
