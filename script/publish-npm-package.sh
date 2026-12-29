@@ -4,7 +4,7 @@
 #
 # Expects the Scala.js output to be linked beforehand:
 #   sbt mcpDocumentServer/Compile/fastOptJS
-#   sbt docs/tlSite
+#   sbt docs/mdoc
 #
 # Usage:
 #   script/publish-npm-package.sh            # assemble and publish
@@ -65,7 +65,7 @@ if [ -d "$MDOC_DIR" ]; then
   echo "Copied documentation from $MDOC_DIR"
 else
   echo "Documentation not found at $MDOC_DIR." >&2
-  echo "Run 'sbt docs/tlSite' first." >&2
+  echo "Run 'sbt docs/mdoc' first." >&2
   exit 1
 fi
 
