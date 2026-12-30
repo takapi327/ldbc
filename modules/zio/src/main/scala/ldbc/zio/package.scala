@@ -10,7 +10,7 @@ import ldbc.sql.{ Connection, PreparedStatement, ResultSet }
 
 import ldbc.dsl.*
 import ldbc.dsl.codec.Decoder
-import ldbc.dsl.exception.DecodeFailureException
+import ldbc.dsl.exception.{ CallSiteTrace, DecodeFailureException }
 
 import ldbc.free.*
 import ldbc.logging.{ LogEvent, LogHandler }
@@ -33,6 +33,9 @@ import zio.stream.ZStream
  * which this method recovers internally — so callers pass one plain connector for both queries and streams,
  * and no ZIO-specific connector type is exposed. A connector without that capability yields a failed stream.
  *
+ * A failure of the stream, including a failure to acquire the connection, records where `stream` was
+ * called as a suppressed [[ldbc.dsl.exception.CallSiteTrace]].
+ *
  * {{{
  * val connector: ldbc.Connector[Task] = ldbc.zio.Connector.fromDataSource(MySQLDataSource.build[Task](...))
  * val rows: ZStream[Any, Throwable, City] = sql"SELECT ...".query[City].stream(connector, fetchSize = 100)
@@ -40,10 +43,10 @@ import zio.stream.ZStream
  */
 extension [T](query: Query[T])
 
-  def stream(connector: ldbc.Connector[Task]): ZStream[Any, Throwable, T] = stream(connector, 1)
+  def stream(connector: ldbc.Connector[Task])(using CallSite): ZStream[Any, Throwable, T] = stream(connector, 1)
 
-  def stream(connector: ldbc.Connector[Task], fetchSize: Int): ZStream[Any, Throwable, T] =
-    connector match
+  def stream(connector: ldbc.Connector[Task], fetchSize: Int)(using site: CallSite): ZStream[Any, Throwable, T] =
+    val rows: ZStream[Any, Throwable, T] = connector match
       case source: StreamableConnector =>
         query match
           case impl: Query.Impl[T] @unchecked =>
@@ -58,6 +61,9 @@ extension [T](query: Query[T])
             "This connector does not support streaming; build it with ldbc.zio.Connector.fromConnection/fromDataSource."
           )
         )
+    rows.catchAll { error =>
+      ZStream.fromZIO(ZIO.succeed(CallSiteTrace.attach(error, "stream", site)) *> ZIO.fail(error))
+    }
 
 private def streamImpl[A](
   scoped:    ZIO[Scope, Throwable, Connection[Task]],

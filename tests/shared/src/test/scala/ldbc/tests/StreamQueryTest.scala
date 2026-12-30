@@ -13,6 +13,7 @@ import cats.effect.*
 import munit.*
 
 import ldbc.dsl.*
+import ldbc.dsl.exception.CallSiteTrace
 
 import ldbc.connector.*
 
@@ -143,5 +144,21 @@ trait StreamQueryTest[F[_]] extends DatabaseSuite[F]:
   test("Stream with zero fetchSize should fail") {
     interceptF[IllegalArgumentException] {
       sql"SELECT Name FROM `city`".query[String].stream(0).take(1).compile.toList.readOnly(connector)
+    }
+  }
+
+  test("A failed stream records where it was built and where it was run.") {
+    val here = summon[CallSite]
+    monad.map(
+      interceptF[Exception](
+        sql"SELECT Name FROM `no_such_table`".query[String].stream.take(1).compile.toList.readOnly(connector)
+      )
+    ) { error =>
+      val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
+      assertEquals(traces.map(_.label), List("stream", "readOnly"))
+      traces.foreach { trace =>
+        assertEquals(trace.site.file, "StreamQueryTest.scala")
+        assertEquals(trace.site.line, here.line + 3)
+      }
     }
   }

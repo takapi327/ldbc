@@ -612,6 +612,18 @@ object DBIO:
   def raiseError[A](e: Throwable): DBIO[A] = ConnectionIO.raiseError(e)
 
   /**
+   * Records the call site on any failure of the given action, as a suppressed [[CallSiteTrace]],
+   * and raises the same failure again. The type of the failure is unchanged.
+   *
+   * @param label the name of the method that was called, such as `unsafe` or `readOnly`
+   * @param dbio  the action to trace
+   */
+  private[ldbc] def traced[A](label: String, dbio: DBIO[A])(using site: CallSite): DBIO[A] =
+    ConnectionIO.handleErrorWith(dbio) { error =>
+      ConnectionIO.suspend(CallSiteTrace.attach(error, label, site)) *> ConnectionIO.raiseError[A](error)
+    }
+
+  /**
    * Provides a MonadError type class instance for DBIO.
    *
    * This enables DBIO to be used with the standard cats error-handling combinators
@@ -652,7 +664,7 @@ object DBIO:
      * @tparam F The effect type (e.g., IO, Task)
      * @return The result wrapped in the effect type F
      */
-    def run[F[_]](connector: Connector[F]): F[A] = connector.run(dbio)
+    def run[F[_]](connector: Connector[F])(using CallSite): F[A] = connector.run(traced("run", dbio))
 
     /**
      * Runs the DBIO action in read-only mode.
@@ -665,8 +677,8 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def readOnly[F[_]](connector: Connector[F]): F[A] =
-      connector.run(ConnectionIO.setReadOnly(true) *> dbio <* ConnectionIO.setReadOnly(false))
+    def readOnly[F[_]](connector: Connector[F])(using CallSite): F[A] =
+      connector.run(traced("readOnly", ConnectionIO.setReadOnly(true) *> dbio <* ConnectionIO.setReadOnly(false)))
 
     /**
      * Runs the DBIO action with auto-commit enabled.
@@ -679,8 +691,8 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def commit[F[_]](connector: Connector[F]): F[A] =
-      connector.run(ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(true) *> dbio)
+    def commit[F[_]](connector: Connector[F])(using CallSite): F[A] =
+      connector.run(traced("commit", ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(true) *> dbio))
 
     /**
      * Runs the DBIO action and rolls back all changes at the end.
@@ -692,13 +704,16 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def rollback[F[_]](connector: Connector[F]): F[A] =
+    def rollback[F[_]](connector: Connector[F])(using CallSite): F[A] =
       connector.run(
-        ConnectionIO.setReadOnly(false) *>
-          ConnectionIO.setAutoCommit(false) *>
-          dbio <*
-          ConnectionIO.rollback() <*
-          ConnectionIO.setAutoCommit(true)
+        traced(
+          "rollback",
+          ConnectionIO.setReadOnly(false) *>
+            ConnectionIO.setAutoCommit(false) *>
+            dbio <*
+            ConnectionIO.rollback() <*
+            ConnectionIO.setAutoCommit(true)
+        )
       )
 
     /**
@@ -722,10 +737,13 @@ object DBIO:
      * transfer.transaction(connector) // Both updates succeed or both fail
      * }}}
      */
-    def transaction[F[_]](connector: Connector[F]): F[A] =
+    def transaction[F[_]](connector: Connector[F])(using CallSite): F[A] =
       connector.run(
-        (ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(false) *> dbio)
-          .onError { _ =>
-            ConnectionIO.rollback()
-          } <* ConnectionIO.commit() <* ConnectionIO.setAutoCommit(true)
+        traced(
+          "transaction",
+          (ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(false) *> dbio)
+            .onError { _ =>
+              ConnectionIO.rollback()
+            } <* ConnectionIO.commit() <* ConnectionIO.setAutoCommit(true)
+        )
       )

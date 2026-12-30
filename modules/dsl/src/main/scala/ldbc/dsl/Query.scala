@@ -22,26 +22,26 @@ trait Query[T]:
   /**
    * Functions for safely retrieving data from a database in an array or Option type.
    */
-  def to[G[_]](using FactoryCompat[T, G[T]]): DBIO[G[T]]
+  def to[G[_]](using FactoryCompat[T, G[T]], CallSite): DBIO[G[T]]
 
   /**
    * A method to return the data to be retrieved from the database as is. If the data does not exist, an exception is
    * raised. Use the [[to]] method if you want to retrieve individual data.
    */
-  def unsafe: DBIO[T]
+  def unsafe(using CallSite): DBIO[T]
 
   /**
    * A method to return the data to be retrieved from the database as an Option type. If the data does not exist, None
    * is returned.
    * If there is more than one row to be returned, an exception is raised.
    */
-  def option: DBIO[Option[T]]
+  def option(using CallSite): DBIO[Option[T]]
 
   /**
    * A method to return the data to be retrieved from the database as a NonEmptyList type.
    * If there is no data, an exception is raised.
    */
-  def nel: DBIO[NonEmptyList[T]]
+  def nel(using CallSite): DBIO[NonEmptyList[T]]
 
 object Query:
 
@@ -51,14 +51,14 @@ object Query:
     decoder:   Decoder[T]
   ) extends Query[T]:
 
-    override def to[G[_]](using factory: FactoryCompat[T, G[T]]): DBIO[G[T]] =
-      DBIO.queryTo(statement, params, decoder, factory)
+    override def to[G[_]](using factory: FactoryCompat[T, G[T]], site: CallSite): DBIO[G[T]] =
+      DBIO.traced("to", DBIO.queryTo(statement, params, decoder, factory))
 
-    override def unsafe: DBIO[T] =
-      DBIO.queryA(statement, params, decoder)
+    override def unsafe(using CallSite): DBIO[T] =
+      DBIO.traced("unsafe", DBIO.queryA(statement, params, decoder))
 
-    override def option: DBIO[Option[T]] =
-      DBIO.queryOption(statement, params, decoder)
+    override def option(using CallSite): DBIO[Option[T]] =
+      DBIO.traced("option", DBIO.queryOption(statement, params, decoder))
 
-    override def nel: DBIO[NonEmptyList[T]] =
-      DBIO.queryNel(statement, params, decoder)
+    override def nel(using CallSite): DBIO[NonEmptyList[T]] =
+      DBIO.traced("nel", DBIO.queryNel(statement, params, decoder))

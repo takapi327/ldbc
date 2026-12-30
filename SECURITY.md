@@ -8,11 +8,12 @@ vulnerability and what you can expect from us in return.
 ldbc is pre-1.0 software. Releases are not binary compatible with prior
 versions.
 
-| Version | Supported                                                       |
-| ------- | --------------------------------------------------------------- |
-| 0.9.x   | :white_check_mark:                                              |
-| 0.8.x   | High / Critical fixes only, until 6 months after 0.9.0 release |
-| < 0.8   | :x:                                                             |
+| Version | Supported                                                        |
+| ------- | ---------------------------------------------------------------- |
+| 0.10.x  | :white_check_mark:                                               |
+| 0.9.x   | High / Critical fixes only, until 6 months after 0.10.0 release |
+| 0.8.x   | High / Critical fixes only, until 2027-06-29                     |
+| < 0.8   | :x:                                                              |
 
 We aim to publish security fixes for the latest release line. When a new
 release line is published, we intend to also provide fixes for
@@ -34,7 +35,7 @@ Report privately through GitHub Security Advisories:
 
 The more of this you can provide, the faster we can triage:
 
-- ldbc version and module (e.g. `ldbc-mysql` 0.9.0)
+- ldbc version and module (e.g. `ldbc-mysql` 0.10.0)
 - Scala version and platform (JVM / Scala.js / Scala Native)
 - MySQL server version and configuration, if relevant
 - A description of the vulnerability and its impact

@@ -801,3 +801,32 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
       )
     )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
   }
+
+  test("A failed query records where it was built and where it was run.") {
+    val here = summon[CallSite]
+    monad.map(
+      interceptF[Exception](
+        sql"SELECT Name FROM `no_such_table`".query[String].unsafe.readOnly(connector)
+      )
+    ) { error =>
+      val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
+      assertEquals(traces.map(_.label), List("unsafe", "readOnly"))
+      traces.foreach { trace =>
+        assertEquals(trace.site.file, "SQLStringContextQueryTest.scala")
+        assertEquals(trace.site.line, here.line + 3)
+      }
+    }
+  }
+
+  test("A failed statement in a transaction records where it was built and where it was run.") {
+    val here = summon[CallSite]
+    monad.map(
+      interceptF[Exception](
+        sql"INSERT INTO `no_such_table` VALUES (1)".update.transaction(connector)
+      )
+    ) { error =>
+      val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
+      assertEquals(traces.map(_.label), List("update", "transaction"))
+      traces.foreach(trace => assertEquals(trace.site.line, here.line + 3))
+    }
+  }
