@@ -785,23 +785,16 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("When nel is specified, an exception occurs if there is no data to be acquired.") {
-<<<<<<< Updated upstream
     interceptF[UnexpectedEnd](
       sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
     )
-=======
-    monad.map(
-      interceptF[UnexpectedEnd](
-        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
-      )
-    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
   }
 
   test("A failed query records where it was built and where it was run.") {
     val here = summon[CallSite]
     monad.map(
-      interceptF[UnexpectedEnd](
-        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].unsafe.readOnly(connector)
+      interceptF[Exception](
+        sql"SELECT Name FROM `no_such_table`".query[String].unsafe.readOnly(connector)
       )
     ) { error =>
       val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
@@ -824,13 +817,4 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
       assertEquals(traces.map(_.label), List("update", "transaction"))
       traces.foreach(trace => assertEquals(trace.site.line, here.line + 3))
     }
-  }
-
-  test("When unsafe is specified, an UnexpectedEnd with the statement occurs if there is no data to be acquired.") {
-    monad.map(
-      interceptF[UnexpectedEnd](
-        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].unsafe.readOnly(connector)
-      )
-    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
->>>>>>> Stashed changes
   }

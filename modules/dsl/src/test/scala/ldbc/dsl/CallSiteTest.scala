@@ -60,7 +60,10 @@ class CallSiteTest extends munit.FunSuite:
     CallSiteTrace.attach(error, "unsafe", site)
     CallSiteTrace.attach(error, "unsafe", site)
     CallSiteTrace.attach(error, "readOnly", site)
-    assertEquals(error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace.label }, List("unsafe", "readOnly"))
+    assertEquals(
+      error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace.label },
+      List("unsafe", "readOnly")
+    )
   }
 
   test("attach leaves fatal errors untouched") {
