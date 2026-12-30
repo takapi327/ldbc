@@ -9,6 +9,7 @@ package ldbc.dsl.codec
 import scala.compiletime.constValue
 import scala.deriving.Mirror
 import scala.reflect.Enum
+import scala.NamedTuple.withNames
 
 import cats.{ Applicative, Eq }
 import cats.syntax.all.*
@@ -116,6 +117,14 @@ object Decoder extends TwiddleSyntax[Decoder]:
 
   given [NT](using m: Mirror.ProductOf[NT], decoder: Decoder[m.MirroredElemTypes]): Decoder[NT] =
     decoder.map(tuple => m.fromProduct(tuple))
+
+  /**
+   * Decodes a named tuple with the decoder of its values, so that `query[(id: Long, name: String)]`
+   * reads the columns in order and gives each one its name. A named tuple is its tuple of values at
+   * run time, so naming the result costs nothing.
+   */
+  given [N <: Tuple, V <: Tuple](using decoder: Decoder[V]): Decoder[NamedTuple.NamedTuple[N, V]] =
+    decoder.map(_.withNames[N])
 
   given [H, T <: Tuple](using dh: Decoder[H], dt: Decoder[T]): Decoder[H *: T] =
     dh.product(dt).map { case (h, t) => h *: t }

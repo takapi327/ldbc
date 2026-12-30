@@ -83,3 +83,16 @@ class EncoderTest extends CatsEffectSuite:
     val result   = failure1.product(failure2)
     assertEquals(result, Encoder.Encoded.Failure(NonEmptyList.of("test2", "test1")))
   }
+
+  test("Encoder for a named tuple encodes its elements in order") {
+    assertEquals(
+      Encoder[(id: Long, name: String)].encode((id = 1L, name = "test")),
+      Encoder.Encoded.Success(List(1L, "test"))
+    )
+  }
+
+  test("Codec for a named tuple is built from the codecs of its elements") {
+    val codec = Codec[(id: Long, name: String)]
+    assertEquals(codec.asEncoder.encode((id = 1L, name = "test")), Encoder.Encoded.Success(List(1L, "test")))
+    assertEquals(codec.asDecoder.offset, 2)
+  }

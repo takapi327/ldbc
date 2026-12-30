@@ -13,6 +13,7 @@ import java.time.*
 import scala.compiletime.constValue
 import scala.deriving.Mirror
 import scala.reflect.Enum
+import scala.NamedTuple.withNames
 
 import cats.syntax.all.*
 import cats.InvariantSemigroupal
@@ -212,6 +213,10 @@ object Codec extends TwiddleSyntax[Codec]:
   given [A](using codec: Codec[A]): Codec[Option[A]] = codec.opt
 
   given [A, B](using ca: Codec[A], cb: Codec[B]): Codec[(A, B)] = ca.product(cb)
+
+  /** Reads and writes a named tuple as its values, in order. */
+  given [N <: Tuple, V <: Tuple](using codec: Codec[V]): Codec[NamedTuple.NamedTuple[N, V]] =
+    codec.imap(_.withNames[N])(_.toTuple)
 
   given [H, T <: Tuple](using dh: Codec[H], dt: Codec[T]): Codec[H *: T] =
     dh.product(dt).imap { case (h, t) => h *: t }(tuple => (tuple.head, tuple.tail))
