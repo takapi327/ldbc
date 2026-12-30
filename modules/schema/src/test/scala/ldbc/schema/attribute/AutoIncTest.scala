@@ -13,9 +13,9 @@ class AutoIncTest extends munit.FunSuite:
     val autoIncString = AutoInc[String]()
     val autoIncLong   = AutoInc[Long]()
 
-    assert(autoIncInt.isInstanceOf[AutoInc[_]])
-    assert(autoIncString.isInstanceOf[AutoInc[_]])
-    assert(autoIncLong.isInstanceOf[AutoInc[_]])
+    assert(autoIncInt.isInstanceOf[AutoInc[?]])
+    assert(autoIncString.isInstanceOf[AutoInc[?]])
+    assert(autoIncLong.isInstanceOf[AutoInc[?]])
   }
 
   test("AutoInc should return 'AUTO_INCREMENT' from queryString method") {
@@ -30,5 +30,5 @@ class AutoIncTest extends munit.FunSuite:
 
   test("AutoInc should be an Attribute") {
     val autoInc = AutoInc[Double]()
-    assert(autoInc.isInstanceOf[Attribute[_]])
+    assert(autoInc.isInstanceOf[Attribute[?]])
   }

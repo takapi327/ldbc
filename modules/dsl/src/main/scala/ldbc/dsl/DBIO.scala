@@ -68,12 +68,12 @@ object DBIO:
     val encoded = params.foldLeft(PreparedStatementIO.pure(List.empty[Encoder.Supported])) {
       case (acc, param) =>
         for
-          acc$  <- acc
+          bound <- acc
           value <- param match
                      case Parameter.Dynamic.Success(value)  => PreparedStatementIO.pure(value)
                      case Parameter.Dynamic.Failure(errors) =>
                        PreparedStatementIO.raiseError(new IllegalArgumentException(errors.mkString(", ")))
-        yield acc$ :+ value
+        yield bound :+ value
     }
 
     for

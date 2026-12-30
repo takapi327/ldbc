@@ -25,7 +25,7 @@ object BuildSettings {
   )
 
   val removeSettings: Seq[String] = Seq(
-    "-Ykind-projector:underscores",
+    "-Xkind-projector:underscores",
     "-Wvalue-discard"
   )
 

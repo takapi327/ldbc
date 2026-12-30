@@ -89,4 +89,12 @@ object TableQuery:
       .appliedToArgs(List.empty)
       .asExprOf[T]
 
-    '{ apply[Extract[T], T]($table) }
+    tableType.baseType(TypeRepr.of[Table[?]].typeSymbol) match
+      case AppliedType(_, List(element)) =>
+        element.asType match
+          case '[e] =>
+            '{
+              apply[e, Table[e]](${ table.asExprOf[Table[e]] })
+                .asInstanceOf[AbstractTableQuery[T, Table.Opt[Extract[T]]]]
+            }
+      case _ => report.errorAndAbort(s"${ tableType.show } does not extend ldbc.schema.Table")

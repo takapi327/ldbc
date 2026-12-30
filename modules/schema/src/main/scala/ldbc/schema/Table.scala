@@ -34,7 +34,7 @@ import ldbc.schema.interpreter.*
 import ldbc.schema.macros.DataTypeColumnMacros.*
 import ldbc.schema.DataType.*
 
-trait Table[T](val $name: String) extends AbstractTable[T]:
+trait Table[T](@annotation.nowarn("id=E230") val $name: String) extends AbstractTable[T]:
 
   export ldbc.statement.Column
 
@@ -538,9 +538,9 @@ object Table:
     ${ namedColumnImpl[A]('{ Some(alias) }, 'BOOLEAN, '{ isOptional[A] }) }
 
   case class Opt[T](
-    $name:   String,
-    columns: List[Column[?]],
-    *      : Column[Option[T]]
+    @annotation.nowarn("id=E230") $name: String,
+    columns:                             List[Column[?]],
+    *                                  : Column[Option[T]]
   ) extends AbstractTable.Opt[T],
             Dynamic:
 

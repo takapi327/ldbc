@@ -6,7 +6,7 @@
 
 package ldbc.connector.net.packet
 
-import scodec.bits.{ BitVector, ByteVector }
+import scodec.bits.ByteVector
 
 import ldbc.connector.*
 import ldbc.connector.data.*

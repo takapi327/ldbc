@@ -10,6 +10,7 @@ package ldbc.statement
 trait AbstractTable[T]:
 
   /** The name of the table. */
+  @annotation.nowarn("id=E230")
   def $name: String
 
   /** SQL statement string */

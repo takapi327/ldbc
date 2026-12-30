@@ -267,7 +267,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def join[B, BO, AB, OO](
+  infix def join[B, BO, AB, OO](
     other: TableQuery[B, BO]
   )(using QueryConcat.Aux[A, B, AB], QueryConcat.Aux[O, BO, OO]): Join[A, B, AB, OO] =
     Join(this, other)
@@ -281,7 +281,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def leftJoin[B, BO, OB, OO](
+  infix def leftJoin[B, BO, OB, OO](
     other: TableQuery[B, BO]
   )(using QueryConcat.Aux[A, BO, OB], QueryConcat.Aux[O, BO, OO]): Join[A, B, OB, OO] =
     Join.lef(this, other.toOption)
@@ -295,7 +295,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def rightJoin[B, BO, OB, OO](other: TableQuery[B, BO])(using
+  infix def rightJoin[B, BO, OB, OO](other: TableQuery[B, BO])(using
     QueryConcat.Aux[O, B, OB],
     QueryConcat.Aux[O, BO, OO]
   ): Join[A, B, OB, OO] =
