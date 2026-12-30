@@ -231,7 +231,7 @@
     
     <h3 id="依存関係の追加-1" class="section"><a class="anchor-link left" href="#依存関係の追加-1"><i class="icofont-laika link">&#xef71;</i></a>依存関係の追加</h3>
     <p>まず、必要な依存関係を追加します。jdbcコネクタを使用する場合は、MySQLのコネクタも一緒に追加する必要があります。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.9.0&quot;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.9.1&quot;
 //&gt; dep &quot;com.mysql&quot;:&quot;mysql-connector-j&quot;:&quot;9.7.0&quot;</span></code></pre>
     
     <h3 id="datasourceを用いたコネクション" class="section"><a class="anchor-link left" href="#datasourceを用いたコネクション"><i class="icofont-laika link">&#xef71;</i></a>DataSourceを用いたコネクション</h3>
@@ -300,8 +300,8 @@
     
     <h3 id="依存関係の追加-2" class="section"><a class="anchor-link left" href="#依存関係の追加-2"><i class="icofont-laika link">&#xef71;</i></a>依存関係の追加</h3>
     <p>まず、必要な依存関係を追加します。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-mysql:0.9.0&quot;
-//&gt; dep &quot;io.github.takapi327::ldbc-cats-effect:0.9.0&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-mysql:0.9.1&quot;
+//&gt; dep &quot;io.github.takapi327::ldbc-cats-effect:0.9.1&quot;</span></code></pre>
     
     <h3 id="基本的な設定でのコネクション" class="section"><a class="anchor-link left" href="#基本的な設定でのコネクション"><i class="icofont-laika link">&#xef71;</i></a>基本的な設定でのコネクション</h3>
     <p>最もシンプルな設定から始めましょう：</p>
@@ -562,9 +562,9 @@
     <p>0.9.x では、コネクションプーリングは独立したモジュール <code>ldbc-pool</code> として提供されます。<code>ldbc-mysql</code> ドライバと組み合わせて使用し、リクエストごとに新しいデータベース接続を作成する代わりに、既存のデータベース接続を再利用することで、パフォーマンスを大幅に向上させます。本番アプリケーションには不可欠な機能です。</p>
     <p><code>ldbc-pool</code> はエフェクト非依存（<code>F: Concurrent</code>）に実装されており、Cats Effect（<code>IO</code>）・ZIO（<code>Task</code>）・<code>Fx</code> のいずれでも利用できます。以下の例では Cats Effect を使用します。依存関係には <code>ldbc-mysql</code>・エフェクトブリッジ（<code>ldbc-cats-effect</code>）・<code>ldbc-pool</code> を追加します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-pool&quot;</span><span>        % </span><span class="string-literal">&quot;0.9.0&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-pool&quot;</span><span>        % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
 )</span></code></pre>
     
     <h3 id="なぜコネクションプーリングを使うのか" class="section"><a class="anchor-link left" href="#なぜコネクションプーリングを使うのか"><i class="icofont-laika link">&#xef71;</i></a>なぜコネクションプーリングを使うのか？</h3>
