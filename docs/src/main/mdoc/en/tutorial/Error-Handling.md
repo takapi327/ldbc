@@ -33,8 +33,10 @@ Here are the main types of exceptions you might encounter when using ldbc:
 
 A DBIO is built in one place and run later by the connector, so the stack trace of a failure shows only ldbc's internals. To point back at your code, ldbc records two call sites on every failure, captured at compile time:
 
-- where the query was built: `to`, `unsafe`, `option`, `nel`, `update` or `returning`
+- where the query was built: `to`, `unsafe`, `option`, `nel`, `update`, `returning` or `stream`
 - where it was run: `run`, `readOnly`, `commit`, `rollback` or `transaction`
+
+The ZIO `stream(connector)` both builds and runs the stream, so it records a single call site, which also covers a failure to acquire the connection.
 
 They are attached to the failure as suppressed `ldbc.dsl.exception.CallSiteTrace` exceptions, so the type of the failure does not change and the printed stack trace links to your code:
 

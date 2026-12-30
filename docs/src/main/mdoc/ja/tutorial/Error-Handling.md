@@ -33,8 +33,10 @@ ldbcを使用する際に遭遇する可能性のある主な例外の種類は�
 
 DBIO は、ある場所で組み立てられ、後でコネクタによって実行されます。そのため、失敗のスタックトレースには ldbc の内部しか出てきません。利用者のコードをたどれるように、ldbc はコンパイル時に取った 2 つの呼び出し位置を、すべての失敗に記録します。
 
-- クエリを作った場所：`to`、`unsafe`、`option`、`nel`、`update`、`returning`
+- クエリを作った場所：`to`、`unsafe`、`option`、`nel`、`update`、`returning`、`stream`
 - 実行した場所：`run`、`readOnly`、`commit`、`rollback`、`transaction`
+
+ZIO の `stream(connector)` は、ストリームを作ることと実行することを兼ねるので、記録する呼び出し位置は 1 つです。この位置は、接続を取る段階の失敗にも付きます。
 
 呼び出し位置は、`ldbc.dsl.exception.CallSiteTrace` という suppressed の例外として付けます。失敗の例外の型は変わらず、出力されるスタックトレースから利用者のコードへたどれます。
 

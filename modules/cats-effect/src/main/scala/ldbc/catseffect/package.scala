@@ -16,7 +16,7 @@ import cats.effect.kernel.{ CancelScope, Poll, Sync }
 
 import ldbc.dsl.*
 import ldbc.dsl.codec.Decoder
-import ldbc.dsl.exception.DecodeFailureException
+import ldbc.dsl.exception.{ CallSiteTrace, DecodeFailureException }
 
 import ldbc.*
 import ldbc.free.*
@@ -67,19 +67,26 @@ implicit val syncDBIO: Sync[DBIO] =
  * The stream prepares the statement, applies the fetch size, binds parameters, executes the query and
  * pulls one decoded row at a time; the prepared statement is closed when the stream terminates. Compose
  * and run it via a connector, e.g. `query.stream.compile.toList.readOnly(connector)`.
+ *
+ * A failure of the stream records where `stream` was called as a suppressed
+ * [[ldbc.dsl.exception.CallSiteTrace]], next to the call site recorded by the method that runs it.
  */
 extension [T](query: Query[T])
 
-  def stream: fs2.Stream[DBIO, T] = stream(1)
+  def stream(using CallSite): fs2.Stream[DBIO, T] = stream(1)
 
-  def stream(fetchSize: Int): fs2.Stream[DBIO, T] =
-    query match
+  def stream(fetchSize: Int)(using site: CallSite): fs2.Stream[DBIO, T] =
+    val rows = query match
       case impl: Query.Impl[T] @unchecked =>
         if fetchSize <= 0 then
           fs2.Stream.raiseError[DBIO](new IllegalArgumentException(s"fetchSize must be positive, but was: $fetchSize"))
         else streamImpl(impl.statement, impl.params, impl.decoder, fetchSize)
       case _ =>
         fs2.Stream.raiseError[DBIO](new IllegalStateException("Streaming is only supported for the default Query."))
+    rows.handleErrorWith { error =>
+      fs2.Stream.eval(ConnectionIO.suspend(CallSiteTrace.attach(error, "stream", site))) >>
+        fs2.Stream.raiseError[DBIO](error)
+    }
 
 private def streamImpl[A](
   statement: String,
