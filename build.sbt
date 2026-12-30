@@ -15,7 +15,7 @@ ThisBuild / tlBaseVersion              := LdbcVersions.latest
 ThisBuild / tlFatalWarnings            := true
 ThisBuild / projectName                := "ldbc"
 ThisBuild / scalaVersion               := scala3
-ThisBuild / crossScalaVersions         := Seq(scala3, scala39)
+ThisBuild / crossScalaVersions         := Seq(scala3)
 ThisBuild / githubWorkflowJavaVersions := Seq(
   JavaSpec.corretto(java17),
   JavaSpec.corretto(java21),
@@ -403,17 +403,9 @@ lazy val tests = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .in(file("tests"))
   .settings(
-    crossScalaVersions                      := Seq(scala3, scala39),
     name                                    := "tests",
     description                             := "Projects for testing",
-    libraryDependencies += "org.typelevel" %%% "munit-cats-effect" % "2.2.1",
-    Test / unmanagedSourceDirectories ++= {
-      val sourceDir = (Test / sourceDirectory).value
-      CrossVersion.partialVersion(scalaVersion.value) match {
-        case Some((3, 7)) => Seq(sourceDir / "scala-3.7")
-        case _            => Nil
-      }
-    }
+    libraryDependencies += "org.typelevel" %%% "munit-cats-effect" % "2.2.1"
   )
   .defaultSettings
   .jvmSettings(
@@ -426,13 +418,7 @@ lazy val tests = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .jvmConfigure(_ dependsOn jdbcConnector.jvm)
   .jvmConfigure(_ dependsOn otel4s.jvm % Test)
   .jsSettings(
-    Test / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.CommonJSModule)),
-    scalacOptions ++= {
-      CrossVersion.partialVersion(scalaVersion.value) match {
-        case Some((3, 7)) => Seq("-nowarn")
-        case _            => Nil
-      }
-    }
+    Test / scalaJSLinkerConfig ~= (_.withModuleKind(ModuleKind.CommonJSModule))
   )
   .nativeSettings(Brew.nativeSettings)
   .dependsOn(connector, mysql, pool, queryBuilder, schema, catsEffect, future, zio, fx % "test->test")
