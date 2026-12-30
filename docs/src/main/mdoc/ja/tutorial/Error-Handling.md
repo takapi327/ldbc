@@ -28,6 +28,19 @@ ldbcを使用する際に遭遇する可能性のある主な例外の種類は�
    - 外部キー制約違反
    - タイムアウト
 3. **型変換エラー**: データベースの結果を期待する型に変換できない場合（例：`ldbc.dsl.exception.DecodeFailureException`）
+4. **行数のエラー**: 返ってきた行の数が、クエリの期待と合わない場合
+   - `ldbc.dsl.exception.UnexpectedEnd`：`unsafe` や `nel` に対して、行が 1 つも返らなかった
+   - `ldbc.dsl.exception.UnexpectedContinuation`：`option` に対して、2 行以上が返った
+
+DSL が投げる例外（`DecodeFailureException`、`UnexpectedEnd`、`UnexpectedContinuation`）は、失敗した SQL を `sql` に持ち、メッセージにも表示します。表示するのは `?` のプレースホルダを含む文で、バインドした値は含みません。
+
+### 例外のメッセージ
+
+CI の出力やログの収集ツールでも読めるように、例外のメッセージはただのテキストです。絵文字と ANSI の色で装飾したい場合は、システムプロパティ `ldbc.exception.decorate` を `true` にします。
+
+```shell
+sbt -Dldbc.exception.decorate=true run
+```
 
 ### 失敗した場所
 

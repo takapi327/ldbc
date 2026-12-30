@@ -2362,7 +2362,7 @@ trait DatabaseMetaDataTest[F[_]] extends DatabaseSuite[F]:
         for metaData <- conn.getMetaData()
         yield metaData.getJDBCMinorVersion()
       },
-      if prefix == "jdbc" then 2 else if prefix == "mysql" then 8 else 9
+      if prefix == "jdbc" then 2 else 10
     )
   }
 

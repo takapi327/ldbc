@@ -28,6 +28,19 @@ Here are the main types of exceptions you might encounter when using ldbc:
    - Foreign key constraint violations
    - Timeouts
 3. **Type Conversion Errors**: When database results can't be converted to the expected type (e.g., `ldbc.dsl.exception.DecodeFailureException`)
+4. **Row Count Errors**: When the number of rows doesn't match what the query expects
+   - `ldbc.dsl.exception.UnexpectedEnd`: no rows were returned to `unsafe` or `nel`
+   - `ldbc.dsl.exception.UnexpectedContinuation`: more than one row was returned to `option`
+
+The exceptions raised by the DSL (`DecodeFailureException`, `UnexpectedEnd` and `UnexpectedContinuation`) carry the SQL statement that failed in `sql`, and show it in the message. The statement is the one with `?` placeholders; bound values are never included.
+
+### Exception messages
+
+Exception messages are plain text, so that they stay readable in CI output and log collectors. To render them with an emoji margin and ANSI colours instead, set the `ldbc.exception.decorate` system property to `true`:
+
+```shell
+sbt -Dldbc.exception.decorate=true run
+```
 
 ### Where the failure came from
 

@@ -110,7 +110,7 @@ object DBIO:
    * @param decoder The decoder to convert the row data into type T
    * @tparam T The type to decode the row into
    * @return A ResultSetIO action that produces a value of type T
-   * @throws UnexpectedContinuation if the ResultSet is empty
+   * @throws UnexpectedEnd if the ResultSet is empty
    * @throws DecodeFailureException if the decoder fails to decode the row
    */
   private def unique[T](
@@ -124,7 +124,8 @@ object DBIO:
           case Left(error)  =>
             ResultSetIO.raiseError(new DecodeFailureException(error.message, decoder.offset, statement, error.cause))
         }
-      case false => ResultSetIO.raiseError(new UnexpectedContinuation("Expected ResultSet to have at least one row."))
+      case false =>
+        ResultSetIO.raiseError(new UnexpectedEnd("Expected ResultSet to have at least one row.", Some(statement)))
     }
 
   /**
@@ -211,7 +212,7 @@ object DBIO:
    * @param decoder Decoder to convert the result row to type A
    * @tparam A The result type
    * @return A DBIO action that produces a single value of type A
-   * @throws UnexpectedContinuation if the ResultSet is empty
+   * @throws UnexpectedEnd if the ResultSet is empty
    * @throws DecodeFailureException if decoding fails
    * 
    * @example
@@ -317,7 +318,8 @@ object DBIO:
         result <- if next then {
                     ResultSetIO.raiseError(
                       new UnexpectedContinuation(
-                        "Expected ResultSet exhaustion, but more rows were available."
+                        "Expected ResultSet exhaustion, but more rows were available.",
+                        Some(statement)
                       )
                     )
                   } else ResultSetIO.pure(data)
@@ -356,7 +358,7 @@ object DBIO:
   ): DBIO[NonEmptyList[A]] =
     query(statement, params) {
       whileM[List, A](statement, decoder, summon[FactoryCompat[A, List[A]]]).flatMap { results =>
-        if results.isEmpty then ResultSetIO.raiseError(new UnexpectedEnd("No results found"))
+        if results.isEmpty then ResultSetIO.raiseError(new UnexpectedEnd("No results found", Some(statement)))
         else ResultSetIO.pure(NonEmptyList.fromListUnsafe(results))
       }
     }
@@ -500,7 +502,7 @@ object DBIO:
    * @param decoder Decoder to convert the generated key to type A
    * @tparam A The type of the generated key
    * @return A DBIO action that produces the generated key
-   * @throws UnexpectedContinuation if no keys are generated
+   * @throws UnexpectedEnd if no keys are generated
    * @throws DecodeFailureException if decoding the key fails
    * 
    * @example

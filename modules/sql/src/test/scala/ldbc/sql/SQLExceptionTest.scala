@@ -55,6 +55,31 @@ class SQLExceptionTest extends munit.FunSuite:
     assert(default.contains("SQL ERROR"), "the default vendor label is SQL")
   }
 
+  test("getMessage is plain text by default, without emoji or ANSI colours") {
+    val message = new SQLException("Data validation error", sql = Some("SELECT 1"), vendor = "MySQL").getMessage
+    assert(!message.contains("🔥"), message)
+    assert(!message.contains("\u001b"), message)
+    assert(message.contains("Data validation error"))
+    assert(message.contains("SELECT 1"))
+  }
+
+  test("render with decoration keeps the emoji margin and the ANSI colours") {
+    val exception = new SQLException("Data validation error", sql = Some("SELECT 1"))
+    val decorated = exception.render(decorated = true)
+    assert(decorated.contains("🔥"), decorated)
+    assert(decorated.contains("\u001b"), decorated)
+    assertEquals(exception.render(decorated = false), exception.getMessage)
+  }
+
+  test("the decoration is enabled only by the value true of the system property") {
+    assertEquals(Pretty.DecorateProperty, "ldbc.exception.decorate")
+    assert(Pretty.isEnabled(Some("true")))
+    assert(Pretty.isEnabled(Some(" TRUE ")))
+    assert(!Pretty.isEnabled(Some("false")))
+    assert(!Pretty.isEnabled(Some("1")))
+    assert(!Pretty.isEnabled(None))
+  }
+
   test("BatchUpdateException adds the update counts to fields") {
     val fields = new BatchUpdateException("batch failed", updateCounts = List(1L, 1L, -3L)).fields
     assert(fields.contains(Attribute("error.updateCounts", "[1,1,-3]")))
