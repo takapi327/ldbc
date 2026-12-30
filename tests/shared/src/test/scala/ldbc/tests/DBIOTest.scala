@@ -28,6 +28,13 @@ class DBIOTest extends CatsEffectSuite:
 
   def connector: Connector[IO] = Connector.fromDataSource(datasource)
 
+  test("DBIO#execute runs the action with the current connection settings") {
+    assertIO(
+      sql"SELECT 1".query[Int].unsafe.execute(connector),
+      1
+    )
+  }
+
   test("DBIO#pure") {
     val program = DBIO.pure(1)
     assertIO(

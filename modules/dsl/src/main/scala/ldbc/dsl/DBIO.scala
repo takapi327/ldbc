@@ -38,7 +38,7 @@ import ldbc.logging.LogEvent
  * val query: DBIO[List[User]] = 
  *   sql"SELECT * FROM users WHERE age > ${ 18 }".query[User].to[List]
  *   
- * val result: F[List[User]] = query.run(connector)
+ * val result: F[List[User]] = query.execute(connector)
  * }}}
  */
 object DBIO:
@@ -650,7 +650,22 @@ object DBIO:
      * @tparam F The effect type (e.g., IO, Task)
      * @return The result wrapped in the effect type F
      */
-    def run[F[_]](connector: Connector[F]): F[A] = connector.run(dbio)
+    def execute[F[_]](connector: Connector[F]): F[A] = connector.run(dbio)
+
+    /**
+     * Runs the DBIO action using the provided connector.
+     *
+     * `DBIO` is a `cats.free.Free`, which has a `run` member of its own, so `dbio.run(connector)`
+     * first tries `Free#run` with `connector` as its implicit argument. Scala 3.7 and later report
+     * that as a migration warning, and as an error under `-source:future`. Use [[execute]], which
+     * does the same without the clash.
+     *
+     * @param connector The database connector to use
+     * @tparam F The effect type (e.g., IO, Task)
+     * @return The result wrapped in the effect type F
+     */
+    @deprecated("Use execute instead. run clashes with cats.free.Free#run and will be removed in 0.10.x.", "0.9.1")
+    def run[F[_]](connector: Connector[F]): F[A] = execute(connector)
 
     /**
      * Runs the DBIO action in read-only mode.
