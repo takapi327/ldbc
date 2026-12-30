@@ -45,13 +45,21 @@ trait TableQuery[A, O]:
    *     .select(city => city.id *: city.name)
    * }}}
    *
+   * The result type follows the shape of what `func` returns: a column, a whole table, a tuple of
+   * those, or a named tuple of those, whose names become the column aliases.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .select(city => (id = city.id, name = city.name))   // Select[?, (id: Long, name: String)]
+   * }}}
+   *
    * @param func
    *   Function to construct an expression using the columns that Table has.
-   * @tparam C
-   *   Scala types to be converted by Decoder
+   * @tparam P
+   *   The type of the projection
    */
-  def select[C](func: A => Column[C]): Select[A, C] =
-    val columns = func(table)
+  def select[P](func: A => P)(using projection: Projection[P]): Select[A, projection.Out] =
+    val columns = projection.column(func(table))
     Select(
       table,
       columns,

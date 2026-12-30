@@ -107,6 +107,22 @@ val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
 ```
 
+カラムに名前を付けたい場合は、名前付きタプル（named tuple）を返します。名前は、カラムの別名と結果の項目名になります。
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (id = user.id, name = user.name))
+// SELECT id AS `id`, name AS `name` FROM user
+// Select[?, (id: Long, name: String)]
+```
+
+普通のタプルも使え、その場合は普通のタプルを返します。
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (user.id, user.name))
+// SELECT id, name FROM user
+// Select[?, (Long, String)]
+```
+
 全てのカラムを取得したい場合：
 
 ```scala mdoc:silent:nest
@@ -285,6 +301,16 @@ val leftJoin = userTable
 
 // 返り値の型は (String, Option[Int]) になる
 // orderテーブルからのデータがNULLになる可能性があるため
+```
+
+名前付きタプルでも、右側のテーブルのカラムは同じように `Option` になり、テーブル全体は `Option` のモデルになります。
+
+```scala mdoc:silent:nest
+val leftJoin = userTable
+  .leftJoin(orderTable)
+  .on((user, order) => user.id === order.userId)
+  .select((user, order) => (name = user.name, quantity = order.quantity, order = order))
+// 返り値の型は (name: String, quantity: Option[Int], order: Option[Order]) になる
 ```
 
 ### 右外部結合（RIGHT JOIN）
