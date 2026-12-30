@@ -112,7 +112,16 @@ val select = TableQuery[User].select(user => user.id *: user.name)
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => (id = user.id, name = user.name))
 // SELECT id AS `id`, name AS `name` FROM user
-// Select[?, (id: Long, name: String)]
+// Select[?, (id: Int, name: String)]
+```
+
+名前付きタプルの結果は、`as` でケースクラスに変換できます。フィールドの名前と型が名前付きタプルと一致している必要があるので、同じ型の2つのカラムを逆の順番で選んだ場合は、コンパイルエラーになります。
+
+```scala mdoc:silent:nest
+case class UserName(id: Int, name: String)
+
+val query = TableQuery[User].select(user => (id = user.id, name = user.name)).query.as[UserName]
+// Query[UserName]
 ```
 
 普通のタプルも使え、その場合は普通のタプルを返します。
@@ -120,7 +129,7 @@ val select = TableQuery[User].select(user => (id = user.id, name = user.name))
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => (user.id, user.name))
 // SELECT id, name FROM user
-// Select[?, (Long, String)]
+// Select[?, (Int, String)]
 ```
 
 全てのカラムを取得したい場合：

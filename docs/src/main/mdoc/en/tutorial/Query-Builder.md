@@ -112,7 +112,16 @@ To give each column a name, return a named tuple. The names become the column al
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => (id = user.id, name = user.name))
 // SELECT id AS `id`, name AS `name` FROM user
-// Select[?, (id: Long, name: String)]
+// Select[?, (id: Int, name: String)]
+```
+
+A named tuple result can be mapped to a case class with `as`. The names and types of the fields must match those of the named tuple, so selecting two columns of the same type in the wrong order does not compile:
+
+```scala mdoc:silent:nest
+case class UserName(id: Int, name: String)
+
+val query = TableQuery[User].select(user => (id = user.id, name = user.name)).query.as[UserName]
+// Query[UserName]
 ```
 
 A plain tuple works too, and returns a plain tuple:
@@ -120,7 +129,7 @@ A plain tuple works too, and returns a plain tuple:
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => (user.id, user.name))
 // SELECT id, name FROM user
-// Select[?, (Long, String)]
+// Select[?, (Int, String)]
 ```
 
 To retrieve all columns:

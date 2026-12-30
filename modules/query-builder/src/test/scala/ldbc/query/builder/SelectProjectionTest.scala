@@ -14,8 +14,8 @@ class SelectProjectionTest extends munit.FunSuite:
 
   case class City(id: Long, name: String, countryCode: String)
   object City:
-    given Codec[City]  = Codec.derived[City]
-    given Table[City]  = Table.derived[City]
+    given Codec[City] = Codec.derived[City]
+    given Table[City] = Table.derived[City]
 
   case class Country(code: String, name: String)
   object Country:

@@ -240,6 +240,17 @@ sql"""
   .foreach(row => println(s"City: ${row.city.name}, Country: ${row.country.name}"))
 ```
 
+名前付きタプルの結果は、`as` で名前を照合してケースクラスに変換することもできます。
+
+```scala mdoc:compile-only
+case class CityName(id: Long, name: String)
+
+sql"SELECT id, name FROM city"
+  .query[(id: Long, name: String)]
+  .as[CityName]                      // Query[CityName]
+  .to[List]
+```
+
 名前付きタプルは Scala 3.7 以降の機能です。ldbc 0.10 は Scala 3.9 向けにビルドしています。
 
 ## 単一結果の取得（Option型）

@@ -6,11 +6,11 @@
 
 package ldbc.statement
 
-import scala.NamedTuple.withNames
 import scala.compiletime.constValueTuple
+import scala.NamedTuple.withNames
 
-import ldbc.dsl.Parameter
 import ldbc.dsl.codec.{ Decoder, Encoder }
+import ldbc.dsl.Parameter
 
 /**
  * Describes what a `select` projection returns.
@@ -40,13 +40,13 @@ object Projection:
   /** A single column, or anything that is one, such as a function or an aggregate, returns its value. */
   given column[A, C <: Column[A]]: Aux[C, A] = new Projection[C]:
     type Out = A
-    override def column(p: C):   Column[A]       = p
+    override def column(p:   C): Column[A]       = p
     override def elements(p: C): List[Column[?]] = List(p)
 
   /** A whole table returns its model. The optional side of a join returns an optional model. */
   given table[T, X <: AbstractTable[T]]: Aux[X, T] = new Projection[X]:
     type Out = T
-    override def column(p: X):   Column[T]       = p.*
+    override def column(p:   X): Column[T]       = p.*
     override def elements(p: X): List[Column[?]] = List(p.*)
 
   /** A tuple of one projection returns a tuple of one value. */
@@ -97,13 +97,13 @@ object Projection:
         }
         .mkString(", ")
       new Column[NamedTuple.NamedTuple[N, O]]:
-        override def name:                        String                                  = selectList
-        override def alias:                       Option[String]                          = None
-        override def parameters:                  List[Parameter.Dynamic]                 = row.parameters
-        override def as(name: String):            Column[NamedTuple.NamedTuple[N, O]]     = this
-        override def decoder:                     Decoder[NamedTuple.NamedTuple[N, O]]    = row.decoder.map(_.withNames[N])
-        override def encoder:                     Encoder[NamedTuple.NamedTuple[N, O]]    = row.encoder.contramap(_.toTuple)
-        override def values:                      Int                                     = row.values
-        override def updateStatement:             String                                  = row.updateStatement
-        override def duplicateKeyUpdateStatement: String                                  = row.duplicateKeyUpdateStatement
-        override private[ldbc] def list:          List[Column[?]]                         = row.list
+        override def name:             String                               = selectList
+        override def alias:            Option[String]                       = None
+        override def parameters:       List[Parameter.Dynamic]              = row.parameters
+        override def as(name: String): Column[NamedTuple.NamedTuple[N, O]]  = this
+        override def decoder:          Decoder[NamedTuple.NamedTuple[N, O]] = row.decoder.map(_.withNames[N])
+        override def encoder:          Encoder[NamedTuple.NamedTuple[N, O]] = row.encoder.contramap(_.toTuple)
+        override def values:           Int                                  = row.values
+        override def updateStatement:  String                               = row.updateStatement
+        override def duplicateKeyUpdateStatement: String          = row.duplicateKeyUpdateStatement
+        override private[ldbc] def list:          List[Column[?]] = row.list

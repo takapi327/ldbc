@@ -6,6 +6,8 @@
 
 package ldbc.dsl
 
+import scala.deriving.Mirror
+
 import cats.data.NonEmptyList
 
 import ldbc.dsl.codec.Decoder
@@ -43,6 +45,19 @@ trait Query[T]:
    */
   def nel(using CallSite): DBIO[NonEmptyList[T]]
 
+  /**
+   * Maps each row, a named tuple, to the case class `P` whose fields have the same names and types in
+   * the same order. It does not compile when they differ, so selecting two columns of the same type
+   * in the wrong order is caught, which a mapping by position alone would not catch.
+   *
+   * {{{
+   *   case class CityView(city: String, country: Option[String])
+   *
+   *   query.as[CityView]   // query: Query[(city: String, country: Option[String])]
+   * }}}
+   */
+  def as[P <: Product](using mirror: Mirror.ProductOf[P], same: T =:= NamedTuple.From[P]): Query[P]
+
 object Query:
 
   private[ldbc] case class Impl[T](
@@ -62,3 +77,6 @@ object Query:
 
     override def nel(using CallSite): DBIO[NonEmptyList[T]] =
       DBIO.traced("nel", DBIO.queryNel(statement, params, decoder))
+
+    override def as[P <: Product](using mirror: Mirror.ProductOf[P], same: T =:= NamedTuple.From[P]): Query[P] =
+      Impl[P](statement, params, decoder.map(row => mirror.fromProduct(same(row).asInstanceOf[Product])))

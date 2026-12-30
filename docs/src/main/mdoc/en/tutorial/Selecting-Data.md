@@ -238,6 +238,17 @@ sql"""
   .foreach(row => println(s"City: ${row.city.name}, Country: ${row.country.name}"))
 ```
 
+A named tuple result can also be mapped by name to a case class with `as`:
+
+```scala mdoc:compile-only
+case class CityName(id: Long, name: String)
+
+sql"SELECT id, name FROM city"
+  .query[(id: Long, name: String)]
+  .as[CityName]                      // Query[CityName]
+  .to[List]
+```
+
 Named tuples require Scala 3.7 or later. ldbc 0.10 is built for Scala 3.9.
 
 ## Getting a Single Result (Option Type)
