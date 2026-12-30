@@ -94,7 +94,9 @@ class SQLException(
   protected def sections: List[String] =
     List(header, statement)
 
-  final override def getMessage: String =
-    sections.mkString.linesIterator
-      .map("🔥  " + _)
-      .mkString("\n", "\n", s"\n\n${ getClass.getName }: $message")
+  /** Renders the message, with the emoji margin and ANSI colours when `decorated`. */
+  private[ldbc] def render(decorated: Boolean): String =
+    Pretty.render(sections.mkString, s"${ getClass.getName }: $message", decorated)
+
+  /** The message as plain text, or decorated when [[Pretty.DecorateProperty]] is `true`. */
+  final override def getMessage: String = render(Pretty.decorated)

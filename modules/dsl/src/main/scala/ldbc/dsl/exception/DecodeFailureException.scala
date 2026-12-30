@@ -20,8 +20,6 @@ class DecodeFailureException(
       s"""
          |    ${ Console.CYAN }I tried to read a value from the ${ Console.RED + offset + Console.CYAN } th position of the ResultSet,
          |    but it does not seem to match the number I am trying to retrieve from the database.
-         |
-         |      ${ Console.GREEN + statement + Console.RESET }
          |""".stripMargin
     ),
     cause.map(_ =>
@@ -32,7 +30,8 @@ class DecodeFailureException(
       |      sql"SELECT c1, c2 FROM table".query[(Int, String)]${ Console.RESET }
       |      ${ Console.RED + " " * 22 }^${ Console.RESET }${ Console.RED + " " * 3 }^${ Console.RESET }
       |""".stripMargin
-    )
+    ),
+    Some(statement)
   ):
 
   override def title: String = "Decode Failure Exception"

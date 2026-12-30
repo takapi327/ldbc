@@ -598,9 +598,11 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("If option is specified, an exception occurs if there are two or more data to be acquired.") {
-    interceptF[UnexpectedContinuation](
-      city.select(_.name).query.option.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedContinuation](
+        city.select(_.name).query.option.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
   }
 
   test(
@@ -613,9 +615,19 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("When nel is specified, an exception occurs if there is no data to be acquired.") {
-    interceptF[UnexpectedEnd](
-      city.select(_.name).where(_.id === 9999999).query.nel.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedEnd](
+        city.select(_.name).where(_.id === 9999999).query.nel.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
+  }
+
+  test("When unsafe is specified, an UnexpectedEnd with the statement occurs if there is no data to be acquired.") {
+    monad.map(
+      interceptF[UnexpectedEnd](
+        city.select(_.name).where(_.id === 9999999).query.unsafe.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
   }
 
   test("A string argument of a function column is bound and evaluated by the server.") {
