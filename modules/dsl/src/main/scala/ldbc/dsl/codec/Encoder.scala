@@ -46,7 +46,7 @@ trait Encoder[A]:
       case Left(error)  => Encoder.Encoded.failure(error)
 
   /** `Encoder` is semigroupal: a pair of encoders make a encoder for a pair. */
-  def product[B](that: Encoder[B]): Encoder[(A, B)] = (value: (A, B)) => encode(value._1) product that.encode(value._2)
+  def product[B](that: Encoder[B]): Encoder[(A, B)] = (value: (A, B)) => encode(value._1).product(that.encode(value._2))
 
   /** Lift this `Decoder` into `Option`. */
   def opt: Encoder[Option[A]] = {

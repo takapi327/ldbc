@@ -11,7 +11,6 @@ import java.time.*
 import scala.collection.immutable.{ ListMap, SortedMap }
 
 import ldbc.sql.{ CallableStatement, DatabaseMetaData, ParameterMetaData, ResultSet, Statement }
-import ldbc.sql.Attribute
 import ldbc.sql.SQLException
 
 import ldbc.effect.{ Concurrent, Ref }

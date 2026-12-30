@@ -6,8 +6,6 @@
 
 package ldbc.connector.pool
 
-import scala.concurrent.duration.*
-
 import cats.effect.*
 import cats.effect.std.Console
 

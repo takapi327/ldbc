@@ -38,7 +38,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def and(other: Expression): Expression =
+  infix def and(other: Expression): Expression =
     Expression.Pair(" AND ", this, other)
   def &&(other: Expression): Expression = and(other)
 
@@ -49,7 +49,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def or(other: Expression): Expression =
+  infix def or(other: Expression): Expression =
     Expression.Pair(" OR ", this, other)
   def ||(other: Expression): Expression = or(other)
 
@@ -60,7 +60,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def xor(other: Expression): Expression =
+  infix def xor(other: Expression): Expression =
     Expression.Pair(" XOR ", this, other)
 
 object Expression:

@@ -174,7 +174,7 @@ def retryWithBackoff[F[_]: Temporal, A](
 ): F[A] =
   def retryLoop(remainingRetries: Int, delay: FiniteDuration): F[A] =
     // DBIOをF型（例：IO）で実行
-    dbioOperation.run(connector).handleErrorWith { error =>
+    connector.run(dbioOperation).handleErrorWith { error =>
       if remainingRetries > 0 && isTransientError(error) then
         // 一時的なエラーの場合は遅延してリトライ
         val nextDelay = (delay * 2).min(maxDelay)

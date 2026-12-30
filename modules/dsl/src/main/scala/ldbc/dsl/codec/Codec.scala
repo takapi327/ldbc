@@ -40,8 +40,8 @@ trait Codec[A] extends Encoder[A], Decoder[A]:
 
   /** `Codec` is semigroupal: a pair of codecs make a codec for a pair. */
   def product[B](fb: Codec[B]): Codec[(A, B)] = new Codec[(A, B)]:
-    private val pe = self.asEncoder product fb.asEncoder
-    private val pd = self.asDecoder product fb.asDecoder
+    private val pe = self.asEncoder.product(fb.asEncoder)
+    private val pd = self.asDecoder.product(fb.asDecoder)
 
     override def offset:                Int             = self.offset + fb.offset
     override def encode(value: (A, B)): Encoder.Encoded = pe.encode(value)
@@ -99,7 +99,7 @@ object Codec extends TwiddleSyntax[Codec]:
 
   given InvariantSemigroupal[Codec] with
     override def imap[A, B](fa:    Codec[A])(f:  A => B)(g: B => A): Codec[B]      = fa.imap(f)(g)
-    override def product[A, B](fa: Codec[A], fb: Codec[B]):          Codec[(A, B)] = fa product fb
+    override def product[A, B](fa: Codec[A], fb: Codec[B]):          Codec[(A, B)] = fa.product(fb)
 
   given Codec[Boolean] with
     override def offset:                 Int             = 1
@@ -211,7 +211,7 @@ object Codec extends TwiddleSyntax[Codec]:
 
   given [A](using codec: Codec[A]): Codec[Option[A]] = codec.opt
 
-  given [A, B](using ca: Codec[A], cb: Codec[B]): Codec[(A, B)] = ca product cb
+  given [A, B](using ca: Codec[A], cb: Codec[B]): Codec[(A, B)] = ca.product(cb)
 
   given [H, T <: Tuple](using dh: Codec[H], dt: Codec[T]): Codec[H *: T] =
     dh.product(dt).imap { case (h, t) => h *: t }(tuple => (tuple.head, tuple.tail))

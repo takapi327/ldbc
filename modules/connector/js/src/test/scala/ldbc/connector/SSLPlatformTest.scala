@@ -9,14 +9,13 @@ package ldbc.connector
 import cats.effect.*
 
 import fs2.io.net.tls.{ SecureContext, TLSParameters }
-import fs2.io.net.Network
 
 class SSLPlatformTest extends FTestPlatform:
 
   test("SSL.fromSecureContext with empty secure context") {
     val secureContext = SecureContext()
     val ssl           = SSL.fromSecureContext(secureContext)
-    val result        = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result        = ssl.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -31,7 +30,7 @@ class SSLPlatformTest extends FTestPlatform:
     val ssl           = SSL.fromSecureContext(secureContext)
     val sslWithParams = ssl.withTLSParameters(TLSParameters.Default)
     assertEquals(sslWithParams.tlsParameters, TLSParameters.Default)
-    val result = sslWithParams.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = sslWithParams.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -40,7 +39,7 @@ class SSLPlatformTest extends FTestPlatform:
     val ssl             = SSL.fromSecureContext(secureContext)
     val sslWithFallback = ssl.withFallback(true)
     assertEquals(sslWithFallback.fallbackOk, true)
-    val result = sslWithFallback.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = sslWithFallback.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -55,7 +54,7 @@ class SSLPlatformTest extends FTestPlatform:
     val ssl           = SSL.fromSecureContext(secureContext)
     val logger: String => IO[Unit] = _ => IO.unit
 
-    ssl.toSSLNegotiationOptions[IO](Some(logger))(Network[IO], implicitly).use { options =>
+    ssl.toSSLNegotiationOptions[IO](Some(logger)).use { options =>
       IO {
         assert(options.isDefined)
         options.foreach { opt =>
@@ -70,7 +69,7 @@ class SSLPlatformTest extends FTestPlatform:
     val secureContext = SecureContext()
     val ssl           = SSL.fromSecureContext(secureContext)
 
-    ssl.toSSLNegotiationOptions[IO](None)(Network[IO], implicitly).use { options =>
+    ssl.toSSLNegotiationOptions[IO](None).use { options =>
       IO {
         assert(options.isDefined)
       }
@@ -84,8 +83,8 @@ class SSLPlatformTest extends FTestPlatform:
     val ssl1 = SSL.fromSecureContext(secureContext1)
     val ssl2 = SSL.fromSecureContext(secureContext2)
 
-    val result1 = ssl1.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(1))
-    val result2 = ssl2.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(2))
+    val result1 = ssl1.tlsContext[IO].use(_ => IO.pure(1))
+    val result2 = ssl2.tlsContext[IO].use(_ => IO.pure(2))
 
     for {
       _ <- assertIO(result1, 1)
@@ -103,7 +102,7 @@ class SSLPlatformTest extends FTestPlatform:
     assertEquals(ssl.tlsParameters, TLSParameters.Default)
     assertEquals(ssl.fallbackOk, true)
 
-    val result = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure("success"))
+    val result = ssl.tlsContext[IO].use(_ => IO.pure("success"))
     assertIO(result, "success")
   }
 

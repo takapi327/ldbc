@@ -6,8 +6,6 @@
 
 package ldbc.connector.pool
 
-import scala.concurrent.duration.*
-
 import cats.effect.*
 
 import org.typelevel.otel4s.trace.Tracer

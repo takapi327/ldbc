@@ -99,7 +99,7 @@ object Decoder extends TwiddleSyntax[Decoder]:
     given Eq[Error] = Eq.fromUniversalEquals
 
   given Applicative[Decoder] with
-    override def map[A, B](fa: Decoder[A])(f: A => B):           Decoder[B] = fa map f
+    override def map[A, B](fa: Decoder[A])(f: A => B):           Decoder[B] = fa.map(f)
     override def ap[A, B](fab: Decoder[A => B])(fa: Decoder[A]): Decoder[B] =
       map(fab.product(fa)) { case (fabb, a) => fabb(a) }
     override def pure[A](x: A): Decoder[A] = new Decoder[A]:

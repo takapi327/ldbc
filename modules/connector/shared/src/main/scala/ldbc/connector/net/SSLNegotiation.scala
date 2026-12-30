@@ -34,7 +34,7 @@ object SSLNegotiation:
     for
       sequenceId <- Resource.eval(sequenceIdRef.get)
       _ <- Resource.eval(socket.write(Chunk.byteVector(SSLRequestPacket(sequenceId, capabilityFlags).encode.bytes)))
-      socket$ <-
+      secured <-
         sslOptions.tlsContext
           .clientBuilder(socket)
           .withParameters(sslOptions.tlsParameters)
@@ -43,4 +43,4 @@ object SSLNegotiation:
           )
           .build
       _ <- Resource.eval(sequenceIdRef.update(sequenceId => ((sequenceId + 1) % 256).toByte))
-    yield socket$
+    yield secured

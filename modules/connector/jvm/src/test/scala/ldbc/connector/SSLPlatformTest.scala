@@ -15,20 +15,19 @@ import javax.net.ssl.SSLContext
 import cats.effect.*
 
 import fs2.io.file.Path
-import fs2.io.net.Network
 
 class SSLPlatformTest extends FTestPlatform:
 
   test("SSL.Trusted") {
     // Just test that SSL.Trusted can be used to create a TLSContext
-    val result = SSL.Trusted.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = SSL.Trusted.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
   test("SSL.fromSSLContext") {
     val sslContext = SSLContext.getDefault
     val ssl        = SSL.fromSSLContext(sslContext)
-    val result     = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result     = ssl.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -40,7 +39,7 @@ class SSLPlatformTest extends FTestPlatform:
     val keyPassword   = "password".toCharArray
 
     val ssl    = SSL.fromKeyStoreFile(keyStorePath, storePassword, keyPassword)
-    val result = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = ssl.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -50,7 +49,7 @@ class SSLPlatformTest extends FTestPlatform:
     val keyPassword   = "password".toCharArray
 
     val ssl    = SSL.fromKeyStoreResource(resource, storePassword, keyPassword)
-    val result = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = ssl.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }
 
@@ -70,6 +69,6 @@ class SSLPlatformTest extends FTestPlatform:
     }
 
     val ssl    = SSL.fromKeyStore(keyStore, keyPassword)
-    val result = ssl.tlsContext[IO](Network[IO], implicitly).use(_ => IO.pure(true))
+    val result = ssl.tlsContext[IO].use(_ => IO.pure(true))
     assertIOBoolean(result)
   }

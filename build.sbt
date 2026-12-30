@@ -225,7 +225,7 @@ lazy val connector = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .module("connector", "MySQL connector written in pure Scala3")
   .settings(
-    scalacOptions += "-Ykind-projector:underscores",
+    scalacOptions += "-Xkind-projector:underscores",
     libraryDependencies ++= Seq(
       "co.fs2"        %%% "fs2-core"                            % "3.16.0",
       "co.fs2"        %%% "fs2-io"                              % "3.16.0",
@@ -278,7 +278,7 @@ lazy val mysql = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .crossType(CrossType.Full)
   .module("mysql", "Effect-agnostic MySQL driver (CE-free) built on Fx / net / pool")
   .settings(
-    scalacOptions += "-Ykind-projector:underscores",
+    scalacOptions += "-Xkind-projector:underscores",
     libraryDependencies ++= Seq(
       "org.scodec"    %%% "scodec-bits"   % "1.2.5",
       "org.scodec"    %%% "scodec-core"   % "2.3.3",
@@ -433,6 +433,7 @@ lazy val benchmark = (project in file("benchmark"))
   .settings(
     libraryDependencies ++= Seq(
       "org.scala-lang"     %% "scala3-compiler"   % scala3,
+      "org.scala-lang"     %% "scala3-repl"       % scala3,
       "com.mysql"           % "mysql-connector-j" % "9.7.0",
       "org.typelevel"      %% "doobie-core"       % "1.0.0-RC13",
       "com.typesafe.slick" %% "slick"             % "3.6.1",

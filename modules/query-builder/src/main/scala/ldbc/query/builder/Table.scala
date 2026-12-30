@@ -54,8 +54,8 @@ trait Table[P] extends SharedTable, AbstractTable[P]:
 object Table:
 
   private[ldbc] case class Impl[P <: Product](
-    $name:   String,
-    columns: List[Column[?]]
+    @annotation.nowarn("id=E230") $name: String,
+    columns:                             List[Column[?]]
   )(using codec: Codec[P])
     extends Table[P]:
 
@@ -221,9 +221,9 @@ object Table:
   object Opt:
 
     private[ldbc] case class Impl[P](
-      $name:   String,
-      columns: List[Column[?]],
-      *      : Column[Option[P]]
+      @annotation.nowarn("id=E230") $name: String,
+      columns:                             List[Column[?]],
+      *                                  : Column[Option[P]]
     ) extends Opt[P]:
 
       override def statement: String = $name
