@@ -35,6 +35,7 @@ case class TableQueryImpl[A <: SharedTable & AbstractTable[?], B <: Product](
     val opt = Table.Opt.Impl[AbstractTableQuery.Extract[A]](
       name,
       table.columns,
+      table.fieldNames,
       columnOpt.asInstanceOf[Column[Option[AbstractTableQuery.Extract[A]]]]
     )
     TableQueryOpt[A, Table.Opt[AbstractTableQuery.Extract[A]]](opt, opt.*, opt.$name, params)
