@@ -1698,3 +1698,29 @@ class ConnectionTest extends FTestPlatform:
       Vector("ID: 1, Name: test")
     )
   }
+
+  test("Closing a connection that is already closed is a no-op when auto-commit is disabled") {
+    val connection = Connection[Fx](
+      host     = TestConfig.host,
+      port     = TestConfig.port,
+      user     = TestConfig.user,
+      password = Some(TestConfig.password),
+      ssl      = SSL.Trusted
+    )
+    assertFxBoolean(connection.use { conn =>
+      conn.setAutoCommit(false) *> conn.close() *> conn.close() *> conn.isClosed()
+    })
+  }
+
+  test("Closing a connection that is already closed is a no-op when auto-commit is enabled") {
+    val connection = Connection[Fx](
+      host     = TestConfig.host,
+      port     = TestConfig.port,
+      user     = TestConfig.user,
+      password = Some(TestConfig.password),
+      ssl      = SSL.Trusted
+    )
+    assertFxBoolean(connection.use { conn =>
+      conn.close() *> conn.close() *> conn.isClosed()
+    })
+  }
