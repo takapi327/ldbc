@@ -419,8 +419,8 @@ lazy val tests = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .jvmSettings(
     Test / fork := true,
     libraryDependencies ++= Seq(
-      "com.mysql"       % "mysql-connector-j"  % "9.7.0"  % Test,
-      "org.typelevel" %%% "otel4s-sdk-testkit" % "0.19.1" % Test
+      "com.mysql"       % "mysql-connector-j"  % "26.10.0" % Test,
+      "org.typelevel" %%% "otel4s-sdk-testkit" % "0.19.1"  % Test
     )
   )
   .jvmConfigure(_ dependsOn jdbcConnector.jvm)
@@ -447,7 +447,7 @@ lazy val benchmark = (project in file("benchmark"))
   .settings(
     libraryDependencies ++= Seq(
       "org.scala-lang"     %% "scala3-compiler"   % scala3,
-      "com.mysql"           % "mysql-connector-j" % "9.7.0",
+      "com.mysql"           % "mysql-connector-j" % "26.10.0",
       "org.typelevel"      %% "doobie-core"       % "1.0.0-RC13",
       "com.typesafe.slick" %% "slick"             % "3.6.1",
       "com.zaxxer"          % "HikariCP"          % "7.1.0",
@@ -488,7 +488,7 @@ lazy val hikariCPExample = crossProject(JVMPlatform)
   .settings(
     libraryDependencies ++= Seq(
       "com.zaxxer" % "HikariCP"          % "7.1.0",
-      "com.mysql"  % "mysql-connector-j" % "9.7.0"
+      "com.mysql"  % "mysql-connector-j" % "26.10.0"
     )
   )
   .dependsOn(jdbcConnector, dsl)
@@ -590,7 +590,7 @@ lazy val docs = (project in file("docs"))
       "org.http4s"    %% "http4s-circe"        % "0.23.39",
       "io.circe"      %% "circe-generic"       % "0.14.10",
       "org.typelevel" %% "otel4s-oteljava"     % "1.1.0",
-      "com.mysql"      % "mysql-connector-j"   % "9.7.0"
+      "com.mysql"      % "mysql-connector-j"   % "26.10.0"
     )
   )
   .dependsOn(
