@@ -17,7 +17,8 @@ class LdbcExceptionTest extends munit.FunSuite:
   }
 
   test("UnexpectedContinuation carries the statement and shows it in the message") {
-    val exception = new UnexpectedContinuation("Expected ResultSet exhaustion, but more rows were available.", Some(statement))
+    val exception =
+      new UnexpectedContinuation("Expected ResultSet exhaustion, but more rows were available.", Some(statement))
     assertEquals(exception.sql, Some(statement))
     assert(exception.getMessage.contains(statement), exception.getMessage)
   }
