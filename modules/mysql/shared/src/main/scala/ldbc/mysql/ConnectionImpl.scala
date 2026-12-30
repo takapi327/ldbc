@@ -92,13 +92,21 @@ private[ldbc] case class ConnectionImpl[F[_]](
    * When the transport has already failed, nothing can be written any more and attempting it only
    * turns a clean teardown into a failure, so the network steps are skipped. The socket itself is
    * released by the enclosing `Resource` either way.
+   *
+   * Calling it on a connection that is already closed is a no-op, as the JDBC contract requires and
+   * as in MySQL Connector/J, so a connection closed by the user can still be released by the
+   * `Resource` that opened it.
    */
-  override def close(): F[Unit] = protocol.transportFailed.flatMap {
-    case true  => connectionClosed.set(true)
+  override def close(): F[Unit] = connectionClosed.get.flatMap {
+    case true  => F.unit
     case false =>
-      getAutoCommit().flatMap { autoCommit =>
-        (if !autoCommit then createStatement().flatMap(_.executeQuery("ROLLBACK")).void
-         else F.unit) *> protocol.resetSequenceId *> protocol.comQuit() *> connectionClosed.set(true)
+      protocol.transportFailed.flatMap {
+        case true  => connectionClosed.set(true)
+        case false =>
+          getAutoCommit().flatMap { autoCommit =>
+            (if !autoCommit then createStatement().flatMap(_.executeQuery("ROLLBACK")).void
+             else F.unit) *> protocol.resetSequenceId *> protocol.comQuit() *> connectionClosed.set(true)
+          }
       }
   }
 

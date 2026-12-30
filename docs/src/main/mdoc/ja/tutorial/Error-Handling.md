@@ -47,7 +47,7 @@ sbt -Dldbc.exception.decorate=true run
 DBIO は、ある場所で組み立てられ、後でコネクタによって実行されます。そのため、失敗のスタックトレースには ldbc の内部しか出てきません。利用者のコードをたどれるように、ldbc はコンパイル時に取った 2 つの呼び出し位置を、すべての失敗に記録します。
 
 - クエリを作った場所：`to`、`unsafe`、`option`、`nel`、`update`、`returning`、`stream`
-- 実行した場所：`run`、`readOnly`、`commit`、`rollback`、`transaction`
+- 実行した場所：`execute`、`readOnly`、`commit`、`rollback`、`transaction`
 
 ZIO の `stream(connector)` は、ストリームを作ることと実行することを兼ねるので、記録する呼び出し位置は 1 つです。この位置は、接続を取る段階の失敗にも付きます。
 
@@ -174,7 +174,7 @@ def retryWithBackoff[F[_]: Temporal, A](
 ): F[A] =
   def retryLoop(remainingRetries: Int, delay: FiniteDuration): F[A] =
     // DBIOをF型（例：IO）で実行
-    connector.run(dbioOperation).handleErrorWith { error =>
+    dbioOperation.execute(connector).handleErrorWith { error =>
       if remainingRetries > 0 && isTransientError(error) then
         // 一時的なエラーの場合は遅延してリトライ
         val nextDelay = (delay * 2).min(maxDelay)

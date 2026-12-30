@@ -47,7 +47,7 @@ sbt -Dldbc.exception.decorate=true run
 A DBIO is built in one place and run later by the connector, so the stack trace of a failure shows only ldbc's internals. To point back at your code, ldbc records two call sites on every failure, captured at compile time:
 
 - where the query was built: `to`, `unsafe`, `option`, `nel`, `update`, `returning` or `stream`
-- where it was run: `run`, `readOnly`, `commit`, `rollback` or `transaction`
+- where it was run: `execute`, `readOnly`, `commit`, `rollback` or `transaction`
 
 The ZIO `stream(connector)` both builds and runs the stream, so it records a single call site, which also covers a failure to acquire the connection.
 
@@ -174,7 +174,7 @@ def retryWithBackoff[F[_]: Temporal, A](
 ): F[A] =
   def retryLoop(remainingRetries: Int, delay: FiniteDuration): F[A] =
     // Execute DBIO in the F type (e.g., IO)
-    connector.run(dbioOperation).handleErrorWith { error =>
+    dbioOperation.execute(connector).handleErrorWith { error =>
       if remainingRetries > 0 && isTransientError(error) then
         // For temporary errors, delay and retry
         val nextDelay = (delay * 2).min(maxDelay)
