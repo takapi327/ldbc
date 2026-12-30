@@ -17,8 +17,8 @@ import cats.effect.*
 import munit.CatsEffectSuite
 
 import ldbc.dsl.*
+import ldbc.dsl.codec.{ Codec, Decoder }
 import ldbc.dsl.codec.auto.generic.toSlowCompile.given
-import ldbc.dsl.codec.Codec
 import ldbc.dsl.exception.*
 
 import ldbc.connector.*
@@ -829,4 +829,28 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
       assertEquals(traces.map(_.label), List("update", "transaction"))
       traces.foreach(trace => assertEquals(trace.site.line, here.line + 3))
     }
+  }
+
+  test("A query can be mapped to a named tuple.") {
+    assertF(
+      monad.map(
+        sql"SELECT ID, Name FROM `city` WHERE ID = 1".query[(id: Int, name: String)].unsafe.readOnly(connector)
+      )(row => (row.id, row.name)),
+      (1, "Kabul")
+    )
+  }
+
+  test("The results of a JOIN can be mapped to a named tuple of case classes.") {
+    case class City(id: Int, name: String) derives Decoder
+    case class Country(code: String, name: String) derives Decoder
+
+    assertF(
+      monad.map(
+        sql"SELECT city.ID, city.Name, country.Code, country.Name FROM `city` JOIN `country` ON city.CountryCode = country.Code WHERE city.ID = 1"
+          .query[(city: City, country: Country)]
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.city, row.country)),
+      (City(1, "Kabul"), Country("AFG", "Afghanistan"))
+    )
   }

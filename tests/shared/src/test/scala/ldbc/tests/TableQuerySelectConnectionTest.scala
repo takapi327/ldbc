@@ -670,3 +670,43 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
       Some(None)
     )
   }
+
+  test("A named tuple of columns selects a row whose values are accessed by name.") {
+    assertF(
+      monad.map(city.select(c => (id = c.id, name = c.name)).where(_.id _equals 1).query.unsafe.readOnly(connector))(
+        row => (row.id, row.name)
+      ),
+      (1, "Kabul")
+    )
+  }
+
+  test("A named tuple over a Left Join makes the missing side None, by column and by table.") {
+    val join = (city leftJoin governmentOffice).on((city, office) => city.id _equals office.cityId)
+    assertF(
+      monad.map(
+        join
+          .select((city, office) => (name = city.name, office = office.name, record = office))
+          .where((city, _) => city.name _equals "Osaka")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.name, row.office, row.record)),
+      ("Osaka", None, None)
+    )
+  }
+
+  test("A named tuple result can be mapped by name to a case class with as.") {
+    case class CityOffice(name: String, office: Option[String])
+
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((city, office) => (name = city.name, office = office.name))
+        .where((city, _) => city.name _equals "Tokyo")
+        .query
+        .as[CityOffice]
+        .unsafe
+        .readOnly(connector),
+      CityOffice("Tokyo", Some("Tokyo Metropolitan Government"))
+    )
+  }

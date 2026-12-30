@@ -230,3 +230,40 @@ class DecoderTest extends CatsEffectSuite:
       Left(Decoder.Error(1, "Result is null", None))
     )
   }
+
+  test("Decoder for a named tuple is built from the decoders of its elements") {
+    val mockResultSet = new MockResultSet()
+    mockResultSet.setStringValue("test")
+    mockResultSet.setLongValue(123L)
+
+    val decoder = Decoder[(id: Long, name: String)]
+    assertEquals(decoder.offset, 2)
+    assertIO(
+      decoder
+        .decode(1, "empty statement")
+        .foldMap(interpreter.ResultSetInterpreter)
+        .run(mockResultSet)
+        .map(_.map(row => (row.id, row.name))),
+      Right((123L, "test"))
+    )
+  }
+
+  test("Decoder for a named tuple can hold case classes and optional values") {
+    case class User(id: Long, name: String)
+    given Decoder[User] = Decoder.derived[User]
+
+    val mockResultSet = new MockResultSet()
+    mockResultSet.setStringValue("test")
+    mockResultSet.setLongValue(123L)
+
+    val decoder = Decoder[(user: User, note: Option[String])]
+    assertEquals(decoder.offset, 3)
+    assertIO(
+      decoder
+        .decode(1, "empty statement")
+        .foldMap(interpreter.ResultSetInterpreter)
+        .run(mockResultSet)
+        .map(_.map(row => (row.user, row.note))),
+      Right((User(123L, "test"), Some("test")))
+    )
+  }

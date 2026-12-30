@@ -80,6 +80,10 @@ object Encoder extends TwiddleSyntax[Encoder]:
   given [A, B](using ea: Encoder[A], eb: Encoder[B]): Encoder[(A, B)] =
     ea.product(eb)
 
+  /** Encodes a named tuple as its values, in order. */
+  given [N <: Tuple, V <: Tuple](using encoder: Encoder[V]): Encoder[NamedTuple.NamedTuple[N, V]] =
+    encoder.contramap(_.toTuple)
+
   given [H, T <: Tuple](using eh: Encoder[H], et: Encoder[T]): Encoder[H *: T] =
     eh.product(et).contramap { case h *: t => (h, t) }
 

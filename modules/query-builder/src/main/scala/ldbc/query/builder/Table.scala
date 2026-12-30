@@ -6,9 +6,6 @@
 
 package ldbc.query.builder
 
-import scala.annotation.nowarn
-import scala.deriving.Mirror
-import scala.language.dynamics
 import scala.quoted.*
 
 import ldbc.dsl.codec.*
@@ -19,43 +16,38 @@ import ldbc.statement.formatter.Naming
 import ldbc.query.builder.interpreter.*
 import ldbc.query.builder.Column as ColumnAnnotation
 
-trait SharedTable extends Dynamic:
+/**
+ * A table whose columns are accessed by the names of the fields of its model.
+ *
+ * It is a `Selectable` whose `Fields` give each field of the model its column, so `city.name` is
+ * typed as the column of the `name` field, a name the model does not have is a compile error, and
+ * IDEs complete the names.
+ */
+trait SharedTable extends Selectable:
 
   type Self
 
   def columns: List[Column[?]]
 
+  /** The names of the fields of the model, in the same order as [[columns]]. */
+  private[ldbc] def fieldNames: List[String]
+
 trait Table[P] extends SharedTable, AbstractTable[P]:
 
   override type Self = Table[P]
 
-  /**
-   * A method to get a specific column defined in the table.
-   *
-   * @param tag
-   *   A type with a single instance. Here, Column is passed.
-   * @param mirror
-   *   product isomorphism map
-   * @param index
-   *   Position of the specified type in tuple X
-   * @tparam Tag
-   *   Type with a single instance
-   */
-  transparent inline def selectDynamic[Tag <: Singleton](
-    @nowarn("msg=unused explicit parameter") tag: Tag
-  )(using
-    mirror: Mirror.Of[P],
-    index:  ValueOf[Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]
-  ): Column[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]] =
-    columns
-      .apply(index.value)
-      .asInstanceOf[Column[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]]
+  /** Each field of the model, as its column. */
+  type Fields = NamedTuple.Map[NamedTuple.From[P], Column]
+
+  /** The column of the field `name`, which the type checker has already checked against [[Fields]]. */
+  def selectDynamic(name: String): Column[?] = columns(fieldNames.indexOf(name))
 
 object Table:
 
   private[ldbc] case class Impl[P <: Product](
     @annotation.nowarn("id=E230") $name: String,
-    columns:                             List[Column[?]]
+    columns:                             List[Column[?]],
+    fieldNames:                          List[String]
   )(using codec: Codec[P])
     extends Table[P]:
 
@@ -131,10 +123,13 @@ object Table:
         .toList
     }
 
+    val fieldNames = Expr(symbol.caseFields.map(_.name))
+
     '{
       Impl[P](
         $naming.format($name),
-        $columns
+        $columns,
+        $fieldNames
       )(using $codec)
     }
 
@@ -192,10 +187,13 @@ object Table:
         .toList
     }
 
+    val fieldNames = Expr(symbol.caseFields.map(_.name))
+
     '{
       Impl[P](
         $name,
-        $columns
+        $columns,
+        $fieldNames
       )(using $codec)
     }
 
@@ -203,27 +201,23 @@ object Table:
 
     override type Self = Opt[P]
 
-    transparent inline def selectDynamic[Tag <: Singleton](
-      @nowarn("msg=unused explicit parameter") tag: Tag
-    )(using
-      mirror: Mirror.Of[P],
-      index:  ValueOf[Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]
-    ): Column[
-      Option[ExtractOption[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]]
-    ] =
-      columns
-        .apply(index.value)
-        .asInstanceOf[Column[
-          ExtractOption[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]
-        ]]
-        .opt
+    /** Each field of the model, as its column made optional, since the row may be missing. */
+    type Fields = NamedTuple.Map[NamedTuple.From[P], Opt.Column]
+
+    /** The column of the field `name`, made optional. */
+    def selectDynamic(name: String): ldbc.statement.Column[?] =
+      columns(fieldNames.indexOf(name)).asInstanceOf[ldbc.statement.Column[Any]].opt
 
   object Opt:
 
+    /** The column of a field of type `T` on the optional side of a join; an optional field stays a single `Option`. */
+    type Column[T] = ldbc.statement.Column[Option[ExtractOption[T]]]
+
     private[ldbc] case class Impl[P](
       @annotation.nowarn("id=E230") $name: String,
-      columns:                             List[Column[?]],
-      *                                  : Column[Option[P]]
+      columns:                             List[ldbc.statement.Column[?]],
+      fieldNames:                          List[String],
+      *                                  : ldbc.statement.Column[Option[P]]
     ) extends Opt[P]:
 
       override def statement: String = $name

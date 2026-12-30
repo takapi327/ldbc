@@ -107,6 +107,31 @@ val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
 ```
 
+To give each column a name, return a named tuple. The names become the column aliases and the names of the result:
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (id = user.id, name = user.name))
+// SELECT id AS `id`, name AS `name` FROM user
+// Select[?, (id: Int, name: String)]
+```
+
+A named tuple result can be mapped to a case class with `as`. The names and types of the fields must match those of the named tuple, so selecting two columns of the same type in the wrong order does not compile:
+
+```scala mdoc:silent:nest
+case class UserName(id: Int, name: String)
+
+val query = TableQuery[User].select(user => (id = user.id, name = user.name)).query.as[UserName]
+// Query[UserName]
+```
+
+A plain tuple works too, and returns a plain tuple:
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (user.id, user.name))
+// SELECT id, name FROM user
+// Select[?, (Int, String)]
+```
+
 To retrieve all columns:
 
 ```scala mdoc:silent:nest
@@ -285,6 +310,16 @@ val leftJoin = userTable
 
 // The return type is (String, Option[Int])
 // since data from the order table might be NULL
+```
+
+With a named tuple, the columns of the right table are optional in the same way, and a whole table becomes an optional model:
+
+```scala mdoc:silent:nest
+val leftJoin = userTable
+  .leftJoin(orderTable)
+  .on((user, order) => user.id === order.userId)
+  .select((user, order) => (name = user.name, quantity = order.quantity, order = order))
+// The return type is (name: String, quantity: Option[Int], order: Option[Order])
 ```
 
 ### Right Join
