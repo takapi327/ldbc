@@ -50,21 +50,21 @@ object Projection:
     override def elements(p: X): List[Column[?]] = List(p.*)
 
   /** A tuple of one projection returns a tuple of one value. */
-  given single[H](using h: Projection[H]): Aux[H *: EmptyTuple, h.Out *: EmptyTuple] =
+  given single[H, HO](using h: Aux[H, HO]): Aux[H *: EmptyTuple, HO *: EmptyTuple] =
     new Projection[H *: EmptyTuple]:
-      type Out = h.Out *: EmptyTuple
-      override def column(p: H *: EmptyTuple): Column[h.Out *: EmptyTuple] =
+      type Out = HO *: EmptyTuple
+      override def column(p: H *: EmptyTuple): Column[HO *: EmptyTuple] =
         h.column(p.head).imap(_ *: EmptyTuple)(_.head)
       override def elements(p: H *: EmptyTuple): List[Column[?]] = List(h.column(p.head))
 
   /** A tuple of projections returns a tuple of their values. */
-  given cons[H, T <: NonEmptyTuple](using
-    h: Projection[H],
-    t: Projection[T] { type Out <: Tuple }
-  ): Aux[H *: T, h.Out *: t.Out] =
+  given cons[H, HO, T <: NonEmptyTuple, TO <: Tuple](using
+    h: Aux[H, HO],
+    t: Aux[T, TO]
+  ): Aux[H *: T, HO *: TO] =
     new Projection[H *: T]:
-      type Out = h.Out *: t.Out
-      override def column(p: H *: T): Column[h.Out *: t.Out] =
+      type Out = HO *: TO
+      override def column(p: H *: T): Column[HO *: TO] =
         h.column(p.head).product(t.column(p.tail)).imap((head, tail) => head *: tail)(row => (row.head, row.tail))
       override def elements(p: H *: T): List[Column[?]] = h.column(p.head) :: t.elements(p.tail)
 
@@ -74,10 +74,10 @@ object Projection:
    * and lets a subquery refer to the column by that name. An element that spans several columns,
    * such as a whole table, cannot have one alias and is selected as it is.
    */
-  inline given named[N <: Tuple, V <: Tuple](using
-    v: Projection[V] { type Out <: Tuple }
-  ): Aux[NamedTuple.NamedTuple[N, V], NamedTuple.NamedTuple[N, v.Out]] =
-    Named[N, V, v.Out](constValueTuple[N].toList.map(_.toString), v)
+  inline given named[N <: Tuple, V <: Tuple, O <: Tuple](using
+    v: Aux[V, O]
+  ): Aux[NamedTuple.NamedTuple[N, V], NamedTuple.NamedTuple[N, O]] =
+    Named[N, V, O](constValueTuple[N].toList.map(_.toString), v)
 
   private[ldbc] final class Named[N <: Tuple, V <: Tuple, O <: Tuple](
     names: List[String],

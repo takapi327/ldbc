@@ -22,6 +22,8 @@ class SelectProjectionTest extends munit.FunSuite:
     given Codec[Country] = Codec.derived[Country]
     given Table[Country] = Table.derived[Country]
 
+  case class CityName(id: String, name: String)
+
   private val city    = TableQuery[City]
   private val country = TableQuery[Country]
 
@@ -60,4 +62,9 @@ class SelectProjectionTest extends munit.FunSuite:
       join.select((c, co) => (city = c, country = co))
     assert(byColumn.statement.startsWith("SELECT city.`name` AS `city`, country.`name` AS `country` FROM"))
     assert(byTable.statement.startsWith("SELECT city.`id`, city.`name`, city.`country_code`, country.`code`"))
+  }
+
+  test("the result type of a projection is reported as the concrete named tuple") {
+    val errors = compileErrors("city.select(c => (id = c.id, name = c.name)).query.as[CityName]")
+    assert(errors.contains("(id : Long, name : String)"), errors)
   }

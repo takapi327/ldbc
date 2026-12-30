@@ -57,8 +57,10 @@ trait TableQuery[A, O]:
    *   Function to construct an expression using the columns that Table has.
    * @tparam P
    *   The type of the projection
+   * @tparam O
+   *   The type of a row of the result, inferred from the projection so that it is shown as a concrete type
    */
-  def select[P](func: A => P)(using projection: Projection[P]): Select[A, projection.Out] =
+  def select[P, O](func: A => P)(using projection: Projection.Aux[P, O]): Select[A, O] =
     val columns = projection.column(func(table))
     Select(
       table,
