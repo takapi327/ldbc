@@ -29,6 +29,27 @@ ldbcを使用する際に遭遇する可能性のある主な例外の種類は�
    - タイムアウト
 3. **型変換エラー**: データベースの結果を期待する型に変換できない場合（例：`ldbc.dsl.exception.DecodeFailureException`）
 
+### 失敗した場所
+
+DBIO は、ある場所で組み立てられ、後でコネクタによって実行されます。そのため、失敗のスタックトレースには ldbc の内部しか出てきません。利用者のコードをたどれるように、ldbc はコンパイル時に取った 2 つの呼び出し位置を、すべての失敗に記録します。
+
+- クエリを作った場所：`to`、`unsafe`、`option`、`nel`、`update`、`returning`
+- 実行した場所：`run`、`readOnly`、`commit`、`rollback`、`transaction`
+
+呼び出し位置は、`ldbc.dsl.exception.CallSiteTrace` という suppressed の例外として付けます。失敗の例外の型は変わらず、出力されるスタックトレースから利用者のコードへたどれます。
+
+```text
+ldbc.sql.SQLSyntaxErrorException: Table 'example.no_such_table' doesn't exist
+	at ldbc.mysql.net.packet.response.ERRPacket.toException(ERRPacket.scala:144)
+	...
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: unsafe was called at UserRepository.scala:12
+		at com.example.UserRepository$.findName(UserRepository.scala:12)
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: readOnly was called at UserService.scala:20
+		at com.example.UserService.run(UserService.scala:20)
+```
+
+コードからも、`getSuppressed` で取り出した各 `CallSiteTrace` の `label` と `site` で読めます。接続の拒否やプールのタイムアウトのように、DBIO が始まる前に起きた失敗には、呼び出し位置は付きません。
+
 ## エラー処理の基本的な使い方
 
 ### 例外の発生（raiseError）

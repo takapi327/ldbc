@@ -29,6 +29,27 @@ Here are the main types of exceptions you might encounter when using ldbc:
    - Timeouts
 3. **Type Conversion Errors**: When database results can't be converted to the expected type (e.g., `ldbc.dsl.exception.DecodeFailureException`)
 
+### Where the failure came from
+
+A DBIO is built in one place and run later by the connector, so the stack trace of a failure shows only ldbc's internals. To point back at your code, ldbc records two call sites on every failure, captured at compile time:
+
+- where the query was built: `to`, `unsafe`, `option`, `nel`, `update` or `returning`
+- where it was run: `run`, `readOnly`, `commit`, `rollback` or `transaction`
+
+They are attached to the failure as suppressed `ldbc.dsl.exception.CallSiteTrace` exceptions, so the type of the failure does not change and the printed stack trace links to your code:
+
+```text
+ldbc.sql.SQLSyntaxErrorException: Table 'example.no_such_table' doesn't exist
+	at ldbc.mysql.net.packet.response.ERRPacket.toException(ERRPacket.scala:144)
+	...
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: unsafe was called at UserRepository.scala:12
+		at com.example.UserRepository$.findName(UserRepository.scala:12)
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: readOnly was called at UserService.scala:20
+		at com.example.UserService.run(UserService.scala:20)
+```
+
+The call sites can also be read from code, through `getSuppressed` and the `label` and `site` of each `CallSiteTrace`. Failures raised before the DBIO starts, such as a refused connection or a pool timeout, carry no call site.
+
 ## Basic Usage of Error Handling
 
 ### Raising Exceptions (raiseError)
