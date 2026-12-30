@@ -770,9 +770,11 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("If option is specified, an exception occurs if there are two or more data to be acquired.") {
-    interceptF[UnexpectedContinuation](
-      sql"SELECT Name FROM `city`".query[String].option.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedContinuation](
+        sql"SELECT Name FROM `city`".query[String].option.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
   }
 
   test(
@@ -785,7 +787,17 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("When nel is specified, an exception occurs if there is no data to be acquired.") {
-    interceptF[UnexpectedEnd](
-      sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedEnd](
+        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
+  }
+
+  test("When unsafe is specified, an UnexpectedEnd with the statement occurs if there is no data to be acquired.") {
+    monad.map(
+      interceptF[UnexpectedEnd](
+        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].unsafe.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
   }
