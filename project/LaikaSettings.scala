@@ -38,9 +38,10 @@ object LaikaSettings {
     val v06:     Version      = version(LdbcVersions.v06)
     val v07:     Version      = version(LdbcVersions.v07)
     val v08:     Version      = version(LdbcVersions.v08)
-    val v09:     Version      = version(LdbcVersions.latest, "Stable")
-    val current: Version      = v09
-    val all:     Seq[Version] = Seq(v09, v08, v07, v06, v05, v04, v03, v02)
+    val v09:     Version      = version(LdbcVersions.v09)
+    val v010:    Version      = version(LdbcVersions.latest, "Stable")
+    val current: Version      = v010
+    val all:     Seq[Version] = Seq(v010, v09, v08, v07, v06, v05, v04, v03, v02)
 
     val config: Versions = Versions
       .forCurrentVersion(current)

@@ -207,8 +207,8 @@ trait DatabaseMetaDataTest[F[_]] extends DatabaseSuite[F]:
         yield metaData.getDriverVersion()
       },
       if prefix == "jdbc" then "mysql-connector-j-9.7.0 (Revision: 0aade1f13bcc98faf7dda5c02e782481eb291f62)"
-      else if prefix == "mysql" then "ldbc-connector-0.8.0"
-      else "ldbc-connector-0.9.0"
+      else if prefix == "mysql" then "ldbc-connector-0.10.0"
+      else "ldbc-connector-0.10.0"
     )
   }
 
@@ -228,7 +228,7 @@ trait DatabaseMetaDataTest[F[_]] extends DatabaseSuite[F]:
         for metaData <- conn.getMetaData()
         yield metaData.getDriverMinorVersion()
       },
-      if prefix == "jdbc" then 7 else if prefix == "mysql" then 8 else 9
+      if prefix == "jdbc" then 7 else 10
     )
   }
 

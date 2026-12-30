@@ -3,7 +3,8 @@
   */
 
 object LdbcVersions {
-  val latest = "0.9"
+  val latest = "0.10"
+  val v09    = "0.9"
   val v08    = "0.8"
   val v07    = "0.7"
   val v06    = "0.6"

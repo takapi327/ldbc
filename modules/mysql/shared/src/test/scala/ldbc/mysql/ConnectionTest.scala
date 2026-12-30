@@ -502,7 +502,7 @@ class ConnectionTest extends FTestPlatform:
 
     assertFx(
       connection.use(_.getMetaData().map(_.getDriverVersion())),
-      "ldbc-connector-0.8.0"
+      "ldbc-connector-0.10.0"
     )
   }
 
