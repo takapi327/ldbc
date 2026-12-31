@@ -424,6 +424,15 @@ val multiInsert = TableQuery[User]
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
+カラムを名前付きタプルで指定すると、値も名前付きタプルで渡し、名前でカラムと対応させます。名前の順番が違う値はコンパイルエラーになるので、同じ型の2つのカラムを取り違えることがありません。
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
+```
+
 ### モデルオブジェクトを使用（`+=`と`++=`演算子）
 
 ```scala mdoc:silent:nest
@@ -490,6 +499,14 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 ```scala mdoc:silent:nest
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+カラムと値は、名前付きタプルで指定して、名前で対応させることもできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
 ```
 

@@ -424,6 +424,15 @@ val multiInsert = TableQuery[User]
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
+With a named tuple of columns, the values are given as a named tuple and matched to the columns by name. Values whose names are in a different order do not compile, so two columns of the same type cannot be swapped by mistake:
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
+```
+
 ### Using Model Objects (with `+=` and `++=` Operators)
 
 ```scala mdoc:silent:nest
@@ -490,6 +499,14 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 ```scala mdoc:silent:nest
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+The columns and values can also be given as named tuples, matched by name:
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
 ```
 

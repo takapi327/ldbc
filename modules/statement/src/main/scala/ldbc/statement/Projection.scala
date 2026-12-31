@@ -97,8 +97,8 @@ object Projection:
         }
         .mkString(", ")
       new Column[NamedTuple.NamedTuple[N, O]]:
-        override def name:             String                               = selectList
-        override def alias:            Option[String]                       = None
+        override def name:             String                               = row.name
+        override def alias:            Option[String]                       = Some(selectList)
         override def parameters:       List[Parameter.Dynamic]              = row.parameters
         override def as(name: String): Column[NamedTuple.NamedTuple[N, O]]  = this
         override def decoder:          Decoder[NamedTuple.NamedTuple[N, O]] = row.decoder.map(_.withNames[N])
