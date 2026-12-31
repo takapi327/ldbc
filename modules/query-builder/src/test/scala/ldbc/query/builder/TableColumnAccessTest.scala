@@ -18,6 +18,11 @@ class TableColumnAccessTest extends munit.FunSuite:
 
   private given city: Table[City] = Table.derived[City]
 
+  case class Avatar(id: Long, data: Option[Array[Byte]])
+  object Avatar:
+    given Codec[Avatar] = Codec.derived[Avatar]
+    given Table[Avatar] = Table.derived[Avatar]
+
   test("a table is a Selectable whose fields are the columns of the model") {
     assert(city.isInstanceOf[Selectable])
     val id:       Column[Long]           = city.id
@@ -44,4 +49,10 @@ class TableColumnAccessTest extends munit.FunSuite:
       "TableQuery[City].leftJoin(TableQuery[City]).on((a, b) => a.id === b.id).select((_, b) => b.nmae)"
     )
     assert(errors.contains("value nmae is not a member of"), errors)
+  }
+
+  test("an optional binary column on the optional side of a left join stays an optional binary") {
+    val join = TableQuery[City].leftJoin(TableQuery[Avatar]).on((c, a) => c.id === a.id)
+    val data: Select[?, Option[Array[Byte]]] = join.select((_, avatar) => avatar.data)
+    assert(data.statement.startsWith("SELECT avatar.`data` FROM"), data.statement)
   }

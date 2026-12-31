@@ -17,7 +17,7 @@ import java.time.{
   ZonedDateTime
 }
 
-import scala.compiletime.{ constValueTuple, erasedValue }
+import scala.compiletime.erasedValue
 import scala.deriving.Mirror
 import scala.quoted.*
 import scala.reflect.Enum
@@ -28,7 +28,6 @@ import ldbc.dsl.util.Mirrors
 import ldbc.statement.{ AbstractTable, Column }
 
 import ldbc.schema.attribute.Attribute
-import ldbc.schema.interpreter.*
 import ldbc.schema.macros.DataTypeColumnMacros.*
 import ldbc.schema.DataType.*
 
@@ -535,31 +534,5 @@ object Table:
   inline def boolean[A <: Boolean | Option[Boolean]](alias: String): () => DataTypeColumn[A] =
     ${ namedColumnImpl[A]('{ Some(alias) }, 'BOOLEAN, '{ isOptional[A] }) }
 
-  /**
-   * The optional side of a join, whose columns are accessed by the names of the fields of the model.
-   *
-   * It is a `Selectable` whose `Fields` give each field its column made optional, since the row may
-   * be missing; an optional field stays a single `Option`. A name the model does not have is a compile
-   * error. The column of a field is found by the position of the field in the model, so the columns
-   * of the table must be in the order of the fields.
-   */
-  case class Opt[T](
-    @annotation.nowarn("id=E230") $name: String,
-    columns:                             List[Column[?]],
-    *                                  : Column[Option[T]]
-  ) extends AbstractTable.Opt[T],
-            Selectable:
-
-    override def statement: String = $name
-
-    /** Each field of the model, as its column made optional. */
-    type Fields = NamedTuple.Map[NamedTuple.From[T], Opt.Column]
-
-    /** The column of the field `name`, which the type checker has already checked against [[Fields]], made optional. */
-    inline def selectDynamic(name: String)(using mirror: Mirror.ProductOf[T]): Column[?] =
-      Column.optional(columns(constValueTuple[mirror.MirroredElemLabels].toList.indexOf(name)))
-
-  object Opt:
-
-    /** The column of a field of type `A` on the optional side of a join; an optional field stays a single `Option`. */
-    type Column[A] = ldbc.statement.Column[Option[ExtractOption[A]]]
+  /** The optional side of a join of a table, whose columns are made optional. */
+  type Opt[T] = ldbc.statement.OptionalTable[T]

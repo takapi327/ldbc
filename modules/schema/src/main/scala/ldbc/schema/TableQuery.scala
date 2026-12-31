@@ -6,6 +6,8 @@
 
 package ldbc.schema
 
+import scala.compiletime.constValueTuple
+import scala.deriving.Mirror
 import scala.quoted.*
 
 import ldbc.dsl.Parameter
@@ -13,10 +15,11 @@ import ldbc.dsl.Parameter
 import ldbc.statement.{ TableQuery as AbstractTableQuery, * }
 
 case class TableQueryImpl[A <: Table[?]](
-  table:  A,
-  column: Column[AbstractTableQuery.Extract[A]],
-  name:   String,
-  params: List[Parameter.Dynamic]
+  table:      A,
+  column:     Column[AbstractTableQuery.Extract[A]],
+  name:       String,
+  params:     List[Parameter.Dynamic],
+  fieldNames: List[String]
 ) extends AbstractTableQuery[A, Table.Opt[AbstractTableQuery.Extract[A]]]:
 
   override private[ldbc] def toOption: AbstractTableQuery[A, Table.Opt[AbstractTableQuery.Extract[A]]] =
@@ -28,9 +31,10 @@ case class TableQueryImpl[A <: Table[?]](
       Some(column.values),
       Some(column.updateStatement)
     )
-    val opt = Table.Opt[AbstractTableQuery.Extract[A]](
+    val opt = OptionalTable[AbstractTableQuery.Extract[A]](
       name,
       column.list,
+      fieldNames,
       columnOpt
     )
 
@@ -71,8 +75,14 @@ object TableQuery:
     case Table[t]       => t
     case Table[t] *: tn => t *: Extract[tn]
 
-  def apply[E, T <: Table[E]](table: T): AbstractTableQuery[T, Table.Opt[E]] =
-    TableQueryImpl[T](table, table.*, table.$name, List.empty)
+  inline def apply[E, T <: Table[E]](table: T)(using mirror: Mirror.ProductOf[E]): AbstractTableQuery[T, Table.Opt[E]] =
+    TableQueryImpl[T](
+      table,
+      table.*,
+      table.$name,
+      List.empty,
+      constValueTuple[mirror.MirroredElemLabels].toList.map(_.toString)
+    )
 
   inline def apply[T <: Table[?]]: AbstractTableQuery[T, Table.Opt[Extract[T]]] = ${
     applyImpl[T]
@@ -93,8 +103,11 @@ object TableQuery:
       case AppliedType(_, List(element)) =>
         element.asType match
           case '[e] =>
+            val mirror = Expr.summon[Mirror.ProductOf[e]].getOrElse {
+              report.errorAndAbort(s"${ Type.show[e] } must be a case class to be the model of a table")
+            }
             '{
-              apply[e, Table[e]](${ table.asExprOf[Table[e]] })
+              apply[e, Table[e]](${ table.asExprOf[Table[e]] })(using $mirror)
                 .asInstanceOf[AbstractTableQuery[T, Table.Opt[Extract[T]]]]
             }
       case _ => report.errorAndAbort(s"${ tableType.show } does not extend ldbc.schema.Table")

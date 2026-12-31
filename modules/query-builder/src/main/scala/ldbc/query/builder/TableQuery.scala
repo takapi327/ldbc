@@ -32,7 +32,7 @@ case class TableQueryImpl[A <: SharedTable & AbstractTable[?], B <: Product](
         Some(table.columns.map(column => s"${ column.name } = ?").mkString(", "))
       )
 
-    val opt = Table.Opt.Impl[AbstractTableQuery.Extract[A]](
+    val opt = OptionalTable[AbstractTableQuery.Extract[A]](
       name,
       table.columns,
       table.fieldNames,
@@ -41,7 +41,7 @@ case class TableQueryImpl[A <: SharedTable & AbstractTable[?], B <: Product](
     TableQueryOpt[A, Table.Opt[AbstractTableQuery.Extract[A]]](opt, opt.*, opt.$name, params)
       .asInstanceOf[AbstractTableQuery[A, Table.Opt[AbstractTableQuery.Extract[A]]]]
 
-case class TableQueryOpt[A, O <: SharedTable](
+case class TableQueryOpt[A, O](
   table:  O,
   column: Column[AbstractTableQuery.Extract[O]],
   name:   String,
