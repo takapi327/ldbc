@@ -41,7 +41,8 @@ class SubqueryTableTest extends munit.FunSuite:
 
   test("the values bound inside a subquery come before the values bound outside it") {
     val big   = city.select(c => (code = c.countryCode, name = c.name)).where(_.population > 1000).asTable("big")
-    val query = country.join(big).on((co, b) => co.code === b.code).select((_, b) => b.name).where((co, _) => co.code === "JPN")
+    val query =
+      country.join(big).on((co, b) => co.code === b.code).select((_, b) => b.name).where((co, _) => co.code === "JPN")
     assertEquals(query.params.map(_.value), List("1000", "JPN"))
     assert(query.statement.contains("WHERE city.`population` > ?) AS big"), query.statement)
   }

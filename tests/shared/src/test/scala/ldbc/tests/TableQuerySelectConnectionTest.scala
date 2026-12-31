@@ -748,3 +748,36 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
       ("Antarctica", None)
     )
   }
+
+  test("An optional column on the optional side of a Left Join is a single Option.") {
+    val join = (city leftJoin governmentOffice).on((city, office) => city.id _equals office.cityId)
+    for
+      tokyo <- join
+                 .select((_, office) => office.establishmentDate)
+                 .where((city, _) => city.name _equals "Tokyo")
+                 .query
+                 .unsafe
+                 .readOnly(connector)
+      osaka <- join
+                 .select((_, office) => office.establishmentDate)
+                 .where((city, _) => city.name _equals "Osaka")
+                 .query
+                 .unsafe
+                 .readOnly(connector)
+    yield
+      assertEquals(tokyo, Some(LocalDate.of(2023, 12, 13)))
+      assertEquals(osaka, None)
+  }
+
+  test("The optional side of a Left Join is Some when its row exists, even if its last column is NULL.") {
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((_, office) => office.*)
+        .where((city, _) => city.id _equals 1)
+        .query
+        .unsafe
+        .readOnly(connector),
+      Some(GovernmentOffice(1, 1, "Test", None))
+    )
+  }

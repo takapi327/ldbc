@@ -23,7 +23,7 @@ case class TableQueryImpl[A <: Table[?]](
     val columnOpt = Column.Impl[Option[AbstractTableQuery.Extract[A]]](
       column.name,
       column.alias,
-      column.opt.decoder,
+      Column.optionalRow(column),
       column.opt.encoder,
       Some(column.values),
       Some(column.updateStatement)

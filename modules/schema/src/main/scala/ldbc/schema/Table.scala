@@ -557,7 +557,7 @@ object Table:
 
     /** The column of the field `name`, which the type checker has already checked against [[Fields]], made optional. */
     inline def selectDynamic(name: String)(using mirror: Mirror.ProductOf[T]): Column[?] =
-      columns(constValueTuple[mirror.MirroredElemLabels].toList.indexOf(name)).asInstanceOf[Column[Any]].opt
+      Column.optional(columns(constValueTuple[mirror.MirroredElemLabels].toList.indexOf(name)))
 
   object Opt:
 

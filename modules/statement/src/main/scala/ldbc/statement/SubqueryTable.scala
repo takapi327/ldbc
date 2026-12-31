@@ -6,8 +6,8 @@
 
 package ldbc.statement
 
-import ldbc.dsl.Parameter
 import ldbc.dsl.codec.{ Decoder, Encoder }
+import ldbc.dsl.Parameter
 
 import ldbc.free.ResultSetIO
 
@@ -63,14 +63,15 @@ object SubqueryTable:
 
     override def statement: String = alias
 
-    override def * : Column[Option[NamedTuple.NamedTuple[N, V]]] = SubqueryTable.row[NamedTuple.NamedTuple[N, V]](all).opt
+    override def * : Column[Option[NamedTuple.NamedTuple[N, V]]] =
+      SubqueryTable.row[NamedTuple.NamedTuple[N, V]](all).opt
 
     /** Each name of the named tuple, as its column made optional. */
     type Fields = NamedTuple.Map[NamedTuple.NamedTuple[N, V], Opt.Column]
 
     /** The column of the name `name`, made optional. */
     def selectDynamic(name: String): ldbc.statement.Column[?] =
-      all(names.indexOf(name)).asInstanceOf[ldbc.statement.Column[Any]].opt
+      ldbc.statement.Column.optional(all(names.indexOf(name)))
 
   object Opt:
 
@@ -127,27 +128,25 @@ object SubqueryTable:
     val decoders = columns.map(_.decoder)
     val encoders = columns.map(_.encoder.asInstanceOf[Encoder[Any]])
     new Column[T]:
-      override def name:             String                  = columns.map(_.name).mkString(", ")
-      override def alias:            Option[String]          = Some(columns.map(c => c.alias.getOrElse(c.name)).mkString(", "))
+      override def name:  String         = columns.map(_.name).mkString(", ")
+      override def alias: Option[String] = Some(columns.map(c => c.alias.getOrElse(c.name)).mkString(", "))
       override def parameters:       List[Parameter.Dynamic] = Nil
       override def as(name: String): Column[T]               = this
-      override def decoder:          Decoder[T]              = sequence(decoders).map(values => Tuple.fromArray(values.toArray).asInstanceOf[T])
-      override def encoder:          Encoder[T]              = (value: T) =>
+      override def decoder:          Decoder[T]              =
+        sequence(decoders).map(values => Tuple.fromArray(values.toArray).asInstanceOf[T])
+      override def encoder: Encoder[T] = (value: T) =>
         value.asInstanceOf[Product].productIterator.toList.zip(encoders).map((v, e) => e.encode(v)).reduce(_.product(_))
-      override def values:                      Int             = columns.length
-      override def updateStatement:             String          = columns.map(c => s"${ c.name } = ?").mkString(", ")
-      override def duplicateKeyUpdateStatement: String          =
+      override def values:                      Int    = columns.length
+      override def updateStatement:             String = columns.map(c => s"${ c.name } = ?").mkString(", ")
+      override def duplicateKeyUpdateStatement: String =
         columns.map(c => s"${ c.name } = VALUES(${ c.alias.getOrElse(c.name) })").mkString(", ")
-      override private[ldbc] def list:          List[Column[?]] = columns
-      override def opt: Column[Option[T]] =
+      override private[ldbc] def list: List[Column[?]]   = columns
+      override def opt:                Column[Option[T]] =
         val self = this
         Column.Impl[Option[T]](
           self.name,
           self.alias,
-          sequence(columns.map(_.opt.decoder)).map { values =>
-            if values.contains(None) then None
-            else Some(Tuple.fromArray(values.map(_.asInstanceOf[Option[Any]].get).toArray).asInstanceOf[T])
-          },
+          Column.optionalRow(self),
           {
             case Some(value) => self.encoder.encode(value)
             case None        => columns.map(_ => Encoder.Encoded.success(List(None))).reduce(_.product(_))
