@@ -358,6 +358,28 @@ val multiJoin = productTable
 // rightJoinを使用しているため、product, orderテーブルからのデータがNULLになる可能性がある
 ```
 
+### サブクエリの結合
+
+名前付きタプルを選ぶクエリは、`asTable` でテーブルとして使えます。カラムは名前付きタプルの名前になるので、サブクエリも、ほかのテーブルと同じように結合・絞り込み・選択できます。
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// 返り値の型は (name: String, orders: Int) になる
+```
+
+名前付きタプルの各要素は、1 つのカラムである必要があります。左外部結合の右側では、サブクエリのカラムは `Option` になります。
+
 ## INSERT文
 
 新しいレコードを挿入するには、いくつかの方法があります：
@@ -400,6 +422,15 @@ val multiInsert = TableQuery[User]
     ("Bob", "bob@example.com")
   )
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
+```
+
+カラムを名前付きタプルで指定すると、値も名前付きタプルで渡し、名前でカラムと対応させます。名前の順番が違う値はコンパイルエラーになるので、同じ型の2つのカラムを取り違えることがありません。
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
 ```
 
 ### モデルオブジェクトを使用（`+=`と`++=`演算子）
@@ -469,6 +500,38 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
+```
+
+カラムと値は、名前付きタプルで指定して、名前で対応させることもできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+### 式による更新
+
+カラムを、そのカラム自身の値を使った式などで更新するには、`:=` で代入します。値も同じように代入でき、複数の代入はタプルで並べます。
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`、`-`、`*`、`/` は、カラムと値を組み合わせます。値はパラメーターとしてバインドされます。これらは `select` や `where` でも使えます。代入は、`set` で更新にあとから足すこともできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
 ```
 
 ### 条件付き更新（特定のカラムの更新を条件によってスキップ）

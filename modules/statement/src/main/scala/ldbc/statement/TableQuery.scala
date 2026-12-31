@@ -103,15 +103,20 @@ trait TableQuery[A, O]:
    *      )
    * }}}
    *
+   * A named tuple of columns takes its values as a named tuple, so the values are matched to the
+   * columns by name: `insertInto(c => (name = c.name, population = c.population)).values((name = "Tokyo", population = 1))`.
+   *
    * @param func
    *   Function to construct an expression using the columns that Table has.
+   * @tparam P
+   *   The type of the projection of the columns to insert
    * @tparam C
    *   Scala types to be converted by Encoder
    */
-  inline def insertInto[C](func: A => Column[C]): Insert.Into[A, C] =
+  inline def insertInto[P, C](func: A => P)(using projection: Projection.Aux[P, C]): Insert.Into[A, C] =
     inline this match
       case Join.On(_, _, _, _, _) => error("Join Query does not yet support Insert processing.")
-      case _                      => Insert.Into(table, s"INSERT INTO $name", func(table))
+      case _                      => Insert.Into(table, s"INSERT INTO $name", projection.column(func(table)))
 
   /**
    * Method to construct a query to insert a table.
@@ -224,13 +229,38 @@ trait TableQuery[A, O]:
    * @tparam C
    *   Scala types to be converted by Encoder
    */
-  inline def update[C](func: A => Column[C])(values: C): Update[A] =
+  inline def update[P, C](func: A => P)(using projection: Projection.Aux[P, C])(values: C): Update[A] =
     inline this match
       case Join.On(_, _, _, _, _) => error("Join Query does not yet support Update processing.")
       case _                      =>
-        val columns          = func(table)
+        val columns          = projection.column(func(table))
         val parameterBinders = Parameter.Dynamic.many(columns.encoder.encode(values))
         Update.Impl[A](table, s"UPDATE $name SET ${ columns.updateStatement }", params ++ parameterBinders)
+
+  /**
+   * Method to construct a query to update a table with assignments, which may set a column to an
+   * expression of its own value.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .update(city => (city.population := city.population + 1, city.district := "Tokyo-to"))
+   * }}}
+   *
+   * @param func
+   *   Function that returns an assignment, or a tuple of assignments, built with `Column#:=`.
+   * @tparam P
+   *   The type of the assignments
+   */
+  inline def update[P](func: A => P)(using assignments: Assignments[P]): Update[A] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Update processing.")
+      case _                      =>
+        val list = assignments.assignments(func(table))
+        Update.Impl[A](
+          table,
+          s"UPDATE $name SET ${ list.map(_.statement).mkString(", ") }",
+          params ++ list.flatMap(_.parameters)
+        )
 
   /**
    * Method to construct a query to update a table.

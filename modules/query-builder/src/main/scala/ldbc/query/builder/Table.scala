@@ -206,7 +206,7 @@ object Table:
 
     /** The column of the field `name`, made optional. */
     def selectDynamic(name: String): ldbc.statement.Column[?] =
-      columns(fieldNames.indexOf(name)).asInstanceOf[ldbc.statement.Column[Any]].opt
+      ldbc.statement.Column.optional(columns(fieldNames.indexOf(name)))
 
   object Opt:
 

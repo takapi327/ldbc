@@ -675,6 +675,45 @@ trait Column[A]:
   @targetName("_smash")
   def /(other: Column[A])(using Codec[A]): Column.MultiColumn[A] = smash(other)
 
+  /** This column plus `value`, which is bound as a parameter: `column + ?`. */
+  @targetName("_plusValue")
+  def +(value: A)(using Codec[A]): Column[A] = Column.Operated("+", this, value)
+
+  /** This column minus `value`, which is bound as a parameter: `column - ?`. */
+  @targetName("_minusValue")
+  def -(value: A)(using Codec[A]): Column[A] = Column.Operated("-", this, value)
+
+  /** This column times `value`, which is bound as a parameter: `column * ?`. */
+  @targetName("_timesValue")
+  def *(value: A)(using Codec[A]): Column[A] = Column.Operated("*", this, value)
+
+  /** This column divided by `value`, which is bound as a parameter: `column / ?`. */
+  @targetName("_divideValue")
+  def /(value: A)(using Codec[A]): Column[A] = Column.Operated("/", this, value)
+
+  /**
+   * Assigns `value` to this column in an UPDATE: `column = ?`.
+   *
+   * {{{
+   *   TableQuery[City].update(city => city.district := "Tokyo-to")
+   * }}}
+   */
+  @targetName("_assignValue")
+  def :=(value: A)(using encoder: Encoder[A]): Assignment =
+    Assignment(s"$name = ?", Parameter.Dynamic.many(encoder.encode(value)))
+
+  /**
+   * Assigns the expression `expression` to this column in an UPDATE, such as an expression of its
+   * own value.
+   *
+   * {{{
+   *   TableQuery[City].update(city => city.population := city.population + 1)
+   * }}}
+   */
+  @targetName("_assignExpression")
+  def :=(expression: Column[A]): Assignment =
+    Assignment(s"$name = ${ expression.name }", expression.parameters)
+
   /** List of sub query methods */
   infix def _equals(value: SQL): SubQuery[A] =
     SubQuery[A]("=", noBagQuotLabel, parameters, value)
@@ -794,6 +833,46 @@ object Column extends TwiddleSyntax[Column]:
   def apply[A](name: String)(using Decoder[A], Encoder[A]): Column[A] =
     Impl[A](name)
 
+  /**
+   * The column `column` on the optional side of a join, whose row may be missing.
+   *
+   * A column that already holds an `Option` stays a single `Option`: its value is `None` when the
+   * row is missing or the value is `NULL`, and `Some(value)` otherwise, matching the type the
+   * optional side gives it. A plain `opt` would nest it as `Some(Some(value))`.
+   */
+  /**
+   * Reads the whole row of `column` on the optional side of a join as `None` when the row is missing,
+   * that is when every one of its columns is `NULL`, and as `Some(row)` otherwise, so a row that
+   * exists but ends with a `NULL` column is still `Some`.
+   */
+  private[ldbc] def optionalRow[A](column: Column[A]): Decoder[Option[A]] = new Decoder[Option[A]]:
+    override def offset: Int = column.decoder.offset
+    override def decode(index: Int, statement: String): ResultSetIO[Either[Decoder.Error, Option[A]]] =
+      val allNull = (index until index + offset).foldLeft(ResultSetIO.pure(true)) { (acc, at) =>
+        acc.flatMap(all =>
+          if all then ResultSetIO.getString(at).flatMap(_ => ResultSetIO.wasNull()) else ResultSetIO.pure(false)
+        )
+      }
+      allNull.flatMap {
+        case true  => ResultSetIO.pure(Right(None))
+        case false => column.decoder.decode(index, statement).map(_.map(Some(_)))
+      }
+
+  private[ldbc] def optional(column: Column[?]): Column[Option[Any]] =
+    val opt = column.asInstanceOf[Column[Any]].opt
+    Impl[Option[Any]](
+      opt.name,
+      opt.alias,
+      opt.decoder.map {
+        case Some(inner: Option[?]) => inner
+        case other                  => other
+      },
+      opt.encoder,
+      Some(opt.values),
+      Some(opt.updateStatement),
+      opt.parameters
+    )
+
   def apply[A](name: String, alias: String)(using Decoder[A], Encoder[A]): Column[A] =
     Impl[A](name, s"$alias.`$name`")
 
@@ -866,6 +945,22 @@ object Column extends TwiddleSyntax[Column]:
     }
     override def updateStatement:             String = s"$name = ?"
     override def duplicateKeyUpdateStatement: String = s"$name = VALUES(${ alias.getOrElse(name) })"
+
+  /**
+   * A column combined with a value by an arithmetic operator, the value being bound as a parameter.
+   * It is written unqualified in an UPDATE, as `column + ?`, and qualified in a SELECT.
+   */
+  private[ldbc] case class Operated[A](flag: String, left: Column[A], value: A)(using codec: Codec[A])
+    extends Column[A]:
+    override def name:       String                  = s"${ left.name } $flag ?"
+    override def alias:      Option[String]          = Some(s"${ left.alias.getOrElse(left.name) } $flag ?")
+    override def parameters: List[Parameter.Dynamic] =
+      left.parameters ++ Parameter.Dynamic.many(codec.asEncoder.encode(value))
+    override def as(name: String):            Column[A]  = this
+    override def decoder:                     Decoder[A] = codec.asDecoder
+    override def encoder:                     Encoder[A] = codec.asEncoder
+    override def updateStatement:             String     = s"$name = ?"
+    override def duplicateKeyUpdateStatement: String     = s"$name = VALUES(${ alias.getOrElse(name) })"
 
   private[ldbc] case class MultiColumn[A](
     flag:  String,

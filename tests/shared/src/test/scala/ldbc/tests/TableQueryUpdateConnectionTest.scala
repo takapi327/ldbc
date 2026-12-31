@@ -549,3 +549,41 @@ trait TableQueryUpdateConnectionTest[F[_]] extends DatabaseSuite[F]:
       5
     )
   }
+
+  test("A named tuple of columns inserts and updates the values matched by name.") {
+    assertF(
+      (for
+        inserted <-
+          city
+            .insertInto(c =>
+              (name = c.name, countryCode = c.countryCode, district = c.district, population = c.population)
+            )
+            .values((name = "Named", countryCode = "JPN", district = "N", population = 7))
+            .update
+        _ <- city
+               .update(c => (district = c.district, population = c.population))((district = "Named-2", population = 8))
+               .where(_.name _equals "Named")
+               .update
+        row <- city
+                 .select(c => (district = c.district, population = c.population))
+                 .where(_.name _equals "Named")
+                 .query
+                 .unsafe
+      yield (inserted, row.district, row.population)).rollback(connector),
+      (1, "Named-2", 8)
+    )
+  }
+
+  test("A column is updated with an expression of its own value.") {
+    assertF(
+      (for
+        before  <- city.select(_.population).where(_.id _equals 1).query.unsafe
+        updated <- city
+                     .update(c => (c.population := c.population + 10, c.district := "Kabol-2"))
+                     .where(_.id _equals 1)
+                     .update
+        after <- city.select(c => (population = c.population, district = c.district)).where(_.id _equals 1).query.unsafe
+      yield (updated, after.population - before, after.district)).rollback(connector),
+      (1, 10, "Kabol-2")
+    )
+  }

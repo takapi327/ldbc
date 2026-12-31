@@ -358,6 +358,28 @@ val multiJoin = productTable
 // because rightJoin is used, data from product and order tables might be NULL
 ```
 
+### Joining a Subquery
+
+A query that selects a named tuple can be used as a table with `asTable`. Its columns are the names of the named tuple, so the subquery is joined, filtered and selected like any other table:
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// The return type is (name: String, orders: Int)
+```
+
+Each element of the named tuple must be a single column. On the optional side of a left join, the columns of the subquery are optional.
+
 ## INSERT Statement
 
 There are several methods to insert new records:
@@ -400,6 +422,15 @@ val multiInsert = TableQuery[User]
     ("Bob", "bob@example.com")
   )
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
+```
+
+With a named tuple of columns, the values are given as a named tuple and matched to the columns by name. Values whose names are in a different order do not compile, so two columns of the same type cannot be swapped by mistake:
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
 ```
 
 ### Using Model Objects (with `+=` and `++=` Operators)
@@ -469,6 +500,38 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
+```
+
+The columns and values can also be given as named tuples, matched by name:
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+### Updating with Expressions
+
+To set a column to an expression, such as one of its own value, assign it with `:=`. A value is assigned in the same way, and several assignments are given as a tuple:
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`, `-`, `*` and `/` combine a column with a value, which is bound as a parameter. They can also be used in `select` and `where`. An assignment can be added to an update with `set`:
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
 ```
 
 ### Conditional Updates (Skip Updating Specific Columns Based on Conditions)
