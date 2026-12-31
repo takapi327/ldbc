@@ -358,6 +358,28 @@ val multiJoin = productTable
 // rightJoinを使用しているため、product, orderテーブルからのデータがNULLになる可能性がある
 ```
 
+### サブクエリの結合
+
+名前付きタプルを選ぶクエリは、`asTable` でテーブルとして使えます。カラムは名前付きタプルの名前になるので、サブクエリも、ほかのテーブルと同じように結合・絞り込み・選択できます。
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// 返り値の型は (name: String, orders: Int) になる
+```
+
+名前付きタプルの各要素は、1 つのカラムである必要があります。左外部結合の右側では、サブクエリのカラムは `Option` になります。
+
 ## INSERT文
 
 新しいレコードを挿入するには、いくつかの方法があります：

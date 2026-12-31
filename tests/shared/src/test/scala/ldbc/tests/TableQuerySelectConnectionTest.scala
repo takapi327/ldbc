@@ -710,3 +710,41 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
       CityOffice("Tokyo", Some("Tokyo Metropolitan Government"))
     )
   }
+
+  test("A subquery joined as a table returns its aggregated values by name.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    assertF(
+      monad.flatMap(
+        country
+          .join(stats)
+          .on((country, stats) => country.code _equals stats.code)
+          .select((country, stats) => (name = country.name, cities = stats.cities))
+          .where((country, _) => country.code _equals "JPN")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row =>
+        monad.map(city.select(_.id.count).where(_.countryCode _equals "JPN").query.unsafe.readOnly(connector))(count =>
+          (row.name, row.cities == count)
+        )
+      ),
+      ("Japan", true)
+    )
+  }
+
+  test("A subquery on the optional side of a Left Join is None when it has no row.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    assertF(
+      monad.map(
+        country
+          .leftJoin(stats)
+          .on((country, stats) => country.code _equals stats.code)
+          .select((country, stats) => (name = country.name, cities = stats.cities))
+          .where((country, _) => country.code _equals "ATA")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.name, row.cities)),
+      ("Antarctica", None)
+    )
+  }

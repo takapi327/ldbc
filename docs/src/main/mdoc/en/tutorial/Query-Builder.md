@@ -358,6 +358,28 @@ val multiJoin = productTable
 // because rightJoin is used, data from product and order tables might be NULL
 ```
 
+### Joining a Subquery
+
+A query that selects a named tuple can be used as a table with `asTable`. Its columns are the names of the named tuple, so the subquery is joined, filtered and selected like any other table:
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// The return type is (name: String, orders: Int)
+```
+
+Each element of the named tuple must be a single column. On the optional side of a left join, the columns of the subquery are optional.
+
 ## INSERT Statement
 
 There are several methods to insert new records:
