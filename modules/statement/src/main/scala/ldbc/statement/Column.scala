@@ -834,13 +834,6 @@ object Column extends TwiddleSyntax[Column]:
     Impl[A](name)
 
   /**
-   * The column `column` on the optional side of a join, whose row may be missing.
-   *
-   * A column that already holds an `Option` stays a single `Option`: its value is `None` when the
-   * row is missing or the value is `NULL`, and `Some(value)` otherwise, matching the type the
-   * optional side gives it. A plain `opt` would nest it as `Some(Some(value))`.
-   */
-  /**
    * Reads the whole row of `column` on the optional side of a join as `None` when the row is missing,
    * that is when every one of its columns is `NULL`, and as `Some(row)` otherwise, so a row that
    * exists but ends with a `NULL` column is still `Some`.
@@ -858,6 +851,13 @@ object Column extends TwiddleSyntax[Column]:
         case false => column.decoder.decode(index, statement).map(_.map(Some(_)))
       }
 
+  /**
+   * The column `column` on the optional side of a join, whose row may be missing.
+   *
+   * A column that already holds an `Option` stays a single `Option`: its value is `None` when the
+   * row is missing or the value is `NULL`, and `Some(value)` otherwise, matching the type the
+   * optional side gives it. A plain `opt` would nest it as `Some(Some(value))`.
+   */
   private[ldbc] def optional(column: Column[?]): Column[Option[Any]] =
     val opt = column.asInstanceOf[Column[Any]].opt
     Impl[Option[Any]](
