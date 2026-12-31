@@ -57,7 +57,7 @@ trait Query[A, B] extends SQL:
    */
   inline def asTable[N <: Tuple, V <: Tuple](alias: String)(using
     B =:= NamedTuple.NamedTuple[N, V]
-  ): TableQuery[SubqueryTable[N, V], SubqueryTable.Opt[N, V]] =
+  ): TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
     SubqueryTable[N, V](alias, statement, params, constValueTuple[N].toList.map(_.toString), columns.list)
 
   /**

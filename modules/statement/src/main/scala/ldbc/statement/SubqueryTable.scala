@@ -42,42 +42,6 @@ final class SubqueryTable[N <: Tuple, V <: Tuple] private[ldbc] (
 
 object SubqueryTable:
 
-  /** A type function that drops one `Option` from an optional type, so that a column is optional only once. */
-  type Flatten[T] = T match
-    case Option[t] => t
-    case _         => T
-
-  /**
-   * A subquery on the optional side of a join, whose columns are optional since the row may be
-   * missing. A column that is already optional stays a single `Option`.
-   */
-  final class Opt[N <: Tuple, V <: Tuple] private[ldbc] (
-    alias:                 String,
-    private[ldbc] val all: List[Column[?]],
-    names:                 List[String]
-  ) extends AbstractTable.Opt[NamedTuple.NamedTuple[N, V]],
-            Selectable:
-
-    @annotation.nowarn("id=E230")
-    override def $name: String = alias
-
-    override def statement: String = alias
-
-    override def * : Column[Option[NamedTuple.NamedTuple[N, V]]] =
-      SubqueryTable.row[NamedTuple.NamedTuple[N, V]](all).opt
-
-    /** Each name of the named tuple, as its column made optional. */
-    type Fields = NamedTuple.Map[NamedTuple.NamedTuple[N, V], Opt.Column]
-
-    /** The column of the name `name`, made optional. */
-    def selectDynamic(name: String): ldbc.statement.Column[?] =
-      ldbc.statement.Column.optional(all(names.indexOf(name)))
-
-  object Opt:
-
-    /** The column of a value of type `A` on the optional side of a join. */
-    type Column[A] = ldbc.statement.Column[Option[Flatten[A]]]
-
   private[ldbc] final case class Query[A, O](
     table:    A,
     column:   Column[TableQuery.Extract[A]],
@@ -97,7 +61,7 @@ object SubqueryTable:
     params:    List[Parameter.Dynamic],
     names:     List[String],
     elements:  List[Column[?]]
-  ): TableQuery[SubqueryTable[N, V], Opt[N, V]] =
+  ): TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
     if elements.length != names.length || elements.exists(_.values != 1) then
       throw new IllegalArgumentException(
         s"asTable needs every element of the named tuple to be a single column, but (${ names.mkString(", ") }) selects ${ elements.length } columns."
@@ -112,14 +76,16 @@ object SubqueryTable:
     }
     val from  = s"($statement) AS $alias"
     val table = new SubqueryTable[N, V](alias, columns, names)
-    val opt   = new Opt[N, V](alias, columns, names)
-    lazy val optional: Query[Opt[N, V], Opt[N, V]] = Query(opt, opt.*, from, params, () => optional)
-    Query[SubqueryTable[N, V], Opt[N, V]](
+    val opt   =
+      OptionalTable[NamedTuple.NamedTuple[N, V]](alias, columns, names, row[NamedTuple.NamedTuple[N, V]](columns).opt)
+    lazy val optional: Query[OptionalTable[NamedTuple.NamedTuple[N, V]], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
+      Query(opt, opt.*, from, params, () => optional)
+    Query[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]](
       table,
       table.*,
       from,
       params,
-      () => optional.asInstanceOf[TableQuery[SubqueryTable[N, V], Opt[N, V]]]
+      () => optional.asInstanceOf[TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]]]
     )
 
   /** A column that reads every column of `columns` in turn, into a tuple. */

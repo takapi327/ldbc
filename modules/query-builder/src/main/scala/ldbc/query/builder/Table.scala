@@ -13,7 +13,6 @@ import ldbc.dsl.codec.*
 import ldbc.statement.{ AbstractTable, Column }
 import ldbc.statement.formatter.Naming
 
-import ldbc.query.builder.interpreter.*
 import ldbc.query.builder.Column as ColumnAnnotation
 
 /**
@@ -197,27 +196,5 @@ object Table:
       )(using $codec)
     }
 
-  trait Opt[P] extends SharedTable, AbstractTable.Opt[P]:
-
-    override type Self = Opt[P]
-
-    /** Each field of the model, as its column made optional, since the row may be missing. */
-    type Fields = NamedTuple.Map[NamedTuple.From[P], Opt.Column]
-
-    /** The column of the field `name`, made optional. */
-    def selectDynamic(name: String): ldbc.statement.Column[?] =
-      ldbc.statement.Column.optional(columns(fieldNames.indexOf(name)))
-
-  object Opt:
-
-    /** The column of a field of type `T` on the optional side of a join; an optional field stays a single `Option`. */
-    type Column[T] = ldbc.statement.Column[Option[ExtractOption[T]]]
-
-    private[ldbc] case class Impl[P](
-      @annotation.nowarn("id=E230") $name: String,
-      columns:                             List[ldbc.statement.Column[?]],
-      fieldNames:                          List[String],
-      *                                  : ldbc.statement.Column[Option[P]]
-    ) extends Opt[P]:
-
-      override def statement: String = $name
+  /** The optional side of a join of a table, whose columns are made optional. */
+  type Opt[P] = ldbc.statement.OptionalTable[P]
