@@ -26,7 +26,7 @@ case class TableQueryImpl[A <: SharedTable & AbstractTable[?], B <: Product](
       Column.Impl[Option[B]](
         table.columns.map(_.name).mkString(", "),
         if alias.isEmpty then None else Some(alias),
-        column.opt.decoder.asInstanceOf[Decoder[Option[B]]],
+        Column.optionalRow(column).asInstanceOf[Decoder[Option[B]]],
         column.opt.encoder.asInstanceOf[Encoder[Option[B]]],
         Some(table.columns.length),
         Some(table.columns.map(column => s"${ column.name } = ?").mkString(", "))

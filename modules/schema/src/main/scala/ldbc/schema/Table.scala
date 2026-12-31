@@ -554,9 +554,8 @@ object Table:
     ): Column[
       Option[ExtractOption[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]]
     ] =
-      columns
-        .apply(index.value)
+      Column
+        .optional(columns.apply(index.value))
         .asInstanceOf[Column[
-          ExtractOption[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]
+          Option[ExtractOption[Tuple.Elem[mirror.MirroredElemTypes, Tuples.IndexOf[mirror.MirroredElemLabels, Tag]]]]
         ]]
-        .opt
