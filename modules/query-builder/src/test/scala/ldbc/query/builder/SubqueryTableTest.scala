@@ -61,3 +61,20 @@ class SubqueryTableTest extends munit.FunSuite:
       country.leftJoin(stats).on((co, s) => co.code === s.code).select((co, s) => (name = co.name, cities = s.cities))
     assert(query.statement.contains("LEFT JOIN (SELECT"), query.statement)
   }
+
+  test("a join with a subquery on its optional side can be followed by a right join") {
+    val query = country
+      .leftJoin(stats)
+      .on((co, s) => co.code === s.code)
+      .rightJoin(city)
+      .on((_, s, c) => s.code === c.countryCode)
+      .select((_, _, c) => c.name)
+    assert(query.statement.contains("RIGHT JOIN city ON stats.`code` = city.`country_code`"), query.statement)
+  }
+
+  test("asTable rejects a named tuple with an element that spans several columns") {
+    val error = intercept[IllegalArgumentException](
+      city.select(c => (city = c, cities = c.id.count)).asTable("t")
+    )
+    assert(error.getMessage.contains("(city, cities)"), error.getMessage)
+  }

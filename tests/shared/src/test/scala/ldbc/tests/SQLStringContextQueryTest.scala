@@ -854,3 +854,16 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
       (City(1, "Kabul"), Country("AFG", "Afghanistan"))
     )
   }
+
+  test("A named tuple result of a plain query is mapped by name to a case class with as.") {
+    case class CityName(id: Int, name: String)
+
+    assertF(
+      sql"SELECT ID, Name FROM `city` WHERE ID = 1"
+        .query[(id: Int, name: String)]
+        .as[CityName]
+        .unsafe
+        .readOnly(connector),
+      CityName(1, "Kabul")
+    )
+  }

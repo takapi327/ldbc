@@ -98,7 +98,7 @@ object SubqueryTable:
     names:     List[String],
     elements:  List[Column[?]]
   ): TableQuery[SubqueryTable[N, V], Opt[N, V]] =
-    if elements.length != names.length then
+    if elements.length != names.length || elements.exists(_.values != 1) then
       throw new IllegalArgumentException(
         s"asTable needs every element of the named tuple to be a single column, but (${ names.mkString(", ") }) selects ${ elements.length } columns."
       )
@@ -113,14 +113,13 @@ object SubqueryTable:
     val from  = s"($statement) AS $alias"
     val table = new SubqueryTable[N, V](alias, columns, names)
     val opt   = new Opt[N, V](alias, columns, names)
+    lazy val optional: Query[Opt[N, V], Opt[N, V]] = Query(opt, opt.*, from, params, () => optional)
     Query[SubqueryTable[N, V], Opt[N, V]](
       table,
       table.*,
       from,
       params,
-      () =>
-        Query[Opt[N, V], Opt[N, V]](opt, opt.*, from, params, () => sys.error("unreachable"))
-          .asInstanceOf[TableQuery[SubqueryTable[N, V], Opt[N, V]]]
+      () => optional.asInstanceOf[TableQuery[SubqueryTable[N, V], Opt[N, V]]]
     )
 
   /** A column that reads every column of `columns` in turn, into a tuple. */

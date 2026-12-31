@@ -781,3 +781,52 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
       Some(GovernmentOffice(1, 1, "Test", None))
     )
   }
+
+  test("A whole subquery on the optional side of a Left Join is None without a row and Some with one.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    val join  = country.leftJoin(stats).on((country, stats) => country.code _equals stats.code)
+    for
+      antarctica <- join
+                      .select((country, stats) => (name = country.name, stats = stats))
+                      .where((country, _) => country.code _equals "ATA")
+                      .query
+                      .unsafe
+                      .readOnly(connector)
+      japan <- join
+                 .select((country, stats) => (name = country.name, stats = stats))
+                 .where((country, _) => country.code _equals "JPN")
+                 .query
+                 .unsafe
+                 .readOnly(connector)
+      count <- city.select(_.id.count).where(_.countryCode _equals "JPN").query.unsafe.readOnly(connector)
+    yield
+      assertEquals(antarctica.stats, None)
+      assertEquals(japan.stats.map(stats => (stats.code, stats.cities)), Some(("JPN", count)))
+  }
+
+  test("An optional column on the optional side of a Left Join is None when its row exists and its value is NULL.") {
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((_, office) => office.establishmentDate)
+        .where((city, _) => city.id _equals 1)
+        .query
+        .unsafe
+        .readOnly(connector),
+      None
+    )
+  }
+
+  test("An arithmetic expression with a value filters rows in a where clause.") {
+    for
+      doubled <- city.select(_.id.count).where(c => c.population * 2 > 3_000_000).query.unsafe.readOnly(connector)
+      direct  <- city.select(_.id.count).where(_.population > 1_500_000).query.unsafe.readOnly(connector)
+    yield assertEquals(doubled, direct)
+  }
+
+  test("A named tuple of one element selects one value by name.") {
+    assertF(
+      monad.map(city.select(c => (name = c.name)).where(_.id _equals 1).query.unsafe.readOnly(connector))(_.name),
+      "Kabul"
+    )
+  }

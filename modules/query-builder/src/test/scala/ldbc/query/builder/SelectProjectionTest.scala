@@ -68,3 +68,10 @@ class SelectProjectionTest extends munit.FunSuite:
     val errors = compileErrors("city.select(c => (id = c.id, name = c.name)).query.as[CityName]")
     assert(errors.contains("(id : Long, name : String)"), errors)
   }
+
+  test("a named tuple and a tuple of one element select one value") {
+    val named: Select[?, (name: String)] = city.select(c => (name = c.name))
+    val tuple: Select[?, Tuple1[String]] = city.select(c => Tuple1(c.name))
+    assertEquals(named.statement, "SELECT city.`name` AS `name` FROM city")
+    assertEquals(tuple.statement, "SELECT city.`name` FROM city")
+  }

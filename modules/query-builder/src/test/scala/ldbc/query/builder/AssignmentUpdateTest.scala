@@ -45,3 +45,9 @@ class AssignmentUpdateTest extends munit.FunSuite:
     val errors = compileErrors("""city.update(c => c.population := "many")""")
     assert(errors.nonEmpty, errors)
   }
+
+  test("an arithmetic expression with a value can be compared in a where clause, binding its value first") {
+    val select = city.select(_.name).where(c => c.population * 2 > 1000)
+    assertEquals(select.statement, "SELECT city.`name` FROM city WHERE city.`population` * ? > ?")
+    assertEquals(select.params.map(_.value), List("2", "1000"))
+  }
