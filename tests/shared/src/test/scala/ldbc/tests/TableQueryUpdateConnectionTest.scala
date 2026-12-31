@@ -573,3 +573,17 @@ trait TableQueryUpdateConnectionTest[F[_]] extends DatabaseSuite[F]:
       (1, "Named-2", 8)
     )
   }
+
+  test("A column is updated with an expression of its own value.") {
+    assertF(
+      (for
+        before  <- city.select(_.population).where(_.id _equals 1).query.unsafe
+        updated <- city
+                     .update(c => (c.population := c.population + 10, c.district := "Kabol-2"))
+                     .where(_.id _equals 1)
+                     .update
+        after <- city.select(c => (population = c.population, district = c.district)).where(_.id _equals 1).query.unsafe
+      yield (updated, after.population - before, after.district)).rollback(connector),
+      (1, 10, "Kabol-2")
+    )
+  }

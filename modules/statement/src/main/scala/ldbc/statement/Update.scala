@@ -56,6 +56,20 @@ sealed trait Update[A] extends Command:
    */
   def set[B](column: A => Column[B], value: B, bool: Boolean): Update[A]
 
+  /**
+   * Adds assignments built with `Column#:=`, which may set a column to an expression of its own value.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .update(_.name)("Tokyo")
+   *     .set(city => city.population := city.population - 1)
+   * }}}
+   *
+   * @param func
+   *   Function that returns an assignment, or a tuple of assignments.
+   */
+  def set[P](func: A => P)(using Assignments[P]): Update[A]
+
   /** 
    * A method for setting the WHERE condition in a Update statement.
    * 
@@ -122,6 +136,13 @@ object Update:
 
     override def set[B](column: A => Column[B], value: B, bool: Boolean): Update[A] =
       if bool then set(column, value) else this
+
+    override def set[P](func: A => P)(using assignments: Assignments[P]): Update[A] =
+      val list = assignments.assignments(func(table))
+      this.copy(
+        statement = statement ++ list.map(assignment => s", ${ assignment.statement }").mkString,
+        params    = params ++ list.flatMap(_.parameters)
+      )
 
     override def where(func: A => Expression): Where.C[A] =
       val expression = func(table)

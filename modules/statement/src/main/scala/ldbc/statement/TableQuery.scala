@@ -238,6 +238,31 @@ trait TableQuery[A, O]:
         Update.Impl[A](table, s"UPDATE $name SET ${ columns.updateStatement }", params ++ parameterBinders)
 
   /**
+   * Method to construct a query to update a table with assignments, which may set a column to an
+   * expression of its own value.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .update(city => (city.population := city.population + 1, city.district := "Tokyo-to"))
+   * }}}
+   *
+   * @param func
+   *   Function that returns an assignment, or a tuple of assignments, built with `Column#:=`.
+   * @tparam P
+   *   The type of the assignments
+   */
+  inline def update[P](func: A => P)(using assignments: Assignments[P]): Update[A] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Update processing.")
+      case _                      =>
+        val list = assignments.assignments(func(table))
+        Update.Impl[A](
+          table,
+          s"UPDATE $name SET ${ list.map(_.statement).mkString(", ") }",
+          params ++ list.flatMap(_.parameters)
+        )
+
+  /**
    * Method to construct a query to update a table.
    *
    * {{{

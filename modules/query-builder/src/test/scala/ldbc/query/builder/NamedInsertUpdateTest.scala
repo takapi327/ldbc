@@ -18,7 +18,8 @@ class NamedInsertUpdateTest extends munit.FunSuite:
   private val city = TableQuery[City]
 
   test("a named tuple of columns inserts the values given by name, in the same statement as *:") {
-    val named   = city.insertInto(c => (name = c.name, population = c.population)).values((name = "Tokyo", population = 1))
+    val named =
+      city.insertInto(c => (name = c.name, population = c.population)).values((name = "Tokyo", population = 1))
     val twiddle = city.insertInto(c => c.name *: c.population).values(("Tokyo", 1))
     assertEquals(named.statement, "INSERT INTO city (`name`, `population`) VALUES (?,?)")
     assertEquals(named.statement, twiddle.statement)

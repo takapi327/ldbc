@@ -510,6 +510,30 @@ val update = TableQuery[User]
 // UPDATE user SET name = ?, email = ?
 ```
 
+### 式による更新
+
+カラムを、そのカラム自身の値を使った式などで更新するには、`:=` で代入します。値も同じように代入でき、複数の代入はタプルで並べます。
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`、`-`、`*`、`/` は、カラムと値を組み合わせます。値はパラメーターとしてバインドされます。これらは `select` や `where` でも使えます。代入は、`set` で更新にあとから足すこともできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
+```
+
 ### 条件付き更新（特定のカラムの更新を条件によってスキップ）
 
 ```scala mdoc:silent:nest

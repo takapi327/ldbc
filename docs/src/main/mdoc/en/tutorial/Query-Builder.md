@@ -510,6 +510,30 @@ val update = TableQuery[User]
 // UPDATE user SET name = ?, email = ?
 ```
 
+### Updating with Expressions
+
+To set a column to an expression, such as one of its own value, assign it with `:=`. A value is assigned in the same way, and several assignments are given as a tuple:
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`, `-`, `*` and `/` combine a column with a value, which is bound as a parameter. They can also be used in `select` and `where`. An assignment can be added to an update with `set`:
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
+```
+
 ### Conditional Updates (Skip Updating Specific Columns Based on Conditions)
 
 ```scala mdoc:silent:nest
