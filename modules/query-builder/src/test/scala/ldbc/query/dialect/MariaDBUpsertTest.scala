@@ -7,6 +7,7 @@
 package ldbc.query.dialect
 
 import ldbc.dsl.codec.Codec
+
 import ldbc.query.builder.mariadb.*
 
 class MariaDBUpsertTest extends munit.FunSuite:
@@ -64,7 +65,10 @@ class MariaDBUpsertTest extends munit.FunSuite:
   }
 
   test("ignore inserts with INSERT IGNORE, also with an upsert") {
-    assertEquals((city += tokyo).ignore.statement, "INSERT IGNORE INTO city (`id`, `name`, `population`) VALUES (?,?,?)")
+    assertEquals(
+      (city += tokyo).ignore.statement,
+      "INSERT IGNORE INTO city (`id`, `name`, `population`) VALUES (?,?,?)"
+    )
     assertEquals(
       city.insert((1L, "Tokyo", 100)).ignore.onDuplicateKeyUpdate(_.name).statement,
       "INSERT IGNORE INTO city (`id`, `name`, `population`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)"

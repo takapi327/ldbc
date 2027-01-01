@@ -11,12 +11,14 @@ import cats.effect.*
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 
+import ldbc.statement.TableQuery as AbstractTableQuery
+
+import ldbc.query.builder.Table
+
 import ldbc.catseffect.concurrentIO
 import ldbc.catseffect.Connector as MysqlConnector
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL as MysqlSSL
-import ldbc.query.builder.Table
-import ldbc.statement.TableQuery as AbstractTableQuery
 import ldbc.Connector
 
 /**
@@ -42,7 +44,8 @@ class UpsertConnectionTest extends munit.CatsEffectSuite:
 
   private def scenario(counter: Query[Counter], seed: Query[Seed]): DBIO[List[Counter]] =
     for
-      _ <- sql"CREATE TEMPORARY TABLE counter (id BIGINT PRIMARY KEY, name VARCHAR(32) NOT NULL, hits INT NOT NULL)".update
+      _ <-
+        sql"CREATE TEMPORARY TABLE counter (id BIGINT PRIMARY KEY, name VARCHAR(32) NOT NULL, hits INT NOT NULL)".update
       _ <- sql"CREATE TEMPORARY TABLE seed (id BIGINT PRIMARY KEY, name VARCHAR(32) NOT NULL, hits INT NOT NULL)".update
       _ <- (counter += Counter(1L, "a", 1)).update
       _ <- (counter += Counter(1L, "b", 5))
