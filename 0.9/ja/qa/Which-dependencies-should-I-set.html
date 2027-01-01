@@ -201,28 +201,28 @@
     <p><strong>jdbc-connector</strong></p>
     <p>Javaで書かれた従来のコネクタを使用する場合は以下の依存関係を設定します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;jdbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;jdbc-connector&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
   </span><span class="string-literal">&quot;com.mysql&quot;</span><span> % </span><span class="string-literal">&quot;mysql-connector-j&quot;</span><span> % </span><span class="string-literal">&quot;9.7.0&quot;</span><span>
 )</span></code></pre>
     <p><strong>ldbc-mysql（エフェクト非依存の MySQL ドライバ）</strong></p>
     <p>Scalaで書かれたMySQLドライバを使用する場合は、ドライバ本体<code>ldbc-mysql</code>と、使用するエフェクトに対応するブリッジを設定します。Cats Effect（<code>IO</code>）の場合は<code>ldbc-cats-effect</code>を追加します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>ZIO（<code>Task</code>）を使う場合は<code>ldbc-zio</code>、<code>scala.concurrent.Future</code>を使う場合は<code>ldbc-future</code>を<code>ldbc-cats-effect</code>の代わりに追加します。</p>
     <p>ldbc-mysqlは、JVMだけではなくJS, Nativeのプラットフォームでも動作します。Scala.jsではNode.jsが、Scala NativeではLinuxかmacOSと、s2n-tls・OpenSSLのインストールが必要です。プラットフォームごとに必要なものと対応している機能は、<a href="../reference/Platforms.html">プラットフォーム対応</a>を参照してください。</p>
     <p>Scala.jsやScala Nativeでldbcを使用する場合は、以下のように依存関係を設定します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <blockquote><strong>補足</strong>: 従来の<code>ldbc-connector</code>は非推奨で、将来のバージョンで削除予定です。<code>ldbc-mysql</code>を使ってください。</blockquote>
     
     <h3 id="プレーンなdsl" class="section"><a class="anchor-link left" href="#プレーンなdsl"><i class="icofont-laika link">&#xef71;</i></a>プレーンなDSL</h3>
     <p>プレーンなDSLを使用する場合、以下の依存関係を設定します.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-dsl&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>プレーンなDSLは、シンプルなSQL文をそのまま記述する方法です。たとえば、直接SQLリテラルを用いてクエリを実行できます。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.*
@@ -236,7 +236,7 @@
     <h3 id="クエリビルダー" class="section"><a class="anchor-link left" href="#クエリビルダー"><i class="icofont-laika link">&#xef71;</i></a>クエリビルダー</h3>
     <p>クエリビルダーを使用する場合、以下の依存関係を設定します.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-query-builder&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-query-builder&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>クエリビルダーは、型安全なAPIでクエリを構築できる方法です。次の例では、<code>User</code>モデルを定義し、<code>TableQuery</code>を使ってSELECT文を構築しています。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">dsl</span><span>.</span><span class="identifier">codec</span><span>.</span><span class="type-name">Codec</span><span>
@@ -255,7 +255,7 @@
     <h3 id="スキーマ定義とモデルマッピング" class="section"><a class="anchor-link left" href="#スキーマ定義とモデルマッピング"><i class="icofont-laika link">&#xef71;</i></a>スキーマ定義とモデルマッピング</h3>
     <p>スキーマ定義とモデルマッピングを使用する場合、以下の依存関係を設定します.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-schema&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>スキーマ定義とモデルマッピングを利用すると、テーブル定義とScalaモデルとの1対1のマッピングを実現できます。以下は、<code>User</code>テーブルを定義する例です。</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">ldbc</span><span>.</span><span class="identifier">schema</span><span>.*
@@ -279,29 +279,29 @@
     <p>ldbcを使用するRepositoryの結合テストを書くには、以下の依存関係を設定します。</p>
     <p><strong>ldbc-testkit</strong>（フレームワーク非依存のコア）</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
     <p><strong>ldbc-testkit-munit</strong>（MUnit統合）</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
     <p>いずれのモジュールもJVM、Scala.js、Scala Nativeで動作します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span> % </span><span class="type-name">Test</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-testkit-munit&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span> % </span><span class="type-name">Test</span><span>
 )</span></code></pre>
     <p>テスト対象のドライバ（<code>ldbc-mysql</code>または<code>ldbc-connector</code>）も追加してください。テストキットは<code>ldbc.sql.DataSource</code>を通して、どちらのドライバでも使えます。</p>
     <p><code>ldbc-testkit-munit</code>はMUnitの<code>CatsEffectSuite</code>を継承した<code>LdbcSuite</code>トレイトを提供します。<code>ephemeralTest</code>（テスト終了後に自動ロールバック）と<code>persistentTest</code>（DDLなど実際のコミットが必要な場合）を使ってRepositoryのテストを簡潔に記述できます。ZIOの<code>Task</code>など、Cats Effectの<code>IO</code>以外のエフェクトでは、<code>LdbcFunSuite[F]</code>を継承し、MUnitに<code>F</code>の値の実行方法を教える<code>unsafeToFuture</code>を実装します。</p>
     
     <h3 id="sqlファイルからのコード生成" class="section"><a class="anchor-link left" href="#sqlファイルからのコード生成"><i class="icofont-laika link">&#xef71;</i></a>SQLファイルからのコード生成</h3>
     <p>既存のSQLファイルからモデルとテーブル定義を生成する場合は、sbtプラグインを<code>project/plugins.sbt</code>に追加します。sbt 1とsbt 2の両方に対応しています。</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>)</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">addSbtPlugin</span><span>(</span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> % </span><span class="string-literal">&quot;ldbc-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>)</span></code></pre>
     <p>詳細は<a href="../tutorial/Schema-Code-Generation.html">スキーマコード生成</a>を参照してください。</p>
     
     <h3 id="zioとの併用" class="section"><a class="anchor-link left" href="#zioとの併用"><i class="icofont-laika link">&#xef71;</i></a>ZIOとの併用</h3>
     <p>Cats EffectではなくZIO（<code>Task</code>）を使用する場合は、<code>ldbc-mysql</code>と ZIO ブリッジ<code>ldbc-zio</code>を追加します。<code>zio-interop-cats</code>を介さず、ZIO ネイティブで動作します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>詳細は<a href="How-to-use-with-ZIO.html">ZIOとの併用</a>を参照してください。</p>
     <blockquote>従来の<code>ldbc-zio-interop</code>（<code>ldbc-connector</code>を<code>zio-interop-cats</code>で ZIO から利用する方式）は非推奨で、将来のバージョンで削除予定です。native な<code>ldbc-zio</code>を使ってください。</blockquote>
@@ -310,11 +310,11 @@
     <p><code>ldbc-mysql</code>には主要なMySQL認証プラグインが同梱されているため、通常は追加の依存関係は不要です。独自の認証プラグインを実装する場合や、Aurora IAM認証を利用する場合のみ以下を追加します。</p>
     <p><strong>ldbc-authentication-plugin</strong>（認証プラグインの基盤）</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p><strong>ldbc-aws-authentication-plugin</strong>（Aurora IAM認証）</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %%% </span><span class="string-literal">&quot;ldbc-aws-authentication-plugin&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>いずれもJVM、Scala.js、Scala Nativeで動作します。詳細は<a href="../reference/AuthenticationPlugin.html">認証プラグイン</a>を参照してください。</p>
     

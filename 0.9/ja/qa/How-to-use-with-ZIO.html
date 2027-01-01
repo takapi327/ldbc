@@ -186,8 +186,8 @@
     <h2 id="a-zioで使用する場合-ldbc-mysqlとldbc-zioを使用します" class="section"><a class="anchor-link left" href="#a-zioで使用する場合-ldbc-mysqlとldbc-zioを使用します"><i class="icofont-laika link">&#xef71;</i></a>A: ZIOで使用する場合、<code>ldbc-mysql</code>と<code>ldbc-zio</code>を使用します。</h2>
     <p>0.9.x では、エフェクト非依存ドライバ<code>ldbc-mysql</code>と ZIO（<code>Task</code>）ブリッジ<code>ldbc-zio</code>により、<code>zio-interop-cats</code>を介さずに ZIO ネイティブで動作します。</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-zio&quot;</span><span>   % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     <p>以下は、ZIOを使用してldbcを利用するためのサンプルコードです。</p>
     <pre><code class="nohighlight"><span class="keyword">import</span><span> </span><span class="identifier">zio</span><span>.*

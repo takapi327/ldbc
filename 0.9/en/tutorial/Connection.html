@@ -231,7 +231,7 @@
     
     <h3 id="adding-dependencies-1" class="section"><a class="anchor-link left" href="#adding-dependencies-1"><i class="icofont-laika link">&#xef71;</i></a>Adding Dependencies</h3>
     <p>First, add the necessary dependencies. When using the jdbc connector, you need to add the MySQL connector as well.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.9.1&quot;
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::jdbc-connector:0.9.2&quot;
 //&gt; dep &quot;com.mysql&quot;:&quot;mysql-connector-j&quot;:&quot;9.7.0&quot;</span></code></pre>
     
     <h3 id="connection-using-datasource" class="section"><a class="anchor-link left" href="#connection-using-datasource"><i class="icofont-laika link">&#xef71;</i></a>Connection using DataSource</h3>
@@ -300,8 +300,8 @@
     
     <h3 id="adding-dependencies-2" class="section"><a class="anchor-link left" href="#adding-dependencies-2"><i class="icofont-laika link">&#xef71;</i></a>Adding Dependencies</h3>
     <p>First, add the necessary dependency.</p>
-    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-mysql:0.9.1&quot;
-//&gt; dep &quot;io.github.takapi327::ldbc-cats-effect:0.9.1&quot;</span></code></pre>
+    <pre class="keep-together pdf epub"><code class="nohighlight"><span class="comment">//&gt; dep &quot;io.github.takapi327::ldbc-mysql:0.9.2&quot;
+//&gt; dep &quot;io.github.takapi327::ldbc-cats-effect:0.9.2&quot;</span></code></pre>
     
     <h3 id="connection-with-basic-configuration" class="section"><a class="anchor-link left" href="#connection-with-basic-configuration"><i class="icofont-laika link">&#xef71;</i></a>Connection with Basic Configuration</h3>
     <p>Let&#39;s start with the simplest configuration:</p>
@@ -562,9 +562,9 @@
     <p>In 0.9.x, connection pooling is provided as a separate module, <code>ldbc-pool</code>. Used together with the <code>ldbc-mysql</code> driver, it significantly improves performance by reusing existing database connections instead of creating a new one for each request. It is an essential feature for production applications.</p>
     <p><code>ldbc-pool</code> is implemented in an effect-agnostic way (<code>F: Concurrent</code>), so it can be used with Cats Effect (<code>IO</code>), ZIO (<code>Task</code>), or <code>Fx</code>. The examples below use Cats Effect. Add <code>ldbc-mysql</code>, the effect bridge (<code>ldbc-cats-effect</code>), and <code>ldbc-pool</code> to your dependencies.</p>
     <pre class="keep-together pdf epub"><code class="nohighlight"><span class="identifier">libraryDependencies</span><span> ++= </span><span class="type-name">Seq</span><span>(
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>,
-  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-pool&quot;</span><span>        % </span><span class="string-literal">&quot;0.9.1&quot;</span><span>
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-mysql&quot;</span><span>       % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-cats-effect&quot;</span><span> % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>,
+  </span><span class="string-literal">&quot;io.github.takapi327&quot;</span><span> %% </span><span class="string-literal">&quot;ldbc-pool&quot;</span><span>        % </span><span class="string-literal">&quot;0.9.2&quot;</span><span>
 )</span></code></pre>
     
     <h3 id="why-use-connection-pooling" class="section"><a class="anchor-link left" href="#why-use-connection-pooling"><i class="icofont-laika link">&#xef71;</i></a>Why Use Connection Pooling?</h3>
