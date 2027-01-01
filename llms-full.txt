@@ -14,8 +14,8 @@ First, add the necessary dependencies to build.sbt:
 
 ```scala
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-dsl"          % "0.9.1",
-  "io.github.takapi327" %% "jdbc-connector"    % "0.9.1",
+  "io.github.takapi327" %% "ldbc-dsl"          % "0.9.2",
+  "io.github.takapi327" %% "jdbc-connector"    % "0.9.2",
   "com.mysql"       % "mysql-connector-j" % "9.7.0",
   "com.zaxxer"      % "HikariCP"          % "7.1.0"
 )
@@ -300,11 +300,11 @@ Add the following dependencies to your project to use OpenTelemetry with ldbc:
 ```scala
 libraryDependencies ++= Seq(
   // MySQL driver and Cats Effect bridge
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1",
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2",
 
   // otel4s backend for the ldbc.telemetry SPI
-  "io.github.takapi327" %% "ldbc-otel4s"      % "0.9.1",
+  "io.github.takapi327" %% "ldbc-otel4s"      % "0.9.2",
 
   // otel4s library (Scala wrapper for OpenTelemetry)
   "org.typelevel"    %% "otel4s-oteljava"                           % "1.1.0",
@@ -663,22 +663,22 @@ That said, if you find yourself confused or frustrated by this documentation or 
 
 ## Quick Start
 
-The current version is **0.9.1**, compatible with **Scala 3.3.9**.
+The current version is **0.9.2**, compatible with **Scala 3.3.9**.
 
 ```scala
 libraryDependencies ++= Seq(
 
   // Start with this one
-  "io.github.takapi327" %% "ldbc-dsl" % "0.9.1",
+  "io.github.takapi327" %% "ldbc-dsl" % "0.9.2",
   
   // Choose the connector you want to use
-  "io.github.takapi327" %% "jdbc-connector" % "0.9.1", // Java connector (supported platform: JVM)
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1", // MySQL driver (supported platforms: JVM, JS, Native)
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1", // Cats Effect bridge
+  "io.github.takapi327" %% "jdbc-connector" % "0.9.2", // Java connector (supported platform: JVM)
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2", // MySQL driver (supported platforms: JVM, JS, Native)
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2", // Cats Effect bridge
 
   // And add these as needed
-  "io.github.takapi327" %% "ldbc-query-builder" % "0.9.1", // Type-safe query building
-  "io.github.takapi327" %% "ldbc-schema"        % "0.9.1", // Database schema construction
+  "io.github.takapi327" %% "ldbc-query-builder" % "0.9.2", // Type-safe query building
+  "io.github.takapi327" %% "ldbc-schema"        % "0.9.2", // Database schema construction
 )
 ```
 
@@ -1223,8 +1223,8 @@ This feature is only available when using `ldbc-mysql` (or the legacy `ldbc-conn
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2"
 )
 ```
 
@@ -1817,8 +1817,8 @@ In 0.9.x, the effect-agnostic driver `ldbc-mysql` and the ZIO (`Task`) bridge `l
 
 ```scala
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql" % "0.9.1",
-  "io.github.takapi327" %% "ldbc-zio"   % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql" % "0.9.2",
+  "io.github.takapi327" %% "ldbc-zio"   % "0.9.2"
 )
 ```
 
@@ -2105,7 +2105,7 @@ If you want to use the traditional connector written in Java, set the following 
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "jdbc-connector" % "0.9.1",
+  "io.github.takapi327" %% "jdbc-connector" % "0.9.2",
   "com.mysql" % "mysql-connector-j" % "9.7.0"
 )
 ```
@@ -2116,8 +2116,8 @@ To use the MySQL driver written in Scala, set the driver itself `ldbc-mysql` and
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2"
 )
 ```
 
@@ -2129,8 +2129,8 @@ To use ldbc with Scala.js or Scala Native, set the dependencies as follows:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %%% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.1"
+  "io.github.takapi327" %%% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.2"
 )
 ```
 
@@ -2142,7 +2142,7 @@ To use the plain DSL, set the following dependencies:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-dsl" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-dsl" % "0.9.2"
 )
 ```
 
@@ -2164,7 +2164,7 @@ To use the query builder, set the following dependencies:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-query-builder" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-query-builder" % "0.9.2"
 )
 ```
 
@@ -2191,7 +2191,7 @@ To use schema definition and model mapping, set the following dependencies:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-schema" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-schema" % "0.9.2"
 )
 ```
 
@@ -2224,7 +2224,7 @@ To write integration tests for repositories that use ldbc, set the following dep
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-testkit" % "0.9.1" % Test
+  "io.github.takapi327" %% "ldbc-testkit" % "0.9.2" % Test
 )
 ```
 
@@ -2232,7 +2232,7 @@ libraryDependencies ++= Seq(
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-testkit-munit" % "0.9.1" % Test
+  "io.github.takapi327" %% "ldbc-testkit-munit" % "0.9.2" % Test
 )
 ```
 
@@ -2240,7 +2240,7 @@ Both modules work on JVM, Scala.js, and Scala Native platforms:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %%% "ldbc-testkit-munit" % "0.9.1" % Test
+  "io.github.takapi327" %%% "ldbc-testkit-munit" % "0.9.2" % Test
 )
 ```
 
@@ -2253,7 +2253,7 @@ Add the driver you test against (`ldbc-mysql` or `ldbc-connector`) as well; the 
 To generate models and table definitions from existing SQL files, add the sbt plugin to `project/plugins.sbt`. It supports both sbt 1 and sbt 2.
 
 ```scala 3
-addSbtPlugin("io.github.takapi327" % "ldbc-plugin" % "0.9.1")
+addSbtPlugin("io.github.takapi327" % "ldbc-plugin" % "0.9.2")
 ```
 
 See [Schema Code Generation](/en/tutorial/Schema-Code-Generation.md) for details.
@@ -2264,8 +2264,8 @@ If you use ZIO (`Task`) instead of Cats Effect, add `ldbc-mysql` and the ZIO bri
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql" % "0.9.1",
-  "io.github.takapi327" %% "ldbc-zio"   % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql" % "0.9.2",
+  "io.github.takapi327" %% "ldbc-zio"   % "0.9.2"
 )
 ```
 
@@ -2281,7 +2281,7 @@ See [How to use with ZIO](/en/qa/How-to-use-with-ZIO.md) for details.
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %%% "ldbc-authentication-plugin" % "0.9.1"
+  "io.github.takapi327" %%% "ldbc-authentication-plugin" % "0.9.2"
 )
 ```
 
@@ -2289,7 +2289,7 @@ libraryDependencies ++= Seq(
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %%% "ldbc-aws-authentication-plugin" % "0.9.1"
+  "io.github.takapi327" %%% "ldbc-aws-authentication-plugin" % "0.9.2"
 )
 ```
 
@@ -2412,12 +2412,12 @@ When using each authentication plugin, add the corresponding dependencies:
 
 **MySQL Clear Password Authentication:**
 ```scala
-libraryDependencies += "io.github.takapi327" %% "ldbc-authentication-plugin" % "0.9.1"
+libraryDependencies += "io.github.takapi327" %% "ldbc-authentication-plugin" % "0.9.2"
 ```
 
 **AWS Aurora IAM Authentication:**
 ```scala
-libraryDependencies += "io.github.takapi327" %% "ldbc-aws-authentication-plugin" % "0.9.1"
+libraryDependencies += "io.github.takapi327" %% "ldbc-aws-authentication-plugin" % "0.9.2"
 ```
 
 ## Authentication Plugin Customization
@@ -2553,8 +2553,8 @@ To use it, you need to set up the following dependency in your project:
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2"
 )
 ```
 
@@ -2562,8 +2562,8 @@ libraryDependencies ++= Seq(
 
 ```scala 3
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %%% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.1"
+  "io.github.takapi327" %%% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %%% "ldbc-cats-effect" % "0.9.2"
 )
 ```
 
@@ -4469,11 +4469,11 @@ In 0.9.x, the telemetry SPI (`Tracer`/`Meter`) is defined by the DB-agnostic `ld
 ```scala
 libraryDependencies ++= Seq(
   // MySQL driver and Cats Effect bridge
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1",
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2",
 
   // otel4s backend for the ldbc.telemetry SPI
-  "io.github.takapi327" %% "ldbc-otel4s"      % "0.9.1",
+  "io.github.takapi327" %% "ldbc-otel4s"      % "0.9.2",
 
   // OpenTelemetry Java SDK backend
   "org.typelevel"    %% "otel4s-oteljava"                           % "1.1.0",
@@ -4869,7 +4869,7 @@ First, add the necessary dependencies. When using the jdbc connector, you need t
 
 
 ```scala
-//> dep "io.github.takapi327::jdbc-connector:0.9.1"
+//> dep "io.github.takapi327::jdbc-connector:0.9.2"
 //> dep "com.mysql":"mysql-connector-j":"9.7.0"
 ```
 
@@ -4955,8 +4955,8 @@ The ldbc connector is an optimized connector developed by ldbc, offering more co
 First, add the necessary dependency.
 
 ```scala
-//> dep "io.github.takapi327::ldbc-mysql:0.9.1"
-//> dep "io.github.takapi327::ldbc-cats-effect:0.9.1"
+//> dep "io.github.takapi327::ldbc-mysql:0.9.2"
+//> dep "io.github.takapi327::ldbc-cats-effect:0.9.2"
 ```
 
 ### Connection with Basic Configuration
@@ -5145,9 +5145,9 @@ In 0.9.x, connection pooling is provided as a separate module, `ldbc-pool`. Used
 
 ```scala
 libraryDependencies ++= Seq(
-  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.1",
-  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.1",
-  "io.github.takapi327" %% "ldbc-pool"        % "0.9.1"
+  "io.github.takapi327" %% "ldbc-mysql"       % "0.9.2",
+  "io.github.takapi327" %% "ldbc-cats-effect" % "0.9.2",
+  "io.github.takapi327" %% "ldbc-pool"        % "0.9.2"
 )
 ```
 
@@ -6495,7 +6495,7 @@ You need to set up the following dependency in your project:
 
 
 ```scala
-//> using dep "io.github.takapi327::ldbc-query-builder:0.9.1"
+//> using dep "io.github.takapi327::ldbc-query-builder:0.9.2"
 ```
 
 ## Basic Usage
@@ -7090,7 +7090,7 @@ Code generation is a powerful tool for automating repetitive tasks and reducing 
 You need to set up the following dependency in your project. Add it to `project/plugins.sbt`.
 
 ```scala
-addSbtPlugin("io.github.takapi327" % "ldbc-plugin" % "0.9.1")
+addSbtPlugin("io.github.takapi327" % "ldbc-plugin" % "0.9.2")
 ```
 
 `ldbc-plugin` supports both sbt 1 and sbt 2. The declaration is the same for either version; sbt automatically resolves the artifact matching the version in use (Scala 2.12 for sbt 1, Scala 3 for sbt 2).
@@ -7545,7 +7545,7 @@ You need to set up the following dependency in your project:
 
 
 ```scala
-//> using dep "io.github.takapi327::ldbc-schema:0.9.1"
+//> using dep "io.github.takapi327::ldbc-schema:0.9.2"
 ```
 
 The following code examples assume these imports:
@@ -8621,9 +8621,9 @@ Add the following code to `FirstSteps.scala`:
 
 ```scala
 //> using scala "3.3.9"
-//> using dep "io.github.takapi327::ldbc-dsl:0.9.1"
-//> using dep "io.github.takapi327::ldbc-mysql:0.9.1"
-//> using dep "io.github.takapi327::ldbc-cats-effect:0.9.1"
+//> using dep "io.github.takapi327::ldbc-dsl:0.9.2"
+//> using dep "io.github.takapi327::ldbc-mysql:0.9.2"
+//> using dep "io.github.takapi327::ldbc-cats-effect:0.9.2"
 
 import cats.effect.*
 import cats.syntax.all.*
@@ -8667,7 +8667,7 @@ If you see "Value retrieved from database: 42", you've succeeded! This doesn't a
 We also provide a Scala CLI script that automatically handles all the setup:
 
 ```bash
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/00-Setup.scala --dependency io.github.takapi327::ldbc-dsl:0.9.1 --dependency io.github.takapi327::ldbc-mysql:0.9.1 --dependency io.github.takapi327::ldbc-cats-effect:0.9.1
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/00-Setup.scala --dependency io.github.takapi327::ldbc-dsl:0.9.2 --dependency io.github.takapi327::ldbc-mysql:0.9.2 --dependency io.github.takapi327::ldbc-cats-effect:0.9.2
 ```
 
 ## Next Steps
@@ -8743,7 +8743,7 @@ When you run this program, it will return the result `Some(2)` from the database
 This program can be easily executed using Scala CLI:
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/02-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.1 --dependency io.github.takapi327::ldbc-mysql:0.9.1 --dependency io.github.takapi327::ldbc-cats-effect:0.9.1
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/02-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.2 --dependency io.github.takapi327::ldbc-mysql:0.9.2 --dependency io.github.takapi327::ldbc-cats-effect:0.9.2
 ```
 
 ## Second Program: Combining Multiple Queries
@@ -8776,7 +8776,7 @@ The execution result will look like `(List(1), Some(2), 3)`. This is a tuple con
 **Execute with Scala CLI**
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/03-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.1 --dependency io.github.takapi327::ldbc-mysql:0.9.1 --dependency io.github.takapi327::ldbc-cats-effect:0.9.1
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/03-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.2 --dependency io.github.takapi327::ldbc-mysql:0.9.2 --dependency io.github.takapi327::ldbc-cats-effect:0.9.2
 ```
 
 ## Third Program: Data Update Operations
@@ -8805,7 +8805,7 @@ The `commit` method automatically enables `AutoCommit` and commits the transacti
 **Execute with Scala CLI**
 
 ```shell
-scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/04-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.1 --dependency io.github.takapi327::ldbc-mysql:0.9.1 --dependency io.github.takapi327::ldbc-cats-effect:0.9.1
+scala-cli https://github.com/takapi327/ldbc/tree/master/docs/src/main/scala/04-Program.scala --dependency io.github.takapi327::ldbc-dsl:0.9.2 --dependency io.github.takapi327::ldbc-mysql:0.9.2 --dependency io.github.takapi327::ldbc-cats-effect:0.9.2
 ```
 
 ## Transaction Control
