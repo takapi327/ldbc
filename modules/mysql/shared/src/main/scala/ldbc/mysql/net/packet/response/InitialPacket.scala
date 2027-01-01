@@ -23,6 +23,9 @@ import ldbc.mysql.util.Version
  * @param statusFlags The status flags are a bit-field.
  * @param scrambleBuff The scramble buffer.
  * @param authPlugin The authentication plugin.
+ * @param vendor The server product, MySQL or MariaDB.
+ * @param productVersion The version the server reports. For MySQL it is `serverVersion`; for MariaDB
+ *   it is the MariaDB version, while `serverVersion` is the MySQL version MariaDB is compared as.
  */
 case class InitialPacket(
   protocolVersion: Int,
@@ -32,12 +35,43 @@ case class InitialPacket(
   characterSet:    Int,
   statusFlags:     Set[ServerStatusFlags],
   scrambleBuff:    Array[Byte],
-  authPlugin:      String
+  authPlugin:      String,
+  vendor:          InitialPacket.Vendor = InitialPacket.Vendor.MySQL,
+  productVersion:  Version              = Version(0, 0, 0)
 ) extends ResponsePacket:
 
   override def toString: String = "InitialPacket"
 
 object InitialPacket:
+
+  /** The server product. */
+  enum Vendor(val productName: String):
+    case MySQL   extends Vendor("MySQL")
+    case MariaDB extends Vendor("MariaDB")
+
+  /**
+   * The MySQL version MariaDB is compared as by the checks of MySQL versions in the driver.
+   *
+   * MariaDB numbers its versions 10, 11 and later, which would compare as newer than MySQL 8.0 and
+   * turn on MySQL-only behaviour, such as the utf8mb4_0900_ai_ci collation at the handshake. MariaDB
+   * behaves as MySQL 5.7 for those checks: it has fractional seconds, but not that collation.
+   */
+  private[ldbc] val MariaDBComparedAs: Version = Version(5, 7, 0)
+
+  /**
+   * Reads the server version of the initial handshake into the product, the version the driver
+   * compares as a MySQL version, and the version the server reports.
+   *
+   * MariaDB is recognized by "-MariaDB" in the version. MariaDB 10 prefixes its version with
+   * "5.5.5-", which is removed. A version that cannot be read is MySQL 0.0.0, as before.
+   */
+  private[ldbc] def parseServerVersion(raw: String): (Vendor, Version, Version) =
+    if raw.contains("MariaDB") then
+      val reported = Version(raw.stripPrefix("5.5.5-")).getOrElse(Version(0, 0, 0))
+      (Vendor.MariaDB, MariaDBComparedAs, reported)
+    else
+      val reported = Version(raw).getOrElse(Version(0, 0, 0))
+      (Vendor.MySQL, reported, reported)
 
   def decode(bytes: Array[Byte]): InitialPacket =
     var offset = 0
@@ -90,9 +124,7 @@ object InitialPacket:
       new String(bytes.slice(offset, end), UTF_8)
     else ""
 
-    val version = Version(serverVersion) match
-      case Some(v) => v
-      case None    => Version(0, 0, 0)
+    val (vendor, version, productVersion) = parseServerVersion(serverVersion)
 
     InitialPacket(
       protocolVersion = protocolVersion & 0xff,
@@ -102,5 +134,7 @@ object InitialPacket:
       characterSet    = characterSet & 0xff,
       statusFlags     = ServerStatusFlags(statusFlags),
       scrambleBuff    = authPluginDataPart1 ++ authPluginDataPart2.dropRight(1),
-      authPlugin      = authPluginName
+      authPlugin      = authPluginName,
+      vendor          = vendor,
+      productVersion  = productVersion
     )

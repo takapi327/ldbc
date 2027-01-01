@@ -47,6 +47,36 @@ services:
       timeout: 20s
       retries: 10
 
+  mariadb10.11:
+    image: mariadb:10.11
+    container_name: ldbc-mariadb10.11
+    environment:
+      MARIADB_USER: 'ldbc'
+      MARIADB_PASSWORD: 'password'
+      MARIADB_ROOT_PASSWORD: 'root'
+      MARIADB_DATABASE: 'connector_test'
+    ports:
+      - 13308:3306
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      timeout: 20s
+      retries: 10
+
+  mariadb11.4:
+    image: mariadb:11.4
+    container_name: ldbc-mariadb11.4
+    environment:
+      MARIADB_USER: 'ldbc'
+      MARIADB_PASSWORD: 'password'
+      MARIADB_ROOT_PASSWORD: 'root'
+      MARIADB_DATABASE: 'connector_test'
+    ports:
+      - 13309:3306
+    healthcheck:
+      test: [ "CMD", "healthcheck.sh", "--connect", "--innodb_initialized" ]
+      timeout: 20s
+      retries: 10
+
   localstack:
     image: localstack/localstack:4.14.0
     platform: linux/amd64

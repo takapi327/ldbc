@@ -83,7 +83,9 @@ private[ldbc] case class DatabaseMetaDataImpl[F[_]](
             .getOrElse("")
       }
 
-  override def getDatabaseProductVersion(): String = protocol.initialPacket.serverVersion.toString
+  override def getDatabaseProductName(): String = protocol.initialPacket.vendor.productName
+
+  override def getDatabaseProductVersion(): String = protocol.initialPacket.productVersion.toString
 
   override def supportsMixedCaseIdentifiers(): Boolean =
     serverVariables.get("lower_case_table_names") match
@@ -1423,9 +1425,9 @@ private[ldbc] case class DatabaseMetaDataImpl[F[_]](
       )
     )
 
-  override def getDatabaseMajorVersion(): Int = protocol.initialPacket.serverVersion.major
+  override def getDatabaseMajorVersion(): Int = protocol.initialPacket.productVersion.major
 
-  override def getDatabaseMinorVersion(): Int = protocol.initialPacket.serverVersion.minor
+  override def getDatabaseMinorVersion(): Int = protocol.initialPacket.productVersion.minor
 
   override def getSchemas(catalog: Option[String], schemaPattern: Option[String]): F[ResultSet[F]] =
     // Starting with MySQL 9.3.0, it has been changed to reference INFORMATION_SCHEMA.
