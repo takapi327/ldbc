@@ -15,7 +15,7 @@ import scala.reflect.Enum as ScalaEnum
 
 import ldbc.sql.Types
 
-import ldbc.schema.interpreter.ExtractOption
+import ldbc.statement.OptionalTable.Flatten
 
 /**
  * Trait for representing SQL DataType
@@ -72,8 +72,8 @@ sealed trait DataType[T]:
   protected def nullType: String = if isOptional then "NULL" else "NOT NULL"
 
   /** Methods for overriding the DataType type with the Option type. */
-  def toOption: DataType[Option[ExtractOption[T]]] =
-    new DataType[Option[ExtractOption[T]]]:
+  def toOption: DataType[Option[Flatten[T]]] =
+    new DataType[Option[Flatten[T]]]:
       override def typeName:    String  = self.typeName
       override def sqlType:     Int     = self.sqlType
       override def queryString: String  = s"$typeName $nullType" ++ default.fold("")(v => s" ${ v.queryString }")
@@ -119,8 +119,8 @@ object DataType:
 
     def collate: Option[Collate[T]]
 
-    override def toOption: DataType[Option[ExtractOption[T]]] =
-      new DataType[Option[ExtractOption[T]]]:
+    override def toOption: DataType[Option[Flatten[T]]] =
+      new DataType[Option[Flatten[T]]]:
         override def typeName:    String = self.typeName
         override def sqlType:     Int    = self.sqlType
         override def queryString: String =
@@ -1605,7 +1605,7 @@ object DataType:
 
       override def default: Option[Default] = None
 
-      override def toOption: DataType[Option[ExtractOption[T]]] = throw new UnsupportedOperationException(
+      override def toOption: DataType[Option[Flatten[T]]] = throw new UnsupportedOperationException(
         "Serial type cannot be converted to Option"
       )
 

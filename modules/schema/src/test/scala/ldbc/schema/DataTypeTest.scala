@@ -903,3 +903,11 @@ trait DataTypeTest extends munit.FunSuite:
     assertEquals(BOOLEAN[Option[Boolean]].DEFAULT(None).queryString, "BOOLEAN NULL DEFAULT NULL")
     assertEquals(BOOLEAN[Option[Boolean]].DEFAULT(Some(true)).queryString, "BOOLEAN NULL DEFAULT true")
   }
+
+  test("toOption on an optional binary type keeps the binary type and drops only one Option") {
+    val binary:    DataType[Option[Array[Byte]]] = BINARY[Option[Array[Byte]]](16).toOption
+    val varbinary: DataType[Option[Array[Byte]]] = VARBINARY[Option[Array[Byte]]](16).toOption
+    assertEquals(binary.queryString, "BINARY(16) NULL")
+    assertEquals(varbinary.queryString, "VARBINARY(16) NULL")
+    assert(binary.isOptional && varbinary.isOptional)
+  }
