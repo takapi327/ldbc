@@ -60,8 +60,11 @@ case class Version(
 
 object Version:
 
-  // The version number must be in the format of "major.minor.patch".
-  private val versionRegex = """^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)?$""".r
+  /**
+   * A version "major.minor.patch", optionally followed by more numeric parts, as in the calendar
+   * versions of MySQL such as "26.10.0.1", and by a suffix such as "-log" or "-MariaDB-ubu2204".
+   */
+  private val versionRegex = """^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.\d+)*(?:[-+~_].*)?$""".r
 
   def apply(version: String): Option[Version] = Version.unapply(version)
 

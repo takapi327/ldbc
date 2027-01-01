@@ -338,7 +338,7 @@ object Protocol:
       DbAttributes.DbSystemName(DbAttributes.DbSystemNameValue.Mysql.value),
       ServerAttributes.ServerAddress(hostInfo.host),
       ServerAttributes.ServerPort(hostInfo.port.toLong),
-      MysqlTelemetryAttribute.dbMysqlVersion(initialPacket.serverVersion.toString),
+      MysqlTelemetryAttribute.dbMysqlVersion(initialPacket.productVersion.toString),
       MysqlTelemetryAttribute.dbMysqlThreadId(initialPacket.threadId)
     ) ++ hostInfo.database
       .map(db => DbAttributes.DbNamespace(db))
