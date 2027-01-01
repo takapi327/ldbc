@@ -4,6 +4,7 @@
  *  please view the LICENSE file that was distributed with this source code.
  */
 
+import com.typesafe.tools.mima.core.*
 import BuildSettings.*
 import Implicits.*
 import JavaVersions.*
@@ -279,6 +280,11 @@ lazy val mysql = crossProject(JVMPlatform, JSPlatform, NativePlatform)
   .module("mysql", "Effect-agnostic MySQL driver (CE-free) built on Fx / net / pool")
   .settings(
     scalacOptions += "-Ykind-projector:underscores",
+    mimaBinaryIssueFilters ++= Seq(
+      ProblemFilters.exclude[DirectMissingMethodProblem]("ldbc.mysql.net.packet.response.InitialPacket.this"),
+      ProblemFilters.exclude[DirectMissingMethodProblem]("ldbc.mysql.net.packet.response.InitialPacket.copy"),
+      ProblemFilters.exclude[DirectMissingMethodProblem]("ldbc.mysql.net.packet.response.InitialPacket.apply")
+    ),
     libraryDependencies ++= Seq(
       "org.scodec"    %%% "scodec-bits"   % "1.2.5",
       "org.scodec"    %%% "scodec-core"   % "2.3.3",
