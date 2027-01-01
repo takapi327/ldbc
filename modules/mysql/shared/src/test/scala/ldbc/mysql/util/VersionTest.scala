@@ -171,3 +171,12 @@ class VersionTest extends FunSuite:
   test("Version.apply(String) should reject leading zeros") {
     assertEquals(Version("01.2.3"), None)
   }
+
+  test("Version.apply(String) should parse a version followed by a suffix") {
+    assertEquals(Version("8.0.36-log"), Some(Version(8, 0, 36)))
+    assertEquals(Version("10.11.20-MariaDB-ubu2204"), Some(Version(10, 11, 20)))
+  }
+
+  test("Version.apply(String) should parse a four-part calendar version of MySQL") {
+    assertEquals(Version("26.10.0.1"), Some(Version(26, 10, 0)))
+  }

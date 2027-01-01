@@ -185,26 +185,41 @@ private[ldbc] case class ConnectionImpl[F[_]](
           )
         )
 
+  /**
+   * Reads the isolation level of the session. MariaDB before 11.1 only has the old name
+   * `tx_isolation`, and reports error 1193 (unknown system variable) for `transaction_isolation`, so
+   * the old name is read in that case, as in MySQL Connector/J.
+   */
   override def getTransactionIsolation(): F[Int] =
+    selectTransactionIsolation("SELECT @@session.transaction_isolation")
+      .handleErrorWith {
+        case error: SQLException if error.getErrorCode == 1193 =>
+          selectTransactionIsolation("SELECT @@session.tx_isolation")
+        case error => F.raiseError(error)
+      }
+      .map {
+        case Some("READ-UNCOMMITTED") => Connection.TRANSACTION_READ_UNCOMMITTED
+        case Some("READ-COMMITTED")   => Connection.TRANSACTION_READ_COMMITTED
+        case Some("REPEATABLE-READ")  => Connection.TRANSACTION_REPEATABLE_READ
+        case Some("SERIALIZABLE")     => Connection.TRANSACTION_SERIALIZABLE
+        case Some(unknown)            =>
+          throw MySQLErrors.featureNotSupported(
+            s"Unknown transaction isolation level $unknown",
+            Some("Expected READ-UNCOMMITTED, READ-COMMITTED, REPEATABLE-READ, or SERIALIZABLE")
+          )
+        case None =>
+          throw MySQLErrors.featureNotSupported(
+            "Unknown transaction isolation level",
+            Some("Expected READ-UNCOMMITTED, READ-COMMITTED, REPEATABLE-READ, or SERIALIZABLE")
+          )
+      }
+
+  private def selectTransactionIsolation(sql: String): F[Option[String]] =
     for
       statement <- createStatement()
-      result    <- statement.executeQuery("SELECT @@session.transaction_isolation")
+      result    <- statement.executeQuery(sql)
       value     <- result.getString(1)
-    yield Option(value) match
-      case Some("READ-UNCOMMITTED") => Connection.TRANSACTION_READ_UNCOMMITTED
-      case Some("READ-COMMITTED")   => Connection.TRANSACTION_READ_COMMITTED
-      case Some("REPEATABLE-READ")  => Connection.TRANSACTION_REPEATABLE_READ
-      case Some("SERIALIZABLE")     => Connection.TRANSACTION_SERIALIZABLE
-      case Some(unknown)            =>
-        throw MySQLErrors.featureNotSupported(
-          s"Unknown transaction isolation level $unknown",
-          Some("Expected READ-UNCOMMITTED, READ-COMMITTED, REPEATABLE-READ, or SERIALIZABLE")
-        )
-      case None =>
-        throw MySQLErrors.featureNotSupported(
-          "Unknown transaction isolation level",
-          Some("Expected READ-UNCOMMITTED, READ-COMMITTED, REPEATABLE-READ, or SERIALIZABLE")
-        )
+    yield Option(value)
 
   override def createStatement(resultSetType: Int, resultSetConcurrency: Int): F[Statement[F]] =
     for
