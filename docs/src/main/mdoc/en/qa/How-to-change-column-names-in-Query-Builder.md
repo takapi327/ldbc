@@ -30,7 +30,7 @@ The example below shows how to change the column name during retrieval using the
 
 ```scala 3
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 case class User(id: Int, name: String, email: String) derives Table
 object User:

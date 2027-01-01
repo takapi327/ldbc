@@ -16,7 +16,7 @@ import munit.*
 
 import ldbc.dsl.*
 
-import ldbc.query.builder.TableQuery
+import ldbc.query.builder.mysql.TableQuery
 
 import ldbc.connector.*
 

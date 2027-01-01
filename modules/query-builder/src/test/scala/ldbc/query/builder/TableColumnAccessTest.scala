@@ -37,7 +37,7 @@ class TableColumnAccessTest extends munit.FunSuite:
   }
 
   test("the columns of the optional side of a left join are optional") {
-    val join = TableQuery[City].leftJoin(TableQuery[City]).on((a, b) => a.id === b.id)
+    val join = mysql.TableQuery[City].leftJoin(mysql.TableQuery[City]).on((a, b) => a.id === b.id)
     val id:       Select[?, Option[Long]]   = join.select((_, b) => b.id)
     val district: Select[?, Option[String]] = join.select((_, b) => b.district)
     assert(id.statement.startsWith("SELECT city.`id` FROM"), id.statement)
@@ -46,13 +46,13 @@ class TableColumnAccessTest extends munit.FunSuite:
 
   test("a field that the model does not have is reported as a missing member on the optional side") {
     val errors = compileErrors(
-      "TableQuery[City].leftJoin(TableQuery[City]).on((a, b) => a.id === b.id).select((_, b) => b.nmae)"
+      "mysql.TableQuery[City].leftJoin(mysql.TableQuery[City]).on((a, b) => a.id === b.id).select((_, b) => b.nmae)"
     )
     assert(errors.contains("value nmae is not a member of"), errors)
   }
 
   test("an optional binary column on the optional side of a left join stays an optional binary") {
-    val join = TableQuery[City].leftJoin(TableQuery[Avatar]).on((c, a) => c.id === a.id)
+    val join = mysql.TableQuery[City].leftJoin(mysql.TableQuery[Avatar]).on((c, a) => c.id === a.id)
     val data: Select[?, Option[Array[Byte]]] = join.select((_, avatar) => avatar.data)
     assert(data.statement.startsWith("SELECT avatar.`data` FROM"), data.statement)
   }

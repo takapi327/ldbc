@@ -10,7 +10,7 @@ import cats.data.NonEmptyList
 
 import ldbc.dsl.codec.Codec
 
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 case class Test(p1: Long, p2: String, p3: Option[String]) derives Table
 case class JoinTest(p1: Long, p2: String, p3: Option[String]) derives Table

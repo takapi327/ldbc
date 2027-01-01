@@ -31,7 +31,8 @@ case class Having[A, B](
   table:     A,
   columns:   Column[B],
   statement: String,
-  params:    List[Parameter.Dynamic]
+  params:    List[Parameter.Dynamic],
+  dialect:   Dialect
 ) extends Query[A, B],
           OrderBy.Provider[A, B],
           Limit.QueryProvider[A, B]:

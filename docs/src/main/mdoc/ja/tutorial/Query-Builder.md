@@ -35,7 +35,7 @@ ldbcでは、ケースクラスを使用してテーブルを表現し、クエ�
 
 ```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 // テーブル定義
 case class User(id: Int, name: String, email: String) derives Table
@@ -44,6 +44,8 @@ object User:
 ```
 
 `Table`トレイトは`derives`キーワードを使って自動的に導出します。これによって、クラスのプロパティがデータベースのカラムとして扱われます。
+
+`ldbc.query.builder.mysql`は、MySQL 8.0.19以降向けのクエリを組み立てます。MariaDBや、8.0.19より前のMySQLを使う場合は、代わりに`ldbc.query.builder.mariadb.*`をimportしてください。テーブルのクエリは、JOINやサブクエリも含めて、そのテーブルを作った入口のデータベース向けに組み立てられます。
 
 定義したテーブルに対してクエリを実行するには、`TableQuery`を使用します：
 

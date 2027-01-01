@@ -24,8 +24,8 @@ class SelectProjectionTest extends munit.FunSuite:
 
   case class CityName(id: String, name: String)
 
-  private val city    = TableQuery[City]
-  private val country = TableQuery[Country]
+  private val city    = mysql.TableQuery[City]
+  private val country = mysql.TableQuery[Country]
 
   test("a named tuple of columns selects a named tuple, with each name as the column alias") {
     val query: Select[?, (id: Long, name: String)] = city.select(c => (id = c.id, name = c.name))

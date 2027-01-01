@@ -35,7 +35,7 @@ In ldbc, we use case classes to represent tables and build queries. Let's start 
 
 ```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 // Table definition
 case class User(id: Int, name: String, email: String) derives Table
@@ -44,6 +44,8 @@ object User:
 ```
 
 The `Table` trait is automatically derived using the `derives` keyword. This allows the class properties to be treated as database columns.
+
+`ldbc.query.builder.mysql` builds queries for MySQL 8.0.19 or later. For MariaDB, or for MySQL before 8.0.19, import `ldbc.query.builder.mariadb.*` instead. The queries of a table are built for the database of the entry point that created it, including joins and subqueries.
 
 To execute queries against the defined table, use `TableQuery`:
 

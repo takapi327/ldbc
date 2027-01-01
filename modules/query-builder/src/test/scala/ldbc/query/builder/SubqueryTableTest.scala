@@ -22,8 +22,8 @@ class SubqueryTableTest extends munit.FunSuite:
     given Codec[Country] = Codec.derived[Country]
     given Table[Country] = Table.derived[Country]
 
-  private val city    = TableQuery[City]
-  private val country = TableQuery[Country]
+  private val city    = mysql.TableQuery[City]
+  private val country = mysql.TableQuery[Country]
 
   private val stats =
     city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")

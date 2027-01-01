@@ -181,7 +181,7 @@ libraryDependencies += "@ORGANIZATION@" %%% "ldbc-query-builder" % "@VERSION@"
 ldbc uses classes to construct queries.
 
 ```scala 3
-import ldbc.query.builder.Table
+import ldbc.query.builder.mysql.Table
 
 case class User(
   id: Long,
@@ -193,7 +193,7 @@ case class User(
 The next step is to create a Table using the classes you have created.
 
 ```scala
-import ldbc.query.builder.TableQuery
+import ldbc.query.builder.mysql.TableQuery
 
 val userTable = TableQuery[User]
 ```
@@ -228,7 +228,7 @@ ldbc maintains a one-to-one mapping between Scala models and database table defi
 Implementers simply define columns and write mappings to the model, similar to Slick.
 
 ```scala 3
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 case class User(
   id: Long,

@@ -23,7 +23,7 @@ import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
 import java.time.*
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 case class Profile(id: Long)
 class ProfileTable extends Table[Profile]("profile"):
@@ -43,8 +43,10 @@ class OrderTable extends Table[Order]("order"):
 以下のコード例では、以下のimportを想定しています。
 
 ```scala mdoc:compile-only
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 ```
+
+`ldbc.schema.mysql`は、MySQL 8.0.19以降向けのクエリを組み立てます。MariaDBや、8.0.19より前のMySQLを使う場合は、代わりに`ldbc.schema.mariadb.*`をimportしてください。テーブルのクエリは、その`TableQuery`を作った入口のデータベース向けに組み立てられます。
 
 ## テーブル定義の基本
 

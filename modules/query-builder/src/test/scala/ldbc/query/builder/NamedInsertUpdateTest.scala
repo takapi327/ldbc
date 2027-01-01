@@ -15,7 +15,7 @@ class NamedInsertUpdateTest extends munit.FunSuite:
     given Codec[City] = Codec.derived[City]
     given Table[City] = Table.derived[City]
 
-  private val city = TableQuery[City]
+  private val city = mysql.TableQuery[City]
 
   test("a named tuple of columns inserts the values given by name, in the same statement as *:") {
     val named =

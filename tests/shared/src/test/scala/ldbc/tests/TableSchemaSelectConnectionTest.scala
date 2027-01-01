@@ -18,7 +18,7 @@ import munit.*
 import ldbc.dsl.*
 import ldbc.dsl.exception.*
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.connector.*
 

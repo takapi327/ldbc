@@ -28,6 +28,9 @@ trait Query[A, B] extends SQL:
   /** Union-type column list */
   def columns: Column[B]
 
+  /** The dialect the query is rendered in, taken from the table the query was built from. */
+  private[ldbc] def dialect: Dialect
+
   /**
    * A method to convert a query to a [[ldbc.dsl.Query]].
    *
@@ -58,7 +61,7 @@ trait Query[A, B] extends SQL:
   inline def asTable[N <: Tuple, V <: Tuple](alias: String)(using
     B =:= NamedTuple.NamedTuple[N, V]
   ): TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
-    SubqueryTable[N, V](alias, statement, params, constValueTuple[N].toList.map(_.toString), columns.list)
+    SubqueryTable[N, V](alias, statement, params, constValueTuple[N].toList.map(_.toString), columns.list, dialect)
 
   /**
    * A method to convert a query to a [[ldbc.dsl.Query]].

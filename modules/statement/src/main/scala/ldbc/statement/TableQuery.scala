@@ -34,6 +34,9 @@ trait TableQuery[A, O]:
 
   private[ldbc] def params: List[Parameter.Dynamic]
 
+  /** The dialect every query built from this table is rendered in. */
+  private[ldbc] def dialect: Dialect
+
   /** Name of Table */
   def name: String
 
@@ -66,7 +69,8 @@ trait TableQuery[A, O]:
       table,
       columns,
       s"SELECT ${ columns.alias.getOrElse(columns.name) } FROM $name",
-      columns.parameters ++ params
+      columns.parameters ++ params,
+      dialect
     )
 
   /**
@@ -78,7 +82,13 @@ trait TableQuery[A, O]:
    * }}}
    */
   def selectAll: Select[A, Entity] =
-    Select(table, column, s"SELECT ${ column.alias.getOrElse(column.name) } FROM $name", column.parameters ++ params)
+    Select(
+      table,
+      column,
+      s"SELECT ${ column.alias.getOrElse(column.name) } FROM $name",
+      column.parameters ++ params,
+      dialect
+    )
 
   /**
    * Method to construct a query to insert a table.

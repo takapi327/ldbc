@@ -16,7 +16,7 @@ import munit.*
 
 import ldbc.dsl.codec.*
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.connector.*
 import ldbc.connector.pool.*
