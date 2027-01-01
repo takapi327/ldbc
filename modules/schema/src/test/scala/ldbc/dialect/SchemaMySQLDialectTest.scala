@@ -53,3 +53,22 @@ class SchemaMySQLDialectTest extends munit.FunSuite:
     assertEquals(join.dialect, Dialect.MySQL)
     assertEquals(join.select((c, co) => (c.name, co.name)).dialect, Dialect.MySQL)
   }
+
+  test("an upsert refers to the row that was going to be inserted in the way of MySQL") {
+    val upsert = (city += City(1L, "Tokyo", "JPN")).onDuplicateKeyUpdate((c, incoming) => c.name := incoming(c.name))
+    assertEquals(
+      upsert.statement,
+      "INSERT INTO city (`id`, `name`, `country_code`) VALUES (?,?,?) AS incoming ON DUPLICATE KEY UPDATE `name` = incoming.`name`"
+    )
+  }
+
+  test("ignore and replace are rendered for the table") {
+    assertEquals(
+      (city += City(1L, "Tokyo", "JPN")).ignore.statement,
+      "INSERT IGNORE INTO city (`id`, `name`, `country_code`) VALUES (?,?,?)"
+    )
+    assertEquals(
+      city.replace((1L, "Tokyo", "JPN")).statement,
+      "REPLACE INTO city (`id`, `name`, `country_code`) VALUES (?,?,?)"
+    )
+  }

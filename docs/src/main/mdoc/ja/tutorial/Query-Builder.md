@@ -468,21 +468,45 @@ val insertSelect = TableQuery[User]
 
 ### ON DUPLICATE KEY UPDATE
 
-ユニークキーまたはプライマリーキーが重複した場合に既存の行を更新するON DUPLICATE KEY UPDATE句の使用：
+ユニークキーまたはプライマリーキーが重複した場合に既存の行を更新するON DUPLICATE KEY UPDATE句の使用。カラムを渡すと、挿入しようとした行の値でそのカラムを更新します：
 
 ```scala mdoc:silent:nest
-val insert = TableQuery[User]
+val upsert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = new_user.`name`, `email` = new_user.`email`
+// MySQL:   INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          AS incoming ON DUPLICATE KEY UPDATE `name` = incoming.`name`, `email` = incoming.`email`
+// MariaDB: INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `email` = VALUES(`email`)
+```
 
-// 特定のカラムのみを更新する場合
-val insertWithSpecificUpdate = TableQuery[User]
+代入を自分で書く場合は、テーブルと`incoming`を受け取る関数を渡します。テーブルのカラムは既存の行のカラムで、`incoming(カラム)`は挿入しようとした行のカラムです。代入には値も使えます：
+
+```scala mdoc:silent:nest
+val upsertWithAssignments = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
-  .onDuplicateKeyUpdate(_.name, "UpdatedName")
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = ?
+  .onDuplicateKeyUpdate((user, incoming) => (user.email := incoming(user.email), user.name := "UpdatedName"))
+// MySQL:   ... AS incoming ON DUPLICATE KEY UPDATE `email` = incoming.`email`, `name` = ?
+// MariaDB: ... ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `name` = ?
+```
+
+挿入しようとした行は、入口のデータベースに合わせて書かれます。MySQL 8.0.19以降は行の別名（`AS incoming`）を、MariaDBは`VALUES(カラム)`を使います。`INSERT ... SELECT`は行の別名を持てないため、MySQLでも`VALUES(カラム)`を使います。
+
+### INSERT IGNOREとREPLACE
+
+`ignore`は`INSERT IGNORE`で挿入し、ユニークキーまたはプライマリーキーが重複する行を、失敗させずに飛ばします。`replace`と`replaceInto`は、`insert`と`insertInto`と同じ形で値を受け取り、新しい行と重複する既存の行を置き換えます：
+
+```scala mdoc:silent:nest
+val insertIgnore = TableQuery[User].insert((9, "Alice", "alice@example.com")).ignore
+// INSERT IGNORE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replace = TableQuery[User].replace((9, "Alice", "alice@example.com"))
+// REPLACE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replaceInto = TableQuery[User]
+  .replaceInto(user => (user.id, user.name))
+  .values((9, "Alice"))
+// REPLACE INTO user (`id`, `name`) VALUES (?,?)
 ```
 
 ## UPDATE文

@@ -126,7 +126,7 @@ trait TableQuery[A, O]:
   inline def insertInto[P, C](func: A => P)(using projection: Projection.Aux[P, C]): Insert.Into[A, C] =
     inline this match
       case Join.On(_, _, _, _, _) => error("Join Query does not yet support Insert processing.")
-      case _                      => Insert.Into(table, s"INSERT INTO $name", projection.column(func(table)))
+      case _                      => Insert.Into(table, s"INSERT INTO $name", projection.column(func(table)), dialect)
 
   /**
    * Method to construct a query to insert a table.
@@ -165,12 +165,50 @@ trait TableQuery[A, O]:
   private def insertEntities(values: NonEmptyList[Entity]): Insert[A] =
     Insert.Impl(
       table     = table,
-      statement =
-        s"INSERT INTO $name (${ column.name }) VALUES ${ values.map(_ => s"(${ List.fill(column.values)("?").mkString(",") })").toList.mkString(",") }",
-      params = params ++ values.toList.flatMap { value =>
-        Parameter.Dynamic.many(column.encoder.encode(value))
-      }
+      statement = s"INSERT INTO $name ${ Insert.valuesClause(column, values.length) }",
+      params    = params ++ Insert.encodeAll(column, values),
+      dialect   = dialect
     )
+
+  /**
+   * Constructs a `REPLACE` statement of the rows `head` and `tail`, which takes the values as [[insert]] does. A row
+   * that would duplicate a unique or primary key replaces the existing row.
+   *
+   * {{{
+   *   TableQuery[City].replace((1L, "Tokyo"), (2L, "Osaka"))
+   *   // REPLACE INTO city (`id`, `name`) VALUES (?,?),(?,?)
+   * }}}
+   */
+  inline def replace(using
+    mirror: Mirror.ProductOf[Entity]
+  )(
+    head: mirror.MirroredElemTypes,
+    tail: mirror.MirroredElemTypes*
+  ): Replace[A] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Replace processing.")
+      case _                      =>
+        val values = NonEmptyList(head, tail.toList).map(tuple => mirror.fromProduct(tuple))
+        Replace(
+          table,
+          s"REPLACE INTO $name ${ Insert.valuesClause(column, values.length) }",
+          params ++ Insert.encodeAll(column, values)
+        )
+
+  /**
+   * Constructs a `REPLACE` statement of the columns selected by `func`, which takes the values as [[insertInto]] does.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .replaceInto(city => (city.id, city.name))
+   *     .values((1L, "Tokyo"))
+   *   // REPLACE INTO city (`id`, `name`) VALUES (?,?)
+   * }}}
+   */
+  inline def replaceInto[P, C](func: A => P)(using projection: Projection.Aux[P, C]): Replace.Into[A, C] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Replace processing.")
+      case _                      => Replace.Into(table, s"REPLACE INTO $name", projection.column(func(table)))
 
   /**
    * Method to construct a query to insert a table.
@@ -190,7 +228,8 @@ trait TableQuery[A, O]:
         Insert.Impl(
           table     = table,
           statement = s"INSERT INTO $name ${ column.insertStatement }",
-          params    = params ++ Parameter.Dynamic.many(column.encoder.encode(value))
+          params    = params ++ Parameter.Dynamic.many(column.encoder.encode(value)),
+          dialect   = dialect
         )
 
   /**

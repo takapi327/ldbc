@@ -18,7 +18,8 @@ class InsertTest extends munit.FunSuite:
     val insert = Insert.Impl[Table](
       Table(),
       "INSERT INTO table_name (column1, column2) VALUES (?, ?)",
-      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2"))
+      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2")),
+      Dialect.MariaDB
     )
     assertEquals(insert.statement, "INSERT INTO table_name (column1, column2) VALUES (?, ?)")
     assertEquals(insert.params.length, 2)
@@ -28,7 +29,8 @@ class InsertTest extends munit.FunSuite:
     val insert = Insert.Impl[Table](
       Table(),
       "INSERT INTO table_name (column1, column2) VALUES (?, ?)",
-      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2"))
+      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2")),
+      Dialect.MariaDB
     )
     val combined = insert ++ sql" WHERE id = ${ 1 }"
     assertEquals(combined.statement, "INSERT INTO table_name (column1, column2) VALUES (?, ?) WHERE id = ?")
@@ -39,7 +41,8 @@ class InsertTest extends munit.FunSuite:
     val insert = Insert.Impl[Table](
       Table(),
       "INSERT INTO table_name (column1, column2) VALUES (?, ?)",
-      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2"))
+      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2")),
+      Dialect.MariaDB
     )
     // Use the Column.apply(name) constructor which takes only a name
     val column             = Column[String]("column1")
@@ -62,10 +65,12 @@ class InsertTest extends munit.FunSuite:
     val insert = Insert.Impl[Table](
       Table(),
       "INSERT INTO table_name (column1, column2) VALUES (?, ?)",
-      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2"))
+      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2")),
+      Dialect.MariaDB
     )
     // Use the Column.apply(name) constructor which takes only a name
-    val column             = Column[String]("column1")
+    val column = Column[String]("column1")
+    @annotation.nowarn("cat=deprecation")
     val duplicateKeyUpdate = insert.onDuplicateKeyUpdate(_ => column, "new_value")
 
     assertEquals(
@@ -79,7 +84,8 @@ class InsertTest extends munit.FunSuite:
   test("construct values statement with single value") {
     case class TestTable()
     val column: Column[(Int, String)] = Column[Int]("id").product(Column[String]("name"))
-    val insertInto = Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column)
+    val insertInto =
+      Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column, Dialect.MariaDB)
 
     val values = insertInto.values((1, "Test"))
 
@@ -90,7 +96,8 @@ class InsertTest extends munit.FunSuite:
   test("construct values statement with multiple values") {
     case class TestTable()
     val column: Column[(Int, String)] = Column[Int]("id").product(Column[String]("name"))
-    val insertInto = Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column)
+    val insertInto =
+      Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column, Dialect.MariaDB)
 
     val values = insertInto.values((1, "Test1"), (2, "Test2"), (3, "Test3"))
 
@@ -101,7 +108,8 @@ class InsertTest extends munit.FunSuite:
   test("construct values statement with NonEmptyList") {
     case class TestTable()
     val column: Column[(Int, String)] = Column[Int]("id").product(Column[String]("name"))
-    val insertInto = Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column)
+    val insertInto =
+      Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column, Dialect.MariaDB)
 
     val valuesList = NonEmptyList.of((1, "Test1"), (2, "Test2"))
     val values     = insertInto.values(valuesList)
@@ -114,7 +122,8 @@ class InsertTest extends munit.FunSuite:
     case class TestTable()
     val column: Column[(Int, String)] = Column[Int]("id").product(Column[String]("name"))
     val updateColumn = Column[String]("name")
-    val insertInto   = Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column)
+    val insertInto   =
+      Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column, Dialect.MariaDB)
 
     val values = insertInto.values((1, "Test"))
 
@@ -131,10 +140,12 @@ class InsertTest extends munit.FunSuite:
     case class TestTable()
     val column: Column[(Int, String)] = Column[Int]("id").product(Column[String]("name"))
     val updateColumn = Column[String]("name")
-    val insertInto   = Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column)
+    val insertInto   =
+      Insert.Into[TestTable, (Int, String)](TestTable(), "INSERT INTO test_table", column, Dialect.MariaDB)
 
     val values = insertInto.values((1, "Test"))
 
+    @annotation.nowarn("cat=deprecation")
     val duplicateKeyUpdate = values.onDuplicateKeyUpdate(_ => updateColumn, "updated")
 
     assertEquals(
@@ -149,7 +160,8 @@ class InsertTest extends munit.FunSuite:
     val insert = Insert.Impl[Table](
       Table(),
       "INSERT INTO table_name (column1, column2) VALUES (?, ?)",
-      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2"))
+      List(Parameter.Dynamic.Success("value1"), Parameter.Dynamic.Success("value2")),
+      Dialect.MariaDB
     )
     val column             = Column[String]("column1")
     val duplicateKeyUpdate = insert.onDuplicateKeyUpdate(_ => column)

@@ -53,3 +53,22 @@ class SchemaMariaDBDialectTest extends munit.FunSuite:
     assertEquals(join.dialect, Dialect.MariaDB)
     assertEquals(join.select((c, co) => (c.name, co.name)).dialect, Dialect.MariaDB)
   }
+
+  test("an upsert refers to the row that was going to be inserted in the way of MariaDB") {
+    val upsert = (city += City(1L, "Tokyo", "JPN")).onDuplicateKeyUpdate((c, incoming) => c.name := incoming(c.name))
+    assertEquals(
+      upsert.statement,
+      "INSERT INTO city (`id`, `name`, `country_code`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `name` = VALUES(`name`)"
+    )
+  }
+
+  test("ignore and replace are rendered for the table") {
+    assertEquals(
+      (city += City(1L, "Tokyo", "JPN")).ignore.statement,
+      "INSERT IGNORE INTO city (`id`, `name`, `country_code`) VALUES (?,?,?)"
+    )
+    assertEquals(
+      city.replace((1L, "Tokyo", "JPN")).statement,
+      "REPLACE INTO city (`id`, `name`, `country_code`) VALUES (?,?,?)"
+    )
+  }
