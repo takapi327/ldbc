@@ -7,8 +7,10 @@
 package ldbc.query.dialect
 
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.mysql.*
+
 import ldbc.statement.Dialect
+
+import ldbc.query.builder.mysql.*
 
 class MySQLDialectTest extends munit.FunSuite:
 

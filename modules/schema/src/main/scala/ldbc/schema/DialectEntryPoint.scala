@@ -51,7 +51,9 @@ object mysql extends DialectEntryPoint:
   object TableQuery:
 
     /** Creates a query for `table`. */
-    inline def apply[E, T <: Table[E]](table: T)(using mirror: Mirror.ProductOf[E]): AbstractTableQuery[T, Table.Opt[E]] =
+    inline def apply[E, T <: Table[E]](table: T)(using
+      mirror: Mirror.ProductOf[E]
+    ): AbstractTableQuery[T, Table.Opt[E]] =
       ldbc.schema.TableQuery.of[E, T](table, Dialect.MySQL)
 
     /** Creates a query for the table class `T`. */
@@ -73,7 +75,9 @@ object mariadb extends DialectEntryPoint:
   object TableQuery:
 
     /** Creates a query for `table`. */
-    inline def apply[E, T <: Table[E]](table: T)(using mirror: Mirror.ProductOf[E]): AbstractTableQuery[T, Table.Opt[E]] =
+    inline def apply[E, T <: Table[E]](table: T)(using
+      mirror: Mirror.ProductOf[E]
+    ): AbstractTableQuery[T, Table.Opt[E]] =
       ldbc.schema.TableQuery.of[E, T](table, Dialect.MariaDB)
 
     /** Creates a query for the table class `T`. */

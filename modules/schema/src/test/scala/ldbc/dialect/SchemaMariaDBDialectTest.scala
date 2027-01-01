@@ -6,8 +6,9 @@
 
 package ldbc.dialect
 
-import ldbc.schema.mariadb.*
 import ldbc.statement.Dialect
+
+import ldbc.schema.mariadb.*
 
 class SchemaMariaDBDialectTest extends munit.FunSuite:
 

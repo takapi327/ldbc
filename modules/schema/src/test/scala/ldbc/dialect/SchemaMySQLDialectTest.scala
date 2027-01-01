@@ -6,8 +6,9 @@
 
 package ldbc.dialect
 
-import ldbc.schema.mysql.*
 import ldbc.statement.Dialect
+
+import ldbc.schema.mysql.*
 
 class SchemaMySQLDialectTest extends munit.FunSuite:
 

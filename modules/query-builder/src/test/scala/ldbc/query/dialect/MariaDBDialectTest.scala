@@ -7,8 +7,10 @@
 package ldbc.query.dialect
 
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.mariadb.*
+
 import ldbc.statement.Dialect
+
+import ldbc.query.builder.mariadb.*
 
 class MariaDBDialectTest extends munit.FunSuite:
 
