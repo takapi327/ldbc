@@ -84,7 +84,13 @@ case class ColumnDefinition41Packet(
   decimals:     Int
 ) extends ColumnDefinitionPacket:
 
-  override def charset: String = CharsetMapping.getJavaCharsetFromCollationIndex(characterSet)
+  /**
+   * The Java charset of the column. A JSON column is read as UTF-8: MySQL reports its charset as binary, but the
+   * document is always utf8mb4, as MySQL Connector/J also assumes.
+   */
+  override def charset: String =
+    if columnType == ColumnDataType.MYSQL_TYPE_JSON then "UTF-8"
+    else CharsetMapping.getJavaCharsetFromCollationIndex(characterSet)
 
   override def toString: String = "Protocol::ColumnDefinition41"
 
