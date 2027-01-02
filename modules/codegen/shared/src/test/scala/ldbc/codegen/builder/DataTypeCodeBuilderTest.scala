@@ -388,3 +388,8 @@ class DataTypeCodeBuilderTest extends CatsEffectSuite:
     assertEquals(builder("BigInt").build(dataType), "SERIAL[BigInt]")
     assertEquals(builder("Option[BigInt]").build(dataType), "SERIAL[BigInt]")
   }
+
+  test("JSON DataType construction to code string matches the specified string.") {
+    assertEquals(builder("String").build(DataType.JSON()), "JSON[String]()")
+    assertEquals(builder("Option[String]").build(DataType.JSON()), "JSON[Option[String]]()")
+  }

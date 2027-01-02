@@ -56,7 +56,7 @@ trait DataTypeParser extends SqlParser:
     customError(
       bitType | tinyintType | smallintType | mediumintType | bigIntType | intType | decimalType | floatType | doubleType |
         charType | varcharType | binaryType | varbinaryType | tinyblobType | tinytextType | blobType | textType | mediumblobType |
-        mediumtextType | longblobType | longtextType | enumType | datetimeType | dateType | timestampType | timeType | yearType | serialType | booleanType,
+        mediumtextType | longblobType | longtextType | enumType | datetimeType | dateType | timestampType | timeType | yearType | serialType | booleanType | jsonType,
       input =>
         s"""
            |===============================================================================
@@ -69,6 +69,8 @@ trait DataTypeParser extends SqlParser:
            |  BIT, TINYINT, SMALLINT, MEDIUMINT, BIGINT, INT, DECIMAL, FLOAT, DOUBLE, SERIAL, BOOLEAN
            |string type:
            |  CHAR, VARCHAR, BINARY, VARBINARY, TINYBLOB, TINYTEXT, BLOB, TEXT, MEDIUMBLOB, MEDIUMTEXT, LONGBLOB, LONGTEXT, ENUM
+           |JSON type:
+           |  JSON
            |date type:
            |  DATE, TIMESTAMP, TIME, YEAR
            |==============================================================================
@@ -676,6 +678,24 @@ trait DataTypeParser extends SqlParser:
            |
            |${ input.pos.longString } ($fileName:${ input.pos.line }:${ input.pos.column })
            |example: BOOLEAN
+           |==============================================================================
+           |""".stripMargin
+    )
+
+  /**
+   * JSON data type parsing
+   */
+  private[ldbc] def jsonType: Parser[DataType] =
+    customError(
+      caseSensitivity("json") ^^ (_ => DataType.JSON()),
+      input => s"""
+           |===============================================================================
+           |Failed to parse json data type.
+           |The json Data type must be defined as follows
+           |※ json strings are case-insensitive.
+           |
+           |${ input.pos.longString } ($fileName:${ input.pos.line }:${ input.pos.column })
+           |example: JSON
            |==============================================================================
            |""".stripMargin
     )

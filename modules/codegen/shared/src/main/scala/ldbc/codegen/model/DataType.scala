@@ -239,3 +239,10 @@ object DataType:
     override val sqlType:    Int            = Types.BOOLEAN
     override val scalaType:  ScalaType      = ScalaType.Boolean
     override val scalaTypes: Seq[ScalaType] = Seq.empty
+
+  /** A JSON column, generated as its JSON text. A custom type with a `Codec` can be given instead. */
+  case class JSON() extends DataType:
+    override val name:       String         = "JSON"
+    override val sqlType:    Int            = Types.LONGVARCHAR
+    override val scalaType:  ScalaType      = ScalaType.String
+    override val scalaTypes: Seq[ScalaType] = Seq.empty

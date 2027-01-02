@@ -248,6 +248,26 @@ class EmbeddingTable extends Table[Embedding]("embeddings"):
 def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR())
 ```
 
+### JSON型
+
+`JSON`型はJSONの文書を格納します。列は、指定した型として、その型の`Codec`で読まれます。`Codec.json`で作った型（[カスタムデータ型](/ja/tutorial/Custom-Data-Type.md)を参照）や、JSONのテキストそのものを扱う`String`を指定できます：
+
+```scala 3
+case class Settings(theme: String, fontSize: Int)
+given Codec[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings, extra: Option[String])
+
+class ProfileTable extends Table[Profile]("profile"):
+  def id:       Column[Long]           = bigint().autoIncrement.primaryKey
+  def settings: Column[Settings]       = json()                                          // JSON NOT NULL
+  def extra:    Column[Option[String]] = column[Option[String]]("extra", JSON[Option[String]]()) // JSON NULL
+
+  override def * = (id *: settings *: extra).to[Profile]
+```
+
+MySQLはJSONの列に値の既定値を認めないため、`JSON`型の`DEFAULT`は`None`（`DEFAULT NULL`）だけを受け付けます。
+
 ## デフォルト値の設定
 
 カラムにデフォルト値を設定する方法：

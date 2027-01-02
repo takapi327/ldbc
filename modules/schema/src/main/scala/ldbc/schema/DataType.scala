@@ -1312,6 +1312,41 @@ object DataType:
       case _: Some[?] => error(s"$typeName cannot have a default value other than NULL.")
       case v          => this.copy(default = Some(Default.Value(v)))
 
+  /**
+   * Model for representing the JSON data type, which stores a JSON document.
+   *
+   * The Scala type is the value the document is read as, with the `Codec` of that type, such as one made with
+   * `Codec.json`, or `String` for the JSON text itself.
+   *
+   * @param isOptional
+   *   Value indicating whether DataType is null-allowed or not.
+   * @param default
+   *   SQL Default values
+   * @tparam T
+   *   Scala types that match SQL DataType
+   */
+  private[ldbc] case class Json[T](
+    isOptional: Boolean,
+    default:    Option[Default] = None
+  ) extends DataType[T]:
+
+    override def typeName: String = "JSON"
+
+    override def sqlType: Int = Types.LONGVARCHAR
+
+    override def queryString: String = s"$typeName $nullType" ++ default.fold("")(v => s" ${ v.queryString }")
+
+    /**
+     * Method for setting the default value of the column. A JSON column can only have NULL as its default value, as
+     * MySQL does not allow a literal default value for it.
+     *
+     * @param value
+     *   None, for NULL.
+     */
+    inline def DEFAULT(value: T): Json[T] = inline value match
+      case None => this.copy(default = Some(Default.Null))
+      case _    => error("JSON cannot have a default value other than NULL.")
+
   /** ===== List of Date Data Types ===== */
 
   /**

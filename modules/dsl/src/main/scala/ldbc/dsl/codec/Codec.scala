@@ -13,6 +13,7 @@ import java.time.*
 import scala.compiletime.constValue
 import scala.deriving.Mirror
 import scala.reflect.Enum
+import scala.util.control.NonFatal
 import scala.NamedTuple.withNames
 
 import cats.syntax.all.*
@@ -80,6 +81,49 @@ object Codec extends TwiddleSyntax[Codec]:
 
   def derived[P <: Product](using mirror: Mirror.ProductOf[P], codec: Codec[mirror.MirroredElemTypes]): Codec[P] =
     codec.to[P]
+
+  /**
+   * A codec for a value stored as a JSON document, such as in a JSON column. The value is written as the JSON text
+   * returned by `encode`, and read by passing the JSON text of the column to `decode`. Any JSON library can be used.
+   *
+   * {{{
+   *   import io.circe.*, io.circe.parser.decode, io.circe.syntax.*
+   *
+   *   case class Settings(theme: String) derives io.circe.Codec
+   *
+   *   given Codec[Settings] =
+   *     Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
+   * }}}
+   *
+   * A document that `decode` rejects, and an exception that `encode` or `decode` throws, are reported as a failure of
+   * the codec, without the document. `decode` is not called for `NULL`, which is `None` for `Option[A]`.
+   *
+   * @param encode
+   *   Writes a value as a JSON text.
+   * @param decode
+   *   Reads a value from a JSON text, or returns why the text is not a value.
+   */
+  def json[A](encode: A => String, decode: String => Either[String, A]): Codec[A] =
+    val write = encode
+    val read  = decode
+    new Codec[A]:
+      override def offset: Int = 1
+
+      override def encode(value: A): Encoder.Encoded =
+        try Encoder.Encoded.success(List(write(value)))
+        catch
+          case NonFatal(error) =>
+            Encoder.Encoded.failure(s"Could not encode the value as a JSON document: ${ error.getMessage }")
+
+      override def decode(index: Int, statement: String): ResultSetIO[Either[Decoder.Error, A]] =
+        Codec[String]
+          .decode(index, statement)
+          .map(_.flatMap { text =>
+            val decoded =
+              try read(text)
+              catch case NonFatal(error) => Left(error.getMessage)
+            decoded.leftMap(message => Decoder.Error(offset, s"Could not decode the JSON document: $message"))
+          })
 
   inline def derivedEnum[E <: Enum](using mirror: Mirror.SumOf[E]): Codec[E] =
     Codec[String].eimap { name =>

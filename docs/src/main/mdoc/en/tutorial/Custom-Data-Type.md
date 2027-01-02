@@ -167,6 +167,26 @@ val program3: DBIO[List[CityWithCountry]] =
 
 In the example above, `CityWithCountry` objects are automatically constructed from the query results. ldbc resolves types at compile time and generates appropriate encoders and decoders.
 
+## JSON Documents
+
+A value stored as a JSON document, such as in a JSON column, is read and written with `Codec.json`. It takes a function that writes the value as a JSON text, and a function that reads the value from the JSON text or returns why it cannot. Any JSON library can be used. With circe:
+
+```scala 3
+import io.circe.parser.decode
+import io.circe.syntax.*
+
+case class Settings(theme: String, fontSize: Int) derives io.circe.Codec
+
+given Codec[Settings] =
+  Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
+
+case class Profile(id: Long, settings: Settings, backup: Option[Settings])
+```
+
+The document is written as its JSON text, and `Option[Settings]` is written and read as `NULL` for `None`. A document that the decoding function rejects, and an exception that either function throws, are reported as a decoding or encoding error, without the content of the document. A JSON document whose shape is not fixed can be read as a `String`.
+
+Each type has one `Codec`, so a case class stored as a JSON document uses `Codec.json`, and a case class read from the columns of a row uses `Codec.derived`. Use separate types when you need both for the same shape.
+
 ## Handling Large Objects
 
 Since Codec, along with `Encoder` and `Decoder`, is implicitly resolved, users do not usually need to explicitly specify these types.
