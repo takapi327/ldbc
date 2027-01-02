@@ -11,12 +11,14 @@ import cats.effect.*
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 
+import ldbc.statement.TableQuery as AbstractTableQuery
+
+import ldbc.query.builder.Table
+
 import ldbc.catseffect.concurrentIO
 import ldbc.catseffect.Connector as MysqlConnector
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL as MysqlSSL
-import ldbc.query.builder.Table
-import ldbc.statement.TableQuery as AbstractTableQuery
 import ldbc.Connector
 
 /**
@@ -46,7 +48,8 @@ class JsonEdgeCaseConnectionTest extends munit.CatsEffectSuite:
   private val create: DBIO[Unit] =
     for
       _ <- sql"CREATE TEMPORARY TABLE record (id BIGINT PRIMARY KEY, body JSON NOT NULL, note JSON NULL)".update
-      _ <- sql"INSERT INTO record VALUES (1, ${ """{"a": 1, "b": 2, "c": 3, "d": 4, "n": "abc"}""" }, ${ """{"a": "x"}""" }), (2, ${ "{}" }, NULL)".update
+      _ <-
+        sql"INSERT INTO record VALUES (1, ${ """{"a": 1, "b": 2, "c": 3, "d": 4, "n": "abc"}""" }, ${ """{"a": "x"}""" }), (2, ${ "{}" }, NULL)".update
     yield ()
 
   private def scenario(record: Query[Record]): DBIO[(List[Option[String]], List[Option[String]], String)] =
