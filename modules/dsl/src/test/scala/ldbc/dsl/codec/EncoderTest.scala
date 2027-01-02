@@ -96,3 +96,32 @@ class EncoderTest extends CatsEffectSuite:
     assertEquals(codec.asEncoder.encode((id = 1L, name = "test")), Encoder.Encoded.Success(List(1L, "test")))
     assertEquals(codec.asDecoder.offset, 2)
   }
+
+  /** A value stored as a JSON document in the tests of [[Codec.json]]. */
+  private case class Person(name: String, age: Int)
+
+  /** Reads and writes [[Person]] as JSON without a JSON library, in whatever order and spacing the server uses. */
+  private val personCodec: Codec[Person] = Codec.json[Person](
+    person => s"""{"name": "${ person.name }", "age": ${ person.age }}""",
+    text =>
+      (""""name"\s*:\s*"([^"]*)"""".r.findFirstMatchIn(text), """"age"\s*:\s*(\d+)""".r.findFirstMatchIn(text)) match
+        case (Some(name), Some(age)) => Right(Person(name.group(1), age.group(1).toInt))
+        case _                       => Left("the document has no name or age")
+  )
+
+  test("Codec.json writes a value as the JSON text of its encoder") {
+    assertEquals(personCodec.encode(Person("東京", 20)), Encoder.Encoded.Success(List("""{"name": "東京", "age": 20}""")))
+  }
+
+  test("Codec.json reports an exception of its encoder as a failure") {
+    val failing = Codec.json[Person](_ => throw new IllegalStateException("boom"), _ => Left("unused"))
+    assertEquals(
+      failing.encode(Person("Tokyo", 20)),
+      Encoder.Encoded.Failure(NonEmptyList.one("Could not encode the value as a JSON document: boom"))
+    )
+  }
+
+  test("Codec.json writes None of an optional value as NULL") {
+    given Codec[Person] = personCodec
+    assertEquals(Codec[Option[Person]].encode(None), Encoder.Encoded.Success(List(None)))
+  }

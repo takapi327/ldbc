@@ -163,6 +163,11 @@ trait DataTypes:
     inline if dimension < 1 || dimension > 16383 then error("VECTOR dimension must be in range 1 to 16383")
     else MVector(Some(dimension), isOptional[T])
 
+  /**
+   * The JSON data type. `T` is the type the document is read as, such as a type with `Codec.json`, or `String`.
+   */
+  inline def JSON[T](): Json[T] = Json(isOptional[T])
+
   /** ===== List of Date Data Types ===== */
 
   inline def DATE[T <: String | LocalDate | Option[String | LocalDate]]: Date[T] = Date(isOptional[T])

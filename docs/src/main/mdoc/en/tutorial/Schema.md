@@ -248,6 +248,26 @@ The dimension can also be omitted:
 def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR())
 ```
 
+### JSON Type
+
+The `JSON` type stores a JSON document. The column is read as the type given to it, with the `Codec` of that type, such as one made with `Codec.json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)), or as a `String` for the JSON text itself:
+
+```scala 3
+case class Settings(theme: String, fontSize: Int)
+given Codec[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings, extra: Option[String])
+
+class ProfileTable extends Table[Profile]("profile"):
+  def id:       Column[Long]           = bigint().autoIncrement.primaryKey
+  def settings: Column[Settings]       = json()                                          // JSON NOT NULL
+  def extra:    Column[Option[String]] = column[Option[String]]("extra", JSON[Option[String]]()) // JSON NULL
+
+  override def * = (id *: settings *: extra).to[Profile]
+```
+
+MySQL does not allow a literal default value for a JSON column, so `DEFAULT` of the `JSON` type only accepts `None` (`DEFAULT NULL`).
+
 ## Setting Default Values
 
 How to set default values for columns:

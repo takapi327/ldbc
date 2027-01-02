@@ -223,6 +223,8 @@ object Product {
 
 If you want to change the types in the automatically generated code to your own types, you can customize them using YAML files.
 
+A `JSON` column is generated as a `String`, the JSON text of the document. To read it as your own type, give that type here and provide its `Codec`, for example with `Codec.json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)).
+
 ### YAML File Configuration
 
 First, create a YAML file for customization.

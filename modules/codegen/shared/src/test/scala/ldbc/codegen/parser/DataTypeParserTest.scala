@@ -528,3 +528,14 @@ class DataTypeParserTest extends CatsEffectSuite, DataTypeParser:
     assert(!parseAll(booleanType, "failed").successful)
     assert(!parseAll(booleanType, "tinyint(1)").successful)
   }
+
+  test("JSON data type parsing test succeeds.") {
+    assert(parseAll(jsonType, "json").successful)
+    assert(parseAll(jsonType, "JSON").successful)
+    assert(parseAll(dataType, "JSON").successful)
+  }
+
+  test("JSON data type parsing test fails.") {
+    assert(!parseAll(jsonType, "jsonb").successful)
+    assert(!parseAll(jsonType, "JSON(10)").successful)
+  }

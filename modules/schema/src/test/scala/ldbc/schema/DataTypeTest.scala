@@ -911,3 +911,23 @@ trait DataTypeTest extends munit.FunSuite:
     assertEquals(varbinary.queryString, "VARBINARY(16) NULL")
     assert(binary.isOptional && varbinary.isOptional)
   }
+
+  test("The query string generated from the Json DataType model matches the specified one.") {
+    case class Settings(theme: String)
+    val jsonType = DataType.Json[Settings](false)
+    assertEquals(jsonType.typeName, "JSON")
+    assertEquals(jsonType.sqlType, Types.LONGVARCHAR)
+    assertEquals(jsonType.isOptional, false)
+    assertEquals(jsonType.queryString, "JSON NOT NULL")
+    assertEquals(jsonType.toOption.queryString, "JSON NULL")
+    assertEquals(JSON[Settings]().queryString, "JSON NOT NULL")
+    assertEquals(JSON[String]().queryString, "JSON NOT NULL")
+    assertEquals(JSON[Option[Settings]]().queryString, "JSON NULL")
+    assertEquals(JSON[Option[Settings]]().DEFAULT(None).queryString, "JSON NULL DEFAULT NULL")
+  }
+
+  test("A JSON column cannot have a default value other than NULL, as MySQL does not allow it.") {
+    assert(
+      compileErrors("""JSON[String]().DEFAULT("{}")""").contains("JSON cannot have a default value other than NULL.")
+    )
+  }

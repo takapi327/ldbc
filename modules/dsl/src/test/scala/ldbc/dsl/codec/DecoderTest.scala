@@ -267,3 +267,47 @@ class DecoderTest extends CatsEffectSuite:
       Right((User(123L, "test"), Some("test")))
     )
   }
+
+  /** A value stored as a JSON document in the tests of [[Codec.json]]. */
+  private case class Person(name: String, age: Int)
+
+  /** Reads and writes [[Person]] as JSON without a JSON library, in whatever order and spacing the server uses. */
+  private val personCodec: Codec[Person] = Codec.json[Person](
+    person => s"""{"name": "${ person.name }", "age": ${ person.age }}""",
+    text =>
+      (""""name"\s*:\s*"([^"]*)"""".r.findFirstMatchIn(text), """"age"\s*:\s*(\d+)""".r.findFirstMatchIn(text)) match
+        case (Some(name), Some(age)) => Right(Person(name.group(1), age.group(1).toInt))
+        case _                       => Left("the document has no name or age")
+  )
+
+  private def decodeWith[A](decoder: Decoder[A], text: String | Null): IO[Either[Decoder.Error, A]] =
+    val mockResultSet = new MockResultSet()
+    mockResultSet.setStringValue(text.asInstanceOf[String])
+    mockResultSet.setNull(text == null)
+    decoder.decode(1, "empty statement").foldMap(interpreter.ResultSetInterpreter).run(mockResultSet)
+
+  test("Codec.json reads a JSON document with its decoder") {
+    assertIO(decodeWith(personCodec, """{"age": 20, "name": "東京"}"""), Right(Person("東京", 20)))
+  }
+
+  test("Codec.json reports a document its decoder rejects as a decoding error") {
+    assertIO(
+      decodeWith(personCodec, """{"city": "Tokyo"}"""),
+      Left(Decoder.Error(1, "Could not decode the JSON document: the document has no name or age", None))
+    )
+  }
+
+  test("Codec.json reports an exception of its decoder as a decoding error") {
+    val failing = Codec.json[Person](_.name, _ => throw new IllegalArgumentException("unexpected token"))
+    assertIO(
+      decodeWith(failing, "not json"),
+      Left(Decoder.Error(1, "Could not decode the JSON document: unexpected token", None))
+    )
+  }
+
+  test("Codec.json does not call its decoder for NULL, which is None for an optional value") {
+    val failing         = Codec.json[Person](_.name, _ => throw new IllegalStateException("called with NULL"))
+    given Codec[Person] = failing
+    assertIO(decodeWith(Codec[Option[Person]], null), Right(None))
+    assertIO(decodeWith(failing, null), Left(Decoder.Error(1, "Result is null", None)))
+  }

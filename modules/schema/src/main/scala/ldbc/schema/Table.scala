@@ -379,6 +379,16 @@ trait Table[T](@annotation.nowarn("id=E230") val $name: String) extends Abstract
     Table.boolean[A]($name)
 
   /**
+   * Create a column with a data type of JSON. `A` is the type the document is read as, such as a type with
+   * `Codec.json`, or `String`.
+   */
+  protected final inline def json[A](name: String)(using Codec[A]): DataTypeColumn[A] =
+    DataTypeColumn[A](name, Some($name), JSON[A](), Table.isOptional)
+
+  protected final inline def json[A]: () => DataTypeColumn[A] =
+    Table.json[A]($name)
+
+  /**
    * Methods for setting key information for tables.
    */
   def keys: List[Key] = List.empty
@@ -533,6 +543,9 @@ object Table:
 
   inline def boolean[A <: Boolean | Option[Boolean]](alias: String): () => DataTypeColumn[A] =
     ${ namedColumnImpl[A]('{ Some(alias) }, 'BOOLEAN, '{ isOptional[A] }) }
+
+  inline def json[A](alias: String): () => DataTypeColumn[A] =
+    ${ namedColumnImpl[A]('{ Some(alias) }, '{ JSON[A]() }, '{ isOptional[A] }) }
 
   /** The optional side of a join of a table, whose columns are made optional. */
   type Opt[T] = ldbc.statement.OptionalTable[T]
