@@ -11,12 +11,14 @@ import cats.effect.*
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 
+import ldbc.statement.TableQuery as AbstractTableQuery
+
+import ldbc.query.builder.Table
+
 import ldbc.catseffect.concurrentIO
 import ldbc.catseffect.Connector as MysqlConnector
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL as MysqlSSL
-import ldbc.query.builder.Table
-import ldbc.statement.TableQuery as AbstractTableQuery
 import ldbc.Connector
 
 /**
@@ -54,9 +56,11 @@ class JsonCodecConnectionTest extends munit.CatsEffectSuite:
 
   private def scenario(profile: Query[Profile]): DBIO[(List[Profile], Option[Settings])] =
     for
-      _ <- sql"CREATE TEMPORARY TABLE profile (id BIGINT PRIMARY KEY, settings JSON NOT NULL, backup JSON NULL, raw JSON NOT NULL)".update
+      _ <-
+        sql"CREATE TEMPORARY TABLE profile (id BIGINT PRIMARY KEY, settings JSON NOT NULL, backup JSON NULL, raw JSON NOT NULL)".update
       _ <- (profile += tokyo).update
-      _ <- sql"INSERT INTO profile VALUES (${ osaka.id }, ${ osaka.settings }, ${ osaka.backup }, ${ osaka.raw })".update
+      _ <-
+        sql"INSERT INTO profile VALUES (${ osaka.id }, ${ osaka.settings }, ${ osaka.backup }, ${ osaka.raw })".update
       rows     <- profile.selectAll.orderBy(_.id.asc).query.to[List]
       settings <- sql"SELECT settings FROM profile WHERE id = ${ 1L }".query[Settings].option
     yield (rows.map(row => row.copy(raw = row.raw.replace(" ", ""))), settings)

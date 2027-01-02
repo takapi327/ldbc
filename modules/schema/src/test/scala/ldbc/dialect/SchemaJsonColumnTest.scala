@@ -7,6 +7,7 @@
 package ldbc.dialect
 
 import ldbc.dsl.codec.Codec
+
 import ldbc.schema.mysql.*
 
 class SchemaJsonColumnTest extends munit.FunSuite:
