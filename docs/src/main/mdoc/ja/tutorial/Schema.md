@@ -254,7 +254,7 @@ def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR()
 
 ```scala 3
 case class Settings(theme: String, fontSize: Int)
-given Codec[Settings] = Codec.json[Settings](...)
+given Codec.Json[Settings] = Codec.json[Settings](...)
 
 case class Profile(id: Long, settings: Settings, extra: Option[String])
 

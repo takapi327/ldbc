@@ -29,7 +29,7 @@ class JsonCodecConnectionTest extends munit.CatsEffectSuite:
 
   case class Settings(theme: String, size: Int)
 
-  given Codec[Settings] = Codec.json[Settings](
+  given Codec.Json[Settings] = Codec.json[Settings](
     settings => s"""{"theme": "${ settings.theme }", "size": ${ settings.size }}""",
     text =>
       (""""theme"\s*:\s*"([^"]*)"""".r.findFirstMatchIn(text), """"size"\s*:\s*(\d+)""".r.findFirstMatchIn(text)) match

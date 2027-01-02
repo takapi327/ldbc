@@ -257,6 +257,10 @@ object Expression:
 
     def NOT: NotEqual[T] = NotEqual[T](this.flag, this.column, this.columnParameters, true, this.value)
 
+  /** A function that is a condition by itself, such as `JSON_CONTAINS(column, ?)`. */
+  private[ldbc] case class Function(statement: String, parameter: List[Parameter.Dynamic]) extends Expression:
+    override def flag: String = ""
+
   private[ldbc] case class Is[T <: "TRUE" | "FALSE" | "UNKNOWN" | "NULL"](
     column:           String,
     columnParameters: List[Parameter.Dynamic],

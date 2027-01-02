@@ -806,6 +806,51 @@ trait Column[A]:
 
 object Column extends TwiddleSyntax[Column]:
 
+  extension [A](column: Column[A])(using JsonDocument[A])
+
+    /** See [[JsonColumn.extract]]. */
+    def extract[T](path: String)(using Codec[T]): Column[T] = JsonColumn(column).extract[T](path)
+
+    /** See [[JsonColumn.extractJson]]. */
+    def extractJson[T](path: String)(using Codec[T]): Column[T] = JsonColumn(column).extractJson[T](path)
+
+    /** See [[JsonColumn.length]]. */
+    def length: Column[Int] = JsonColumn(column).length
+
+    /** See [[JsonColumn.length]]. */
+    def length(path: String): Column[Int] = JsonColumn(column).length(path)
+
+    /** See [[JsonColumn.set]]. */
+    def set[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Column[A] =
+      JsonColumn(column).set(path, value)
+
+    /** See [[JsonColumn.replace]]. */
+    def replace[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Column[A] =
+      JsonColumn(column).replace(path, value)
+
+    /** See [[JsonColumn.remove]]. */
+    def remove(path: String, paths: String*): Column[A] = JsonColumn(column).remove(path, paths*)
+
+    /** See [[JsonColumn.contains]]. */
+    def contains(candidate: String): Expression = JsonColumn(column).contains(candidate)
+
+    /** See [[JsonColumn.contains]]. */
+    def contains(candidate: String, path: String): Expression = JsonColumn(column).contains(candidate, path)
+
+    /** See [[JsonColumn.containsPath]]. */
+    def containsPath(path: String): Expression = JsonColumn(column).containsPath(path)
+
+  extension (column: Column[String])
+
+    /** The JSON functions of a `String` column that holds JSON documents. */
+    def asJson: JsonColumn[String] = JsonColumn(column)
+
+  extension (column: Column[Option[String]])
+
+    /** The JSON functions of an optional `String` column that holds JSON documents. */
+    @targetName("asJsonOption")
+    def asJson: JsonColumn[Option[String]] = JsonColumn(column)
+
   type Extract[A] <: Tuple = A match
     case Column[t]               => t *: EmptyTuple
     case Column[t] *: EmptyTuple => t *: EmptyTuple
