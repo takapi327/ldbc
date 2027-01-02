@@ -42,6 +42,16 @@ final class JsonColumn[A] private[statement] (column: Column[A]):
 
   private def qualified: String = column.alias.getOrElse(column.name)
 
+  /**
+   * The placeholder and the parameters of a scalar value. A Boolean is passed as the JSON text `true` or `false`
+   * through `JSON_EXTRACT(?, '$')`, because the binary protocol sends it as the number 1 or 0, which JSON would store
+   * as a number.
+   */
+  private def scalar[V](value: V, encoder: Encoder[V]): (String, List[Parameter.Dynamic]) =
+    value match
+      case boolean: Boolean => ("JSON_EXTRACT(?, '$')", parameter(if boolean then "true" else "false"))
+      case _                => ("?", Parameter.Dynamic.many(encoder.encode(value)))
+
   private def function[T](render: String => String, parameters: List[Parameter.Dynamic])(using
     decoder: Decoder[T],
     encoder: Encoder[T]
@@ -88,17 +98,47 @@ final class JsonColumn[A] private[statement] (column: Column[A]):
    * }}}
    */
   def set[V <: JsonColumn.Scalar](path: String, value: V)(using encoder: Encoder[V]): Column[A] =
-    function[A](c => s"JSON_SET($c, ?, ?)", parameter(path) ++ Parameter.Dynamic.many(encoder.encode(value)))(using
+    val (placeholder, parameters) = scalar(value, encoder)
+    function[A](c => s"JSON_SET($c, ?, $placeholder)", parameter(path) ++ parameters)(using
       column.decoder,
       column.encoder
     )
 
   /** The document with the existing value at `path` replaced by `value`: `JSON_REPLACE(column, path, value)`. */
   def replace[V <: JsonColumn.Scalar](path: String, value: V)(using encoder: Encoder[V]): Column[A] =
-    function[A](c => s"JSON_REPLACE($c, ?, ?)", parameter(path) ++ Parameter.Dynamic.many(encoder.encode(value)))(using
+    val (placeholder, parameters) = scalar(value, encoder)
+    function[A](c => s"JSON_REPLACE($c, ?, $placeholder)", parameter(path) ++ parameters)(using
       column.decoder,
       column.encoder
     )
+
+  /**
+   * The document with the JSON document of `value`, written with its `Codec.Json`, set at `path`, added if it is
+   * missing: `JSON_SET(column, path, JSON_EXTRACT(value, '$'))`. The value is passed through `JSON_EXTRACT` so that it
+   * is stored as a document, not as a string, in both MySQL and MariaDB.
+   *
+   * {{{
+   *   TableQuery[Profile].update(p => p.settings := p.settings.setJson("$.backup", Settings("light")))
+   * }}}
+   */
+  def setJson[V](path: String, value: V)(using codec: Codec.Json[V]): Column[A] =
+    function[A](
+      c => s"JSON_SET($c, ?, JSON_EXTRACT(?, '$$'))",
+      parameter(path) ++ Parameter.Dynamic.many(codec.encode(value))
+    )(using
+      column.decoder,
+      column.encoder
+    )
+
+  /**
+   * The document with the existing value at `path` replaced by the JSON document of `value`, written with its
+   * `Codec.Json`: `JSON_REPLACE(column, path, JSON_EXTRACT(value, '$'))`.
+   */
+  def replaceJson[V](path: String, value: V)(using codec: Codec.Json[V]): Column[A] =
+    function[A](
+      c => s"JSON_REPLACE($c, ?, JSON_EXTRACT(?, '$$'))",
+      parameter(path) ++ Parameter.Dynamic.many(codec.encode(value))
+    )(using column.decoder, column.encoder)
 
   /** The document with the values at `path` and `paths` removed: `JSON_REMOVE(column, path, ...)`. */
   def remove(path: String, paths: String*): Column[A] =
@@ -124,6 +164,48 @@ final class JsonColumn[A] private[statement] (column: Column[A]):
       s"JSON_CONTAINS($qualified, ?, ?)",
       column.parameters ++ parameter(candidate) ++ parameter(path)
     )
+
+  /**
+   * Whether the document and `candidate`, a JSON text, have an element or a key and value in common:
+   * `JSON_OVERLAPS(column, candidate)`.
+   */
+  def overlaps(candidate: String): Expression =
+    Expression.Function(s"JSON_OVERLAPS($qualified, ?)", column.parameters ++ parameter(candidate))
+
+  /**
+   * Whether the value at `path` and `candidate`, a JSON text, have an element or a key and value in common:
+   * `JSON_OVERLAPS(JSON_EXTRACT(column, path), candidate)`.
+   *
+   * {{{
+   *   TableQuery[Profile].selectAll.where(_.settings.overlaps("""["scala", "kotlin"]""", "$.tags"))
+   * }}}
+   */
+  def overlaps(candidate: String, path: String): Expression =
+    Expression.Function(
+      s"JSON_OVERLAPS(JSON_EXTRACT($qualified, ?), ?)",
+      column.parameters ++ parameter(path) ++ parameter(candidate)
+    )
+
+  /**
+   * Whether `value` is an element of the array at `path`, as `MEMBER OF` of MySQL. It is written as
+   * `JSON_CONTAINS(column, JSON_ARRAY(value), path)`, which means the same and which MariaDB also has. The value is a
+   * scalar, so a string is given without quotes.
+   *
+   * {{{
+   *   TableQuery[Profile].selectAll.where(_.settings.memberOf("$.tags", "kotlin"))
+   * }}}
+   */
+  def memberOf[V <: JsonColumn.Scalar](path: String, value: V)(using encoder: Encoder[V]): Expression =
+    val (placeholder, parameters) = scalar(value, encoder)
+    Expression.Function(
+      s"JSON_CONTAINS($qualified, JSON_ARRAY($placeholder), ?)",
+      column.parameters ++ parameters ++ parameter(path)
+    )
+
+  /** Whether `value` is an element of the document, an array: `JSON_CONTAINS(column, JSON_ARRAY(value))`. */
+  def memberOf[V <: JsonColumn.Scalar](value: V)(using encoder: Encoder[V]): Expression =
+    val (placeholder, parameters) = scalar(value, encoder)
+    Expression.Function(s"JSON_CONTAINS($qualified, JSON_ARRAY($placeholder))", column.parameters ++ parameters)
 
   /** Whether the document has a value at `path`: `JSON_CONTAINS_PATH(column, 'one', path)`. */
   def containsPath(path: String): Expression =

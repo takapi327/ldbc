@@ -828,6 +828,13 @@ object Column extends TwiddleSyntax[Column]:
     def replace[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Column[A] =
       JsonColumn(column).replace(path, value)
 
+    /** See [[JsonColumn.setJson]]. */
+    def setJson[V](path: String, value: V)(using Codec.Json[V]): Column[A] = JsonColumn(column).setJson(path, value)
+
+    /** See [[JsonColumn.replaceJson]]. */
+    def replaceJson[V](path: String, value: V)(using Codec.Json[V]): Column[A] =
+      JsonColumn(column).replaceJson(path, value)
+
     /** See [[JsonColumn.remove]]. */
     def remove(path: String, paths: String*): Column[A] = JsonColumn(column).remove(path, paths*)
 
@@ -836,6 +843,19 @@ object Column extends TwiddleSyntax[Column]:
 
     /** See [[JsonColumn.contains]]. */
     def contains(candidate: String, path: String): Expression = JsonColumn(column).contains(candidate, path)
+
+    /** See [[JsonColumn.overlaps]]. */
+    def overlaps(candidate: String): Expression = JsonColumn(column).overlaps(candidate)
+
+    /** See [[JsonColumn.overlaps]]. */
+    def overlaps(candidate: String, path: String): Expression = JsonColumn(column).overlaps(candidate, path)
+
+    /** See [[JsonColumn.memberOf]]. */
+    def memberOf[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Expression =
+      JsonColumn(column).memberOf(path, value)
+
+    /** See [[JsonColumn.memberOf]]. */
+    def memberOf[V <: JsonColumn.Scalar](value: V)(using Encoder[V]): Expression = JsonColumn(column).memberOf(value)
 
     /** See [[JsonColumn.containsPath]]. */
     def containsPath(path: String): Expression = JsonColumn(column).containsPath(path)

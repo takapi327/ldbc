@@ -111,3 +111,56 @@ class JsonFunctionTest extends munit.FunSuite:
     assertEquals(update.statement, "UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)")
     assertEquals(update.params.map(_.value), List("$.theme", "dark", "$.tags"))
   }
+
+  test("setJson and replaceJson put a JSON document, written with its Codec.Json, at a path") {
+    val update = profile.update(p => p.settings := p.settings.setJson("$.backup", Settings("light")))
+    assertEquals(update.statement, "UPDATE profile SET `settings` = JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$'))")
+    assertEquals(update.params.map(_.value), List("$.backup", """{"theme": "light"}"""))
+    assertEquals(
+      profile.update(p => p.settings := p.settings.replaceJson("$.backup", Settings("dark"))).statement,
+      "UPDATE profile SET `settings` = JSON_REPLACE(`settings`, ?, JSON_EXTRACT(?, '$'))"
+    )
+  }
+
+  test("overlaps compares the document, or the value at a path, with a JSON text") {
+    assertEquals(
+      profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""")).statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_OVERLAPS(profile.`settings`, ?)"
+    )
+    val atPath = profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""", "$.tags"))
+    assertEquals(
+      atPath.statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_OVERLAPS(JSON_EXTRACT(profile.`settings`, ?), ?)"
+    )
+    assertEquals(atPath.params.map(_.value), List("$.tags", """["a", "b"]"""))
+  }
+
+  test("memberOf is written with JSON_CONTAINS, which MySQL and MariaDB both have, and takes a scalar value") {
+    val atPath = profile.select(_.id).where(_.settings.memberOf("$.tags", "kotlin"))
+    assertEquals(
+      atPath.statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?), ?)"
+    )
+    assertEquals(atPath.params.map(_.value), List("kotlin", "$.tags"))
+    assertEquals(
+      profile.select(_.id).where(_.settings.memberOf(2)).statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?))"
+    )
+  }
+
+  test("setJson takes only a value whose codec is a Codec.Json") {
+    assert(compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", 1L))").nonEmpty)
+  }
+
+  test("a Boolean is passed as the JSON text true or false, which both protocols store as a JSON boolean") {
+    val update = profile.update(p => p.settings := p.settings.set("$.dark", true).replace("$.light", false))
+    assertEquals(
+      update.statement,
+      "UPDATE profile SET `settings` = JSON_REPLACE(JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$')), ?, JSON_EXTRACT(?, '$'))"
+    )
+    assertEquals(update.params.map(_.value), List("$.dark", "true", "$.light", "false"))
+    assertEquals(
+      profile.select(_.id).where(_.settings.memberOf("$.flags", true)).statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_CONTAINS(profile.`settings`, JSON_ARRAY(JSON_EXTRACT(?, '$')), ?)"
+    )
+  }

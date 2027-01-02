@@ -62,7 +62,11 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
     length:      Int,
     tagsLength:  Int,
     updated:     (String, Int, String, Option[String]),
-    raw:         String
+    raw:         String,
+    documents:   (Option[String], String, Option[String]),
+    overlapping: List[Long],
+    members:     List[Long],
+    notMembers:  List[Long]
   )
 
   private def scenario(document: Query[Document]): DBIO[Result] =
@@ -100,6 +104,29 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
                    .unsafe
       _   <- document.update(d => d.raw := d.raw.asJson.set("$.a", "y")).where(_.id === 1L).update
       raw <- document.select(_.raw.asJson.extract[String]("$.a")).where(_.id === 1L).query.unsafe
+      _   <- document
+             .update(d => d.body := d.body.setJson("$.backup", Settings("夜")).replaceJson("$.missing", Settings("x")))
+             .where(_.id === 2L)
+             .update
+      documents <- document
+                     .select(d =>
+                       (
+                         d.body.extract[Option[String]]("$.backup.theme"),
+                         d.body.extractJson[String]("$.backup"),
+                         d.body.extract[Option[String]]("$.missing")
+                       )
+                     )
+                     .where(_.id === 2L)
+                     .query
+                     .unsafe
+      _           <- sql"UPDATE document SET raw = ${ """{"tags": ["a", "b"], "ids": [1, 2]}""" } WHERE id = 1".update
+      overlapping <- document.select(_.id).where(_.raw.asJson.overlaps("""["b", "c"]""", "$.tags")).query.to[List]
+      members     <- document
+                   .select(_.id)
+                   .where(d => d.raw.asJson.memberOf("$.tags", "a") && d.raw.asJson.memberOf("$.ids", 2))
+                   .query
+                   .to[List]
+      notMembers <- document.select(_.id).where(_.raw.asJson.memberOf("$.ids", "2")).query.to[List]
     yield Result(
       theme,
       size,
@@ -112,7 +139,11 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
       length,
       tagsLength,
       updated,
-      raw
+      raw,
+      documents.copy(_2 = documents._2.replace(" ", "")),
+      overlapping,
+      members,
+      notMembers
     )
 
   private val expected = Result(
@@ -127,7 +158,11 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
     length      = 3,
     tagsLength  = 2,
     updated     = ("light", 20, "true", None),
-    raw         = "y"
+    raw         = "y",
+    documents   = (Some("夜"), """{"theme":"夜"}""", None),
+    overlapping = List(1L),
+    members     = List(1L),
+    notMembers  = Nil
   )
 
   test(s"MySQL ${ MySQLTestConfig.version } runs the JSON functions of the query builder") {

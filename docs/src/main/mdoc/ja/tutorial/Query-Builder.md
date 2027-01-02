@@ -664,15 +664,23 @@ profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
 profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
 profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
 profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""", "$.tags")) // JSON_OVERLAPS(JSON_EXTRACT(profile.`settings`, ?), ?)
+profile.select(_.id).where(_.settings.memberOf("$.tags", "kotlin"))       // JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?), ?)
 
 // 文書の一部の更新
 profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
 // UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+
+// Codec.JsonでJSONにした文書をパスに入れる
+profile.update(p => p.settings := p.settings.setJson("$.backup", Settings("light", 12)))
+// UPDATE profile SET `settings` = JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$'))
 ```
 
 - `extract`は、パスがないと`NULL`になります。ないかもしれないパスは、`extract[Option[String]]`のように`Option`で読んでください。
 - `set`はパスがなければ値を足し、`replace`は既存の値だけを変えます。どちらもスカラー値（`String`、`Int`、`Long`、`Double`、`BigDecimal`、`Boolean`）を受け取ります。
-- `contains`は候補をJSONのテキストとして受け取るので、文字列は`"\"kotlin\""`のように引用符を付けて書きます。
+- `setJson`と`replaceJson`は`Codec.Json`の型の値を受け取り、`JSON_EXTRACT(?, '$')`を通して、文字列ではなくJSONの文書として保存します。MySQLとMariaDBの両方で使える書き方です。
+- `contains`と`overlaps`は候補をJSONのテキストとして受け取るので、文字列は`"\"kotlin\""`のように引用符を付けて書きます。
+- `memberOf`は、スカラー値が配列の要素かどうかを調べます（MySQLの`MEMBER OF`と同じ）。MariaDBには`MEMBER OF`がないため、両方で同じ意味になる`JSON_CONTAINS(列, JSON_ARRAY(?), パス)`として書きます。値は引用符なしで渡し、型も区別します。`memberOf("$.ids", 2)`は数値の2には一致しますが、文字列の`"2"`には一致しません。
 - JSONを入れた`String`の列は、`asJson`で同じ関数を使えます：`profile.select(_.raw.asJson.extract[String]("$.a"))`。
 
 ## 高度なクエリ例
