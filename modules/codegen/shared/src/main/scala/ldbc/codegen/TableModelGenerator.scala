@@ -101,7 +101,7 @@ private[ldbc] object TableModelGenerator:
       s"""
          |package ${ if database.nonEmpty then s"$packageName.$database" else packageName }
          |
-         |import ldbc.schema.*
+         |import ldbc.schema.mysql.*
          |
          |case class $className(
          |  ${ properties.mkString(",\n  ") }

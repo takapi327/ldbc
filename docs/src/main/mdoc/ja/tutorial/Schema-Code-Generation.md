@@ -189,7 +189,7 @@ CREATE TABLE `products` (
 ```scala
 package com.example.db
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import java.time.LocalDateTime
 
@@ -288,7 +288,7 @@ trait ProductTypeMapping {
 ```scala
 package ldbc.generated.shop
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 import java.time.LocalDateTime
 import com.example.ProductCategory
 

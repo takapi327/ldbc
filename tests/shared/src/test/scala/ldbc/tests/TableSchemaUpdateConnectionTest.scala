@@ -16,7 +16,7 @@ import munit.*
 
 import ldbc.dsl.DBIO
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.connector.*
 

@@ -189,7 +189,7 @@ The following Scala code would be generated:
 ```scala
 package com.example.db
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import java.time.LocalDateTime
 
@@ -288,7 +288,7 @@ With the above configuration, code like the following would be generated:
 ```scala
 package ldbc.generated.shop
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 import java.time.LocalDateTime
 import com.example.ProductCategory
 

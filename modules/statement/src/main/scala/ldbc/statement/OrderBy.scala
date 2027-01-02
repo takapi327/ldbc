@@ -35,7 +35,8 @@ case class OrderBy[A, B](
   table:     A,
   columns:   Column[B],
   statement: String,
-  params:    List[Parameter.Dynamic]
+  params:    List[Parameter.Dynamic],
+  dialect:   Dialect
 ) extends Query[A, B],
           Limit.QueryProvider[A, B]:
 
@@ -95,5 +96,6 @@ object OrderBy:
         table     = self.table,
         columns   = self.columns,
         statement = self.statement ++ s" ORDER BY ${ order.statement }",
-        params    = self.params ++ order.params
+        params    = self.params ++ order.params,
+        dialect   = self.dialect
       )

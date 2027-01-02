@@ -24,7 +24,7 @@ class WhereTest extends munit.FunSuite:
     Decoder[B],
     Encoder[B]
   ): Where.Q[TestTable, B] =
-    Where.Q[TestTable, B](table, emptyColumn[B], statement, params, isFirst = true)
+    Where.Q[TestTable, B](table, emptyColumn[B], statement, params, Dialect.MySQL, isFirst = true)
 
   // Helper function to create a simple Where.C instance
   def createCommand(statement: String, params: List[Parameter.Dynamic]): Where.C[TestTable] =

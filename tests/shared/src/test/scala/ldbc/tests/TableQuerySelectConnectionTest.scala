@@ -22,7 +22,7 @@ import ldbc.dsl.exception.*
 
 import ldbc.statement.functions.DateTime
 
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 import ldbc.connector.*
 

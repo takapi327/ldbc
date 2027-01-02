@@ -35,7 +35,7 @@ In ldbc, we use case classes to represent tables and build queries. Let's start 
 
 ```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 // Table definition
 case class User(id: Int, name: String, email: String) derives Table
@@ -44,6 +44,8 @@ object User:
 ```
 
 The `Table` trait is automatically derived using the `derives` keyword. This allows the class properties to be treated as database columns.
+
+`ldbc.query.builder.mysql` builds queries for MySQL 8.0.19 or later. For MariaDB, or for MySQL before 8.0.19, import `ldbc.query.builder.mariadb.*` instead. The queries of a table are built for the database of the entry point that created it, including joins and subqueries.
 
 To execute queries against the defined table, use `TableQuery`:
 
@@ -466,21 +468,45 @@ val insertSelect = TableQuery[User]
 
 ### ON DUPLICATE KEY UPDATE
 
-Using the ON DUPLICATE KEY UPDATE clause to update existing rows when a unique or primary key is duplicated:
+Using the ON DUPLICATE KEY UPDATE clause to update existing rows when a unique or primary key is duplicated. Passing columns updates them with the values of the row that was going to be inserted:
 
 ```scala mdoc:silent:nest
-val insert = TableQuery[User]
+val upsert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = new_user.`name`, `email` = new_user.`email`
+// MySQL:   INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          AS incoming ON DUPLICATE KEY UPDATE `name` = incoming.`name`, `email` = incoming.`email`
+// MariaDB: INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `email` = VALUES(`email`)
+```
 
-// When updating only specific columns
-val insertWithSpecificUpdate = TableQuery[User]
+To write the assignments yourself, pass a function of the table and `incoming`. The columns of the table are those of the existing row, and `incoming(column)` is the column of the row that was going to be inserted. The assignments can also use values:
+
+```scala mdoc:silent:nest
+val upsertWithAssignments = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
-  .onDuplicateKeyUpdate(_.name, "UpdatedName")
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = ?
+  .onDuplicateKeyUpdate((user, incoming) => (user.email := incoming(user.email), user.name := "UpdatedName"))
+// MySQL:   ... AS incoming ON DUPLICATE KEY UPDATE `email` = incoming.`email`, `name` = ?
+// MariaDB: ... ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `name` = ?
+```
+
+The row that was going to be inserted is written for the database of the entry point: MySQL 8.0.19 and later use a row alias (`AS incoming`), and MariaDB uses `VALUES(column)`. `INSERT ... SELECT` uses `VALUES(column)` for MySQL too, because it cannot have a row alias.
+
+### INSERT IGNORE and REPLACE
+
+`ignore` inserts with `INSERT IGNORE`, which skips the rows that would duplicate a unique or primary key instead of failing. `replace` and `replaceInto` take the values as `insert` and `insertInto` do, and replace the existing rows that the new rows would duplicate:
+
+```scala mdoc:silent:nest
+val insertIgnore = TableQuery[User].insert((9, "Alice", "alice@example.com")).ignore
+// INSERT IGNORE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replace = TableQuery[User].replace((9, "Alice", "alice@example.com"))
+// REPLACE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replaceInto = TableQuery[User]
+  .replaceInto(user => (user.id, user.name))
+  .values((9, "Alice"))
+// REPLACE INTO user (`id`, `name`) VALUES (?,?)
 ```
 
 ## UPDATE Statement

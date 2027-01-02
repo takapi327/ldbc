@@ -12,7 +12,7 @@ import ldbc.statement.formatter.Naming
 
 import ldbc.query.builder.{ Column, Table }
 
-import ldbc.schema.{ Table as SchemaTable, * }
+import ldbc.schema.mysql.{ Table as SchemaTable, * }
 
 given Naming = Naming.PASCAL
 

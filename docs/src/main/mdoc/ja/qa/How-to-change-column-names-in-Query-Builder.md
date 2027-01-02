@@ -30,7 +30,7 @@ println(query.statement)
 
 ```scala 3
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 case class User(id: Int, name: String, email: String) derives Table
 object User:

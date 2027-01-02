@@ -47,6 +47,7 @@ object SubqueryTable:
     column:   Column[TableQuery.Extract[A]],
     name:     String,
     params:   List[Parameter.Dynamic],
+    dialect:  Dialect,
     optional: () => TableQuery[A, O]
   ) extends TableQuery[A, O]:
     override private[ldbc] def toOption: TableQuery[A, O] = optional()
@@ -60,7 +61,8 @@ object SubqueryTable:
     statement: String,
     params:    List[Parameter.Dynamic],
     names:     List[String],
-    elements:  List[Column[?]]
+    elements:  List[Column[?]],
+    dialect:   Dialect
   ): TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
     if elements.length != names.length || elements.exists(_.values != 1) then
       throw new IllegalArgumentException(
@@ -79,12 +81,13 @@ object SubqueryTable:
     val opt   =
       OptionalTable[NamedTuple.NamedTuple[N, V]](alias, columns, names, row[NamedTuple.NamedTuple[N, V]](columns).opt)
     lazy val optional: Query[OptionalTable[NamedTuple.NamedTuple[N, V]], OptionalTable[NamedTuple.NamedTuple[N, V]]] =
-      Query(opt, opt.*, from, params, () => optional)
+      Query(opt, opt.*, from, params, dialect, () => optional)
     Query[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]](
       table,
       table.*,
       from,
       params,
+      dialect,
       () => optional.asInstanceOf[TableQuery[SubqueryTable[N, V], OptionalTable[NamedTuple.NamedTuple[N, V]]]]
     )
 

@@ -11,7 +11,7 @@ import io.circe.syntax.*
 
 import ldbc.statement.formatter.Naming
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.catseffect.{ *, given }
 import ldbc.mysql.MySQLDataSource

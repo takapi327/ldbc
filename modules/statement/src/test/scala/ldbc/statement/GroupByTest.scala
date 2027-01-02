@@ -17,7 +17,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[Int]("country_code"),
       "SELECT SUM(population) FROM cities GROUP BY country_code",
-      List()
+      List(),
+      Dialect.MySQL
     )
     assertEquals(groupBy.statement, "SELECT SUM(population) FROM cities GROUP BY country_code")
     assert(groupBy.params.isEmpty)
@@ -28,7 +29,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[String]("category"),
       "SELECT category, COUNT(*) FROM products GROUP BY category",
-      List()
+      List(),
+      Dialect.MySQL
     )
     val combined = groupBy ++ sql" ORDER BY COUNT(*) DESC"
     assertEquals(combined.statement, "SELECT category, COUNT(*) FROM products GROUP BY category ORDER BY COUNT(*) DESC")
@@ -40,7 +42,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[Int]("country_code"),
       "SELECT country_code, AVG(population) FROM cities GROUP BY country_code",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val having = groupBy.having(_ => Expression.Over("AVG(population)", List.empty, false, 1000000))
@@ -57,7 +60,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[Int]("department_id"),
       "SELECT department_id, SUM(salary) FROM employees GROUP BY department_id",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val limited = groupBy.limit(5)
@@ -71,7 +75,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[Int]("year"),
       "SELECT year, COUNT(*) FROM sales GROUP BY year",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val limitedWithOffset = groupBy.limit(10).offset(5)
@@ -85,7 +90,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[String]("product_category"),
       "SELECT product_category, SUM(revenue) FROM sales GROUP BY product_category",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val ordered = groupBy.orderBy(_ => OrderBy.Order.desc(Column[Double]("SUM(revenue)")))
@@ -102,7 +108,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[String]("region"),
       "SELECT region, COUNT(*) as customer_count FROM customers GROUP BY region",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val expression = Expression.Over("COUNT(*)", List.empty, false, 100)
@@ -125,7 +132,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       column,
       "SELECT dept_name, AVG(salary) FROM employees GROUP BY dept_name",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     assertEquals(groupBy.statement, "SELECT dept_name, AVG(salary) FROM employees GROUP BY dept_name")
@@ -136,7 +144,8 @@ class GroupByTest extends munit.FunSuite:
       Table(),
       Column[Int]("age_group"),
       "SELECT age_group, COUNT(*) FROM users GROUP BY age_group",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val minCount = 50

@@ -31,7 +31,8 @@ case class Select[A, B](
   table:     A,
   columns:   Column[B],
   statement: String,
-  params:    List[Parameter.Dynamic]
+  params:    List[Parameter.Dynamic],
+  dialect:   Dialect
 ) extends Query[A, B],
           OrderBy.Provider[A, B],
           Limit.QueryProvider[A, B]:
@@ -58,7 +59,8 @@ case class Select[A, B](
       table     = table,
       columns   = columns,
       statement = statement ++ s" WHERE ${ expression.statement }",
-      params    = params ++ expression.parameter
+      params    = params ++ expression.parameter,
+      dialect   = dialect
     )
 
   /**
@@ -81,7 +83,8 @@ case class Select[A, B](
           table     = table,
           columns   = columns,
           statement = statement ++ s" WHERE ${ expression.statement }",
-          params    = params ++ expression.parameter
+          params    = params ++ expression.parameter,
+          dialect   = dialect
         )
       case None =>
         Where.Q[A, B](
@@ -89,6 +92,7 @@ case class Select[A, B](
           columns   = columns,
           statement = statement,
           params    = params,
+          dialect   = dialect,
           isFirst   = true
         )
 
@@ -112,7 +116,8 @@ case class Select[A, B](
           table     = table,
           columns   = columns,
           statement = statement ++ s" WHERE ${ expression.statement }",
-          params    = params ++ expression.parameter
+          params    = params ++ expression.parameter,
+          dialect   = dialect
         )
       case None =>
         Where.Q[A, B](
@@ -120,6 +125,7 @@ case class Select[A, B](
           columns   = columns,
           statement = statement,
           params    = params,
+          dialect   = dialect,
           isFirst   = true
         )
 
@@ -141,5 +147,6 @@ case class Select[A, B](
       table     = table,
       columns   = columns,
       statement = statement ++ s" GROUP BY ${ conditions.toString }",
-      params    = params ++ conditions.parameters
+      params    = params ++ conditions.parameters,
+      dialect   = dialect
     )
