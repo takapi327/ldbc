@@ -11,12 +11,14 @@ import cats.effect.*
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 
+import ldbc.statement.TableQuery as AbstractTableQuery
+
+import ldbc.query.builder.Table
+
 import ldbc.catseffect.concurrentIO
 import ldbc.catseffect.Connector as MysqlConnector
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL as MysqlSSL
-import ldbc.query.builder.Table
-import ldbc.statement.TableQuery as AbstractTableQuery
 import ldbc.Connector
 
 /**
@@ -49,24 +51,25 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
   private val body = """{"theme": "東京", "size": 12, "tags": ["a", "b"]}"""
 
   private case class Result(
-    theme:        String,
-    size:         Int,
-    missing:      Option[String],
-    tags:         String,
-    large:        List[Long],
-    containsTag:  List[Long],
-    containsDoc:  List[Long],
-    hasTheme:     List[Long],
-    length:       Int,
-    tagsLength:   Int,
-    updated:      (String, Int, String, Option[String]),
-    raw:          String
+    theme:       String,
+    size:        Int,
+    missing:     Option[String],
+    tags:        String,
+    large:       List[Long],
+    containsTag: List[Long],
+    containsDoc: List[Long],
+    hasTheme:    List[Long],
+    length:      Int,
+    tagsLength:  Int,
+    updated:     (String, Int, String, Option[String]),
+    raw:         String
   )
 
   private def scenario(document: Query[Document]): DBIO[Result] =
     for
       _ <- sql"CREATE TEMPORARY TABLE document (id BIGINT PRIMARY KEY, body JSON NOT NULL, raw JSON NOT NULL)".update
-      _ <- sql"INSERT INTO document VALUES (1, $body, ${ """{"a": "x"}""" }), (2, ${ """{"theme": "dark", "size": 3}""" }, ${ "{}" })".update
+      _ <-
+        sql"INSERT INTO document VALUES (1, $body, ${ """{"a": "x"}""" }), (2, ${ """{"theme": "dark", "size": 3}""" }, ${ "{}" })".update
       theme       <- document.select(_.body.extract[String]("$.theme")).where(_.id === 1L).query.unsafe
       size        <- document.select(_.body.extract[Int]("$.size")).where(_.id === 1L).query.unsafe
       missing     <- document.select(_.body.extract[Option[String]]("$.missing")).where(_.id === 1L).query.unsafe
@@ -77,26 +80,40 @@ class JsonFunctionConnectionTest extends munit.CatsEffectSuite:
       hasTheme    <- document.select(_.id).where(_.body.containsPath("$.tags")).query.to[List]
       length      <- document.select(_.body.length).where(_.id === 1L).query.unsafe
       tagsLength  <- document.select(_.body.length("$.tags")).where(_.id === 1L).query.unsafe
-      _           <- document
-                       .update(d => d.body := d.body.set("$.theme", "light").set("$.size", 20).set("$.flag", true).remove("$.tags"))
-                       .where(_.id === 1L)
-                       .update
-      _           <- document.update(d => d.body := d.body.replace("$.missing", "ignored")).where(_.id === 1L).update
-      updated     <- document
-                       .select(d =>
-                         (
-                           d.body.extract[String]("$.theme"),
-                           d.body.extract[Int]("$.size"),
-                           d.body.extractJson[String]("$.flag"),
-                           d.body.extract[Option[String]]("$.tags")
-                         )
-                       )
-                       .where(_.id === 1L)
-                       .query
-                       .unsafe
-      _           <- document.update(d => d.raw := d.raw.asJson.set("$.a", "y")).where(_.id === 1L).update
-      raw         <- document.select(_.raw.asJson.extract[String]("$.a")).where(_.id === 1L).query.unsafe
-    yield Result(theme, size, missing, tags.replace(" ", ""), large, containsTag, containsDoc, hasTheme, length, tagsLength, updated, raw)
+      _           <-
+        document
+          .update(d => d.body := d.body.set("$.theme", "light").set("$.size", 20).set("$.flag", true).remove("$.tags"))
+          .where(_.id === 1L)
+          .update
+      _       <- document.update(d => d.body := d.body.replace("$.missing", "ignored")).where(_.id === 1L).update
+      updated <- document
+                   .select(d =>
+                     (
+                       d.body.extract[String]("$.theme"),
+                       d.body.extract[Int]("$.size"),
+                       d.body.extractJson[String]("$.flag"),
+                       d.body.extract[Option[String]]("$.tags")
+                     )
+                   )
+                   .where(_.id === 1L)
+                   .query
+                   .unsafe
+      _   <- document.update(d => d.raw := d.raw.asJson.set("$.a", "y")).where(_.id === 1L).update
+      raw <- document.select(_.raw.asJson.extract[String]("$.a")).where(_.id === 1L).query.unsafe
+    yield Result(
+      theme,
+      size,
+      missing,
+      tags.replace(" ", ""),
+      large,
+      containsTag,
+      containsDoc,
+      hasTheme,
+      length,
+      tagsLength,
+      updated,
+      raw
+    )
 
   private val expected = Result(
     theme       = "東京",

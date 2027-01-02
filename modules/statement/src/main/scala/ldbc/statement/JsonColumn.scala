@@ -8,8 +8,8 @@ package ldbc.statement
 
 import scala.annotation.unused
 
-import ldbc.dsl.Parameter
 import ldbc.dsl.codec.{ Codec, Decoder, Encoder }
+import ldbc.dsl.Parameter
 
 /**
  * Evidence that the values of `A` are stored as JSON documents, which gives the columns of `A` the JSON functions.
@@ -120,7 +120,10 @@ final class JsonColumn[A] private[statement] (column: Column[A]):
 
   /** Whether the value at `path` contains `candidate`, a JSON text: `JSON_CONTAINS(column, candidate, path)`. */
   def contains(candidate: String, path: String): Expression =
-    Expression.Function(s"JSON_CONTAINS($qualified, ?, ?)", column.parameters ++ parameter(candidate) ++ parameter(path))
+    Expression.Function(
+      s"JSON_CONTAINS($qualified, ?, ?)",
+      column.parameters ++ parameter(candidate) ++ parameter(path)
+    )
 
   /** Whether the document has a value at `path`: `JSON_CONTAINS_PATH(column, 'one', path)`. */
   def containsPath(path: String): Expression =

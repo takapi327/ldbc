@@ -7,6 +7,7 @@
 package ldbc.query.dialect
 
 import ldbc.dsl.codec.Codec
+
 import ldbc.query.builder.mysql.*
 
 class JsonFunctionTest extends munit.FunSuite:
@@ -43,7 +44,10 @@ class JsonFunctionTest extends munit.FunSuite:
 
   test("an extracted value can be compared in WHERE, after the parameters of the path") {
     val select = profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
-    assertEquals(select.statement, "SELECT profile.`id` FROM profile WHERE JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) > ?")
+    assertEquals(
+      select.statement,
+      "SELECT profile.`id` FROM profile WHERE JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) > ?"
+    )
     assertEquals(select.params.map(_.value), List("$.size", "10"))
   }
 
@@ -66,12 +70,19 @@ class JsonFunctionTest extends munit.FunSuite:
 
   test("length counts the elements of the document or of the value at a path") {
     assertEquals(profile.select(_.settings.length).statement, "SELECT JSON_LENGTH(profile.`settings`) FROM profile")
-    assertEquals(profile.select(_.settings.length("$.tags")).statement, "SELECT JSON_LENGTH(profile.`settings`, ?) FROM profile")
+    assertEquals(
+      profile.select(_.settings.length("$.tags")).statement,
+      "SELECT JSON_LENGTH(profile.`settings`, ?) FROM profile"
+    )
   }
 
   test("set, replace and remove update a part of the document") {
-    val update = profile.update(p => (p.settings := p.settings.set("$.theme", "dark"), p.backup := p.backup.remove("$.theme")))
-    assertEquals(update.statement, "UPDATE profile SET `settings` = JSON_SET(`settings`, ?, ?), `backup` = JSON_REMOVE(`backup`, ?)")
+    val update =
+      profile.update(p => (p.settings := p.settings.set("$.theme", "dark"), p.backup := p.backup.remove("$.theme")))
+    assertEquals(
+      update.statement,
+      "UPDATE profile SET `settings` = JSON_SET(`settings`, ?, ?), `backup` = JSON_REMOVE(`backup`, ?)"
+    )
     assertEquals(update.params.map(_.value), List("$.theme", "dark", "$.theme"))
     assertEquals(
       profile.update(p => p.settings := p.settings.replace("$.size", 14)).where(_.id === 1L).statement,
@@ -100,4 +111,3 @@ class JsonFunctionTest extends munit.FunSuite:
     assertEquals(update.statement, "UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)")
     assertEquals(update.params.map(_.value), List("$.theme", "dark", "$.tags"))
   }
-
