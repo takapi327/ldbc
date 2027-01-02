@@ -664,15 +664,23 @@ profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
 profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
 profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
 profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""", "$.tags")) // JSON_OVERLAPS(JSON_EXTRACT(profile.`settings`, ?), ?)
+profile.select(_.id).where(_.settings.memberOf("$.tags", "kotlin"))       // JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?), ?)
 
 // Updating a part of the document
 profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
 // UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+
+// Putting a JSON document, written with its Codec.Json, at a path
+profile.update(p => p.settings := p.settings.setJson("$.backup", Settings("light", 12)))
+// UPDATE profile SET `settings` = JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$'))
 ```
 
 - `extract` is `NULL` when the path is missing, so read a path that may be missing as an `Option`, such as `extract[Option[String]]`.
 - `set` adds the value when the path is missing, and `replace` only changes an existing value. Both take a scalar value: `String`, `Int`, `Long`, `Double`, `BigDecimal` or `Boolean`.
-- `contains` takes the candidate as a JSON text, so a string is written with its quotes, as `"\"kotlin\""`.
+- `setJson` and `replaceJson` take a value of a type with a `Codec.Json`, and store it as a JSON document, not as a string, through `JSON_EXTRACT(?, '$')`, which MySQL and MariaDB both accept.
+- `contains` and `overlaps` take the candidate as a JSON text, so a string is written with its quotes, as `"\"kotlin\""`.
+- `memberOf` checks whether a scalar value is an element of an array, as `MEMBER OF` of MySQL. MariaDB has no `MEMBER OF`, so it is written as `JSON_CONTAINS(column, JSON_ARRAY(?), path)`, which means the same on both. The value is given without quotes, and its type counts: `memberOf("$.ids", 2)` matches the number 2 but not the string `"2"`.
 - A `String` column that holds JSON gets the same functions with `asJson`: `profile.select(_.raw.asJson.extract[String]("$.a"))`.
 
 ## Advanced Query Examples
