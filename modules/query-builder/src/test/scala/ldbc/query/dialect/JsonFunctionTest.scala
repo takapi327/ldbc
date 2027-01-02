@@ -19,7 +19,9 @@ class JsonFunctionTest extends munit.FunSuite:
     text => """"theme"\s*:\s*"([^"]*)"""".r.findFirstMatchIn(text).map(m => Settings(m.group(1))).toRight("no theme")
   )
 
-  case class Profile(id: Long, settings: Settings, backup: Option[Settings], raw: String) derives Codec, Table
+  case class Profile(id: Long, settings: Settings, backup: Option[Settings], raw: String, note: Option[String])
+    derives Codec,
+            Table
 
   private val profile = TableQuery[Profile]
 
@@ -102,8 +104,16 @@ class JsonFunctionTest extends munit.FunSuite:
   }
 
   test("a column that is not stored as JSON has no JSON functions") {
-    assert(compileErrors("profile.select(_.raw.extract[String](\"$.a\"))").nonEmpty)
-    assert(compileErrors("profile.select(_.id.extract[String](\"$.a\"))").nonEmpty)
+    assert(
+      compileErrors("profile.select(_.raw.extract[String](\"$.a\"))")
+        .contains("value extract is not a member of ldbc.statement.Column[String]")
+    )
+    assert(
+      compileErrors("profile.select(_.id.extract[String](\"$.a\"))")
+        .contains("value extract is not a member of ldbc.statement.Column[Long]")
+    )
+    assertEquals(compileErrors("profile.select(_.settings.extract[String](\"$.a\"))"), "")
+    assertEquals(compileErrors("profile.select(_.backup.extract[String](\"$.a\"))"), "")
   }
 
   test("functions that update a part of the document can be chained") {
@@ -149,7 +159,14 @@ class JsonFunctionTest extends munit.FunSuite:
   }
 
   test("setJson takes only a value whose codec is a Codec.Json") {
-    assert(compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", 1L))").nonEmpty)
+    assert(
+      compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", 1L))")
+        .contains("No given instance of type ldbc.dsl.codec.Codec.Json[Long]")
+    )
+    assertEquals(
+      compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", Settings(\"dark\")))"),
+      ""
+    )
   }
 
   test("a Boolean is passed as the JSON text true or false, which both protocols store as a JSON boolean") {
@@ -163,4 +180,21 @@ class JsonFunctionTest extends munit.FunSuite:
       profile.select(_.id).where(_.settings.memberOf("$.flags", true)).statement,
       "SELECT profile.`id` FROM profile WHERE JSON_CONTAINS(profile.`settings`, JSON_ARRAY(JSON_EXTRACT(?, '$')), ?)"
     )
+  }
+
+  test("an optional String column that holds JSON gets the functions with asJson") {
+    assertEquals(
+      profile.select(_.note.asJson.extract[Option[String]]("$.a")).statement,
+      "SELECT JSON_UNQUOTE(JSON_EXTRACT(profile.`note`, ?)) FROM profile"
+    )
+    assertEquals(
+      profile.update(p => p.note := p.note.asJson.set("$.a", "y")).statement,
+      "UPDATE profile SET `note` = JSON_SET(`note`, ?, ?)"
+    )
+  }
+
+  test("remove takes several paths, in order") {
+    val update = profile.update(p => p.settings := p.settings.remove("$.a", "$.b", "$.c"))
+    assertEquals(update.statement, "UPDATE profile SET `settings` = JSON_REMOVE(`settings`, ?, ?, ?)")
+    assertEquals(update.params.map(_.value), List("$.a", "$.b", "$.c"))
   }

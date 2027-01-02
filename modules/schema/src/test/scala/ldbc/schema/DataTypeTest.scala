@@ -930,4 +930,8 @@ trait DataTypeTest extends munit.FunSuite:
     assert(
       compileErrors("""JSON[String]().DEFAULT("{}")""").contains("JSON cannot have a default value other than NULL.")
     )
+    assert(
+      compileErrors("""JSON[Option[String]]().DEFAULT(Some("{}"))""")
+        .contains("JSON cannot have a default value other than NULL.")
+    )
   }
