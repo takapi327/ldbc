@@ -103,14 +103,14 @@ class JsonFunctionTest extends munit.FunSuite:
     )
   }
 
-  test("a column that is not stored as JSON has no JSON functions") {
+  test("a column that is not stored as JSON reports that it has no JSON functions, and how to give them") {
     assert(
       compileErrors("profile.select(_.raw.extract[String](\"$.a\"))")
-        .contains("value extract is not a member of ldbc.statement.Column[String]")
+        .contains("The column of String has no JSON functions, because String is not stored as JSON.")
     )
     assert(
       compileErrors("profile.select(_.id.extract[String](\"$.a\"))")
-        .contains("value extract is not a member of ldbc.statement.Column[Long]")
+        .contains("The column of Long has no JSON functions, because Long is not stored as JSON.")
     )
     assertEquals(compileErrors("profile.select(_.settings.extract[String](\"$.a\"))"), "")
     assertEquals(compileErrors("profile.select(_.backup.extract[String](\"$.a\"))"), "")
@@ -161,7 +161,7 @@ class JsonFunctionTest extends munit.FunSuite:
   test("setJson takes only a value whose codec is a Codec.Json") {
     assert(
       compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", 1L))")
-        .contains("No given instance of type ldbc.dsl.codec.Codec.Json[Long]")
+        .contains("Long has no Codec.Json, so it cannot be stored as a JSON document.")
     )
     assertEquals(
       compileErrors("profile.update(p => p.settings := p.settings.setJson(\"$.a\", Settings(\"dark\")))"),

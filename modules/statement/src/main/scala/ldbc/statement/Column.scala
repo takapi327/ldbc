@@ -806,59 +806,69 @@ trait Column[A]:
 
 object Column extends TwiddleSyntax[Column]:
 
-  extension [A](column: Column[A])(using JsonDocument[A])
+  /**
+   * The JSON functions of a column, available when the values of the column are stored as JSON, which a given
+   * [[JsonDocument]] shows. They are on every column so that a column that is not stored as JSON reports how to give
+   * them, instead of reporting that they do not exist.
+   */
+  extension [A](column: Column[A])
 
     /** See [[JsonColumn.extract]]. */
-    def extract[T](path: String)(using Codec[T]): Column[T] = JsonColumn(column).extract[T](path)
+    def extract[T](path: String)(using JsonDocument[A], Codec[T]): Column[T] = JsonColumn(column).extract[T](path)
 
     /** See [[JsonColumn.extractJson]]. */
-    def extractJson[T](path: String)(using Codec[T]): Column[T] = JsonColumn(column).extractJson[T](path)
+    def extractJson[T](path: String)(using JsonDocument[A], Codec[T]): Column[T] =
+      JsonColumn(column).extractJson[T](path)
 
     /** See [[JsonColumn.length]]. */
-    def length: Column[Int] = JsonColumn(column).length
+    def length(using JsonDocument[A]): Column[Int] = JsonColumn(column).length
 
     /** See [[JsonColumn.length]]. */
-    def length(path: String): Column[Int] = JsonColumn(column).length(path)
+    def length(path: String)(using JsonDocument[A]): Column[Int] = JsonColumn(column).length(path)
 
     /** See [[JsonColumn.set]]. */
-    def set[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Column[A] =
+    def set[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Column[A] =
       JsonColumn(column).set(path, value)
 
     /** See [[JsonColumn.replace]]. */
-    def replace[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Column[A] =
+    def replace[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Column[A] =
       JsonColumn(column).replace(path, value)
 
     /** See [[JsonColumn.setJson]]. */
-    def setJson[V](path: String, value: V)(using Codec.Json[V]): Column[A] = JsonColumn(column).setJson(path, value)
+    def setJson[V](path: String, value: V)(using JsonDocument[A], Codec.Json[V]): Column[A] =
+      JsonColumn(column).setJson(path, value)
 
     /** See [[JsonColumn.replaceJson]]. */
-    def replaceJson[V](path: String, value: V)(using Codec.Json[V]): Column[A] =
+    def replaceJson[V](path: String, value: V)(using JsonDocument[A], Codec.Json[V]): Column[A] =
       JsonColumn(column).replaceJson(path, value)
 
     /** See [[JsonColumn.remove]]. */
-    def remove(path: String, paths: String*): Column[A] = JsonColumn(column).remove(path, paths*)
+    def remove(path: String, paths: String*)(using JsonDocument[A]): Column[A] = JsonColumn(column).remove(path, paths*)
 
     /** See [[JsonColumn.contains]]. */
-    def contains(candidate: String): Expression = JsonColumn(column).contains(candidate)
+    def contains(candidate: String)(using JsonDocument[A]): Expression = JsonColumn(column).contains(candidate)
 
     /** See [[JsonColumn.contains]]. */
-    def contains(candidate: String, path: String): Expression = JsonColumn(column).contains(candidate, path)
+    def contains(candidate: String, path: String)(using JsonDocument[A]): Expression =
+      JsonColumn(column).contains(candidate, path)
 
     /** See [[JsonColumn.overlaps]]. */
-    def overlaps(candidate: String): Expression = JsonColumn(column).overlaps(candidate)
+    def overlaps(candidate: String)(using JsonDocument[A]): Expression = JsonColumn(column).overlaps(candidate)
 
     /** See [[JsonColumn.overlaps]]. */
-    def overlaps(candidate: String, path: String): Expression = JsonColumn(column).overlaps(candidate, path)
+    def overlaps(candidate: String, path: String)(using JsonDocument[A]): Expression =
+      JsonColumn(column).overlaps(candidate, path)
 
     /** See [[JsonColumn.memberOf]]. */
-    def memberOf[V <: JsonColumn.Scalar](path: String, value: V)(using Encoder[V]): Expression =
+    def memberOf[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Expression =
       JsonColumn(column).memberOf(path, value)
 
     /** See [[JsonColumn.memberOf]]. */
-    def memberOf[V <: JsonColumn.Scalar](value: V)(using Encoder[V]): Expression = JsonColumn(column).memberOf(value)
+    def memberOf[V <: JsonColumn.Scalar](value: V)(using JsonDocument[A], Encoder[V]): Expression =
+      JsonColumn(column).memberOf(value)
 
     /** See [[JsonColumn.containsPath]]. */
-    def containsPath(path: String): Expression = JsonColumn(column).containsPath(path)
+    def containsPath(path: String)(using JsonDocument[A]): Expression = JsonColumn(column).containsPath(path)
 
   extension (column: Column[String])
 

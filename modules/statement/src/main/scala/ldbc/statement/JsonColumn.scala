@@ -6,7 +6,7 @@
 
 package ldbc.statement
 
-import scala.annotation.unused
+import scala.annotation.{ implicitNotFound, unused }
 
 import ldbc.dsl.codec.{ Codec, Decoder, Encoder }
 import ldbc.dsl.Parameter
@@ -17,6 +17,9 @@ import ldbc.dsl.Parameter
  * A type whose codec is a [[ldbc.dsl.codec.Codec.Json]], made with `Codec.json`, is stored as JSON, and so is an
  * `Option` of it. A `String` column that holds JSON gets the functions with `asJson`.
  */
+@implicitNotFound(
+  "The column of ${A} has no JSON functions, because ${A} is not stored as JSON. Give the codec of ${A} as a Codec.Json, made with Codec.json, or use asJson on a String column that holds JSON."
+)
 sealed trait JsonDocument[A]
 
 object JsonDocument:

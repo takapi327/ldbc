@@ -10,6 +10,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.*
 
+import scala.annotation.implicitNotFound
 import scala.compiletime.constValue
 import scala.deriving.Mirror
 import scala.reflect.Enum
@@ -129,6 +130,9 @@ object Codec extends TwiddleSyntax[Codec]:
           })
 
   /** A codec of a value stored as a JSON document, made with [[Codec.json]]. */
+  @implicitNotFound(
+    "${A} has no Codec.Json, so it cannot be stored as a JSON document. Give its codec as a Codec.Json, made with Codec.json."
+  )
   trait Json[A] extends Codec[A]
 
   inline def derivedEnum[E <: Enum](using mirror: Mirror.SumOf[E]): Codec[E] =
