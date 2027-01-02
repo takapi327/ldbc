@@ -14,7 +14,7 @@ class SchemaJsonColumnTest extends munit.FunSuite:
 
   case class Settings(theme: String)
 
-  given Codec[Settings] = Codec.json[Settings](
+  given Codec.Json[Settings] = Codec.json[Settings](
     settings => s"""{"theme": "${ settings.theme }"}""",
     text => """"theme"\s*:\s*"([^"]*)"""".r.findFirstMatchIn(text).map(m => Settings(m.group(1))).toRight("no theme")
   )

@@ -640,6 +640,41 @@ val delete = TableQuery[User]
 // DELETE FROM user WHERE id > ? LIMIT ?
 ```
 
+## JSON Functions
+
+A column of a type whose codec is a `Codec.Json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)), and an `Option` of it, has JSON functions. They are the functions that both MySQL and MariaDB have, and every path is sent as a parameter. A column of another type has no JSON functions, so calling one is a compile error.
+
+```scala 3
+case class Settings(theme: String, size: Int)
+given Codec.Json[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings) derives Table
+val profile = TableQuery[Profile]
+
+// The scalar value at a path, with the quotes of a string removed
+profile.select(_.settings.extract[String]("$.theme"))
+// SELECT JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) FROM profile
+
+// The JSON document at a path, read with the codec of the type
+profile.select(_.settings.extractJson[String]("$.tags"))
+// SELECT JSON_EXTRACT(profile.`settings`, ?) FROM profile
+
+// Conditions
+profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
+profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
+profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
+profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+
+// Updating a part of the document
+profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
+// UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+```
+
+- `extract` is `NULL` when the path is missing, so read a path that may be missing as an `Option`, such as `extract[Option[String]]`.
+- `set` adds the value when the path is missing, and `replace` only changes an existing value. Both take a scalar value: `String`, `Int`, `Long`, `Double`, `BigDecimal` or `Boolean`.
+- `contains` takes the candidate as a JSON text, so a string is written with its quotes, as `"\"kotlin\""`.
+- A `String` column that holds JSON gets the same functions with `asJson`: `profile.select(_.raw.asJson.extract[String]("$.a"))`.
+
 ## Advanced Query Examples
 
 ### Subqueries

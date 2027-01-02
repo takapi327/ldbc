@@ -177,13 +177,15 @@ import io.circe.syntax.*
 
 case class Settings(theme: String, fontSize: Int) derives io.circe.Codec
 
-given Codec[Settings] =
+given Codec.Json[Settings] =
   Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
 
 case class Profile(id: Long, settings: Settings, backup: Option[Settings])
 ```
 
 The document is written as its JSON text, and `Option[Settings]` is written and read as `NULL` for `None`. A document that the decoding function rejects, and an exception that either function throws, are reported as a decoding or encoding error, without the content of the document. A JSON document whose shape is not fixed can be read as a `String`.
+
+Declare the codec as a `Codec.Json`, as above, so that the query builder knows the value is stored as JSON and gives its columns the JSON functions (see [Query Builder](/en/tutorial/Query-Builder.md)).
 
 Each type has one `Codec`, so a case class stored as a JSON document uses `Codec.json`, and a case class read from the columns of a row uses `Codec.derived`. Use separate types when you need both for the same shape.
 

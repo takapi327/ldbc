@@ -640,6 +640,41 @@ val delete = TableQuery[User]
 // DELETE FROM user WHERE id > ? LIMIT ?
 ```
 
+## JSONの関数
+
+`Codec.Json`の型（[カスタムデータ型](/ja/tutorial/Custom-Data-Type.md)を参照）と、その`Option`の列には、JSONの関数が付きます。MySQLとMariaDBの両方にある関数で、パスはすべてパラメーターとして送ります。それ以外の型の列にはJSONの関数がないので、呼ぶとコンパイルエラーになります。
+
+```scala 3
+case class Settings(theme: String, size: Int)
+given Codec.Json[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings) derives Table
+val profile = TableQuery[Profile]
+
+// パスのスカラー値（文字列は引用符を外す）
+profile.select(_.settings.extract[String]("$.theme"))
+// SELECT JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) FROM profile
+
+// パスのJSONの文書（型のCodecで読む）
+profile.select(_.settings.extractJson[String]("$.tags"))
+// SELECT JSON_EXTRACT(profile.`settings`, ?) FROM profile
+
+// 条件
+profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
+profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
+profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
+profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+
+// 文書の一部の更新
+profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
+// UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+```
+
+- `extract`は、パスがないと`NULL`になります。ないかもしれないパスは、`extract[Option[String]]`のように`Option`で読んでください。
+- `set`はパスがなければ値を足し、`replace`は既存の値だけを変えます。どちらもスカラー値（`String`、`Int`、`Long`、`Double`、`BigDecimal`、`Boolean`）を受け取ります。
+- `contains`は候補をJSONのテキストとして受け取るので、文字列は`"\"kotlin\""`のように引用符を付けて書きます。
+- JSONを入れた`String`の列は、`asJson`で同じ関数を使えます：`profile.select(_.raw.asJson.extract[String]("$.a"))`。
+
 ## 高度なクエリ例
 
 ### サブクエリ

@@ -91,9 +91,12 @@ object Codec extends TwiddleSyntax[Codec]:
    *
    *   case class Settings(theme: String) derives io.circe.Codec
    *
-   *   given Codec[Settings] =
+   *   given Codec.Json[Settings] =
    *     Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
    * }}}
+   *
+   * Give the codec as a `Codec.Json`, as above, so that the query builders know the value is stored as JSON and give
+   * its columns the JSON functions, such as `extract`.
    *
    * A document that `decode` rejects, and an exception that `encode` or `decode` throws, are reported as a failure of
    * the codec, without the document. `decode` is not called for `NULL`, which is `None` for `Option[A]`.
@@ -103,10 +106,10 @@ object Codec extends TwiddleSyntax[Codec]:
    * @param decode
    *   Reads a value from a JSON text, or returns why the text is not a value.
    */
-  def json[A](encode: A => String, decode: String => Either[String, A]): Codec[A] =
+  def json[A](encode: A => String, decode: String => Either[String, A]): Codec.Json[A] =
     val write = encode
     val read  = decode
-    new Codec[A]:
+    new Codec.Json[A]:
       override def offset: Int = 1
 
       override def encode(value: A): Encoder.Encoded =
@@ -124,6 +127,9 @@ object Codec extends TwiddleSyntax[Codec]:
               catch case NonFatal(error) => Left(error.getMessage)
             decoded.leftMap(message => Decoder.Error(offset, s"Could not decode the JSON document: $message"))
           })
+
+  /** A codec of a value stored as a JSON document, made with [[Codec.json]]. */
+  trait Json[A] extends Codec[A]
 
   inline def derivedEnum[E <: Enum](using mirror: Mirror.SumOf[E]): Codec[E] =
     Codec[String].eimap { name =>
