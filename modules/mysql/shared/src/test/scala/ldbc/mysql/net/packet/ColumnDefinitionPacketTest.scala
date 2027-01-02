@@ -152,3 +152,30 @@ class ColumnDefinitionPacketTest extends FTestPlatform:
     assert(reconstructed.contains(ColumnDefinitionFlags.UNSIGNED_FLAG))
     assertEquals(reconstructed.toSet, flags.toSet)
   }
+
+  private def binaryColumn(columnType: ColumnDataType): ColumnDefinition41Packet =
+    ColumnDefinition41Packet(
+      catalog      = "def",
+      schema       = "test_db",
+      table        = "documents",
+      orgTable     = "documents",
+      name         = "value",
+      orgName      = "value",
+      length       = 12,
+      characterSet = 63,
+      columnLength = 4294967295L,
+      columnType   = columnType,
+      flags        = Seq(ColumnDefinitionFlags.BLOB_FLAG, ColumnDefinitionFlags.BINARY_FLAG),
+      decimals     = 0
+    )
+
+  test("a JSON column is read as UTF-8, although MySQL reports its charset as binary") {
+    assertEquals(binaryColumn(ColumnDataType.MYSQL_TYPE_JSON).charset, "UTF-8")
+  }
+
+  test("another column whose charset is binary keeps the charset of binary") {
+    assertEquals(
+      binaryColumn(ColumnDataType.MYSQL_TYPE_BLOB).charset,
+      CharsetMapping.getJavaCharsetFromCollationIndex(63)
+    )
+  }
