@@ -66,6 +66,9 @@ object Join:
 
     override def column: Column[Entity] = (left.column *: right.column).asInstanceOf[Column[Entity]]
 
+    /** A join is rendered in the dialect of its left table. */
+    override private[ldbc] def dialect: Dialect = left.dialect
+
     override def delete: Delete[AB] =
       val main =
         (left.asVector() ++ right.asVector()).headOption.getOrElse(throw new IllegalStateException("No table found."))

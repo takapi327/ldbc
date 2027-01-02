@@ -22,7 +22,7 @@ import ldbc.dsl.exception.*
 
 import ldbc.statement.functions.DateTime
 
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 import ldbc.connector.*
 
@@ -598,9 +598,11 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("If option is specified, an exception occurs if there are two or more data to be acquired.") {
-    interceptF[UnexpectedContinuation](
-      city.select(_.name).query.option.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedContinuation](
+        city.select(_.name).query.option.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
   }
 
   test(
@@ -613,9 +615,19 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("When nel is specified, an exception occurs if there is no data to be acquired.") {
-    interceptF[UnexpectedEnd](
-      city.select(_.name).where(_.id === 9999999).query.nel.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedEnd](
+        city.select(_.name).where(_.id === 9999999).query.nel.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
+  }
+
+  test("When unsafe is specified, an UnexpectedEnd with the statement occurs if there is no data to be acquired.") {
+    monad.map(
+      interceptF[UnexpectedEnd](
+        city.select(_.name).where(_.id === 9999999).query.unsafe.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM city")), error.getMessage))
   }
 
   test("A string argument of a function column is bound and evaluated by the server.") {
@@ -659,6 +671,84 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
     )
   }
 
+  test("A named tuple of columns selects a row whose values are accessed by name.") {
+    assertF(
+      monad.map(city.select(c => (id = c.id, name = c.name)).where(_.id _equals 1).query.unsafe.readOnly(connector))(
+        row => (row.id, row.name)
+      ),
+      (1, "Kabul")
+    )
+  }
+
+  test("A named tuple over a Left Join makes the missing side None, by column and by table.") {
+    val join = (city leftJoin governmentOffice).on((city, office) => city.id _equals office.cityId)
+    assertF(
+      monad.map(
+        join
+          .select((city, office) => (name = city.name, office = office.name, record = office))
+          .where((city, _) => city.name _equals "Osaka")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.name, row.office, row.record)),
+      ("Osaka", None, None)
+    )
+  }
+
+  test("A named tuple result can be mapped by name to a case class with as.") {
+    case class CityOffice(name: String, office: Option[String])
+
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((city, office) => (name = city.name, office = office.name))
+        .where((city, _) => city.name _equals "Tokyo")
+        .query
+        .as[CityOffice]
+        .unsafe
+        .readOnly(connector),
+      CityOffice("Tokyo", Some("Tokyo Metropolitan Government"))
+    )
+  }
+
+  test("A subquery joined as a table returns its aggregated values by name.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    assertF(
+      monad.flatMap(
+        country
+          .join(stats)
+          .on((country, stats) => country.code _equals stats.code)
+          .select((country, stats) => (name = country.name, cities = stats.cities))
+          .where((country, _) => country.code _equals "JPN")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row =>
+        monad.map(city.select(_.id.count).where(_.countryCode _equals "JPN").query.unsafe.readOnly(connector))(count =>
+          (row.name, row.cities == count)
+        )
+      ),
+      ("Japan", true)
+    )
+  }
+
+  test("A subquery on the optional side of a Left Join is None when it has no row.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    assertF(
+      monad.map(
+        country
+          .leftJoin(stats)
+          .on((country, stats) => country.code _equals stats.code)
+          .select((country, stats) => (name = country.name, cities = stats.cities))
+          .where((country, _) => country.code _equals "ATA")
+          .query
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.name, row.cities)),
+      ("Antarctica", None)
+    )
+  }
+
   test("An optional column on the optional side of a Left Join is a single Option.") {
     val join = (city leftJoin governmentOffice).on((city, office) => city.id _equals office.cityId)
     for
@@ -689,5 +779,54 @@ trait TableQuerySelectConnectionTest[F[_]] extends DatabaseSuite[F]:
         .unsafe
         .readOnly(connector),
       Some(GovernmentOffice(1, 1, "Test", None))
+    )
+  }
+
+  test("A whole subquery on the optional side of a Left Join is None without a row and Some with one.") {
+    val stats = city.select(c => (code = c.countryCode, cities = c.id.count)).groupBy(_.countryCode).asTable("stats")
+    val join  = country.leftJoin(stats).on((country, stats) => country.code _equals stats.code)
+    for
+      antarctica <- join
+                      .select((country, stats) => (name = country.name, stats = stats))
+                      .where((country, _) => country.code _equals "ATA")
+                      .query
+                      .unsafe
+                      .readOnly(connector)
+      japan <- join
+                 .select((country, stats) => (name = country.name, stats = stats))
+                 .where((country, _) => country.code _equals "JPN")
+                 .query
+                 .unsafe
+                 .readOnly(connector)
+      count <- city.select(_.id.count).where(_.countryCode _equals "JPN").query.unsafe.readOnly(connector)
+    yield
+      assertEquals(antarctica.stats, None)
+      assertEquals(japan.stats.map(stats => (stats.code, stats.cities)), Some(("JPN", count)))
+  }
+
+  test("An optional column on the optional side of a Left Join is None when its row exists and its value is NULL.") {
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((_, office) => office.establishmentDate)
+        .where((city, _) => city.id _equals 1)
+        .query
+        .unsafe
+        .readOnly(connector),
+      None
+    )
+  }
+
+  test("An arithmetic expression with a value filters rows in a where clause.") {
+    for
+      doubled <- city.select(_.id.count).where(c => c.population * 2 > 3_000_000).query.unsafe.readOnly(connector)
+      direct  <- city.select(_.id.count).where(_.population > 1_500_000).query.unsafe.readOnly(connector)
+    yield assertEquals(doubled, direct)
+  }
+
+  test("A named tuple of one element selects one value by name.") {
+    assertF(
+      monad.map(city.select(c => (name = c.name)).where(_.id _equals 1).query.unsafe.readOnly(connector))(_.name),
+      "Kabul"
     )
   }

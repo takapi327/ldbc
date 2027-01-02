@@ -35,7 +35,7 @@ ldbcでは、ケースクラスを使用してテーブルを表現し、クエ�
 
 ```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 // テーブル定義
 case class User(id: Int, name: String, email: String) derives Table
@@ -44,6 +44,8 @@ object User:
 ```
 
 `Table`トレイトは`derives`キーワードを使って自動的に導出します。これによって、クラスのプロパティがデータベースのカラムとして扱われます。
+
+`ldbc.query.builder.mysql`は、MySQL 8.0.19以降向けのクエリを組み立てます。MariaDBや、8.0.19より前のMySQLを使う場合は、代わりに`ldbc.query.builder.mariadb.*`をimportしてください。テーブルのクエリは、JOINやサブクエリも含めて、そのテーブルを作った入口のデータベース向けに組み立てられます。
 
 定義したテーブルに対してクエリを実行するには、`TableQuery`を使用します：
 
@@ -105,6 +107,31 @@ val select = TableQuery[User].select(_.id)
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
+```
+
+カラムに名前を付けたい場合は、名前付きタプル（named tuple）を返します。名前は、カラムの別名と結果の項目名になります。
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (id = user.id, name = user.name))
+// SELECT id AS `id`, name AS `name` FROM user
+// Select[?, (id: Int, name: String)]
+```
+
+名前付きタプルの結果は、`as` でケースクラスに変換できます。フィールドの名前と型が名前付きタプルと一致している必要があるので、同じ型の2つのカラムを逆の順番で選んだ場合は、コンパイルエラーになります。
+
+```scala mdoc:silent:nest
+case class UserName(id: Int, name: String)
+
+val query = TableQuery[User].select(user => (id = user.id, name = user.name)).query.as[UserName]
+// Query[UserName]
+```
+
+普通のタプルも使え、その場合は普通のタプルを返します。
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (user.id, user.name))
+// SELECT id, name FROM user
+// Select[?, (Int, String)]
 ```
 
 全てのカラムを取得したい場合：
@@ -287,6 +314,16 @@ val leftJoin = userTable
 // orderテーブルからのデータがNULLになる可能性があるため
 ```
 
+名前付きタプルでも、右側のテーブルのカラムは同じように `Option` になり、テーブル全体は `Option` のモデルになります。
+
+```scala mdoc:silent:nest
+val leftJoin = userTable
+  .leftJoin(orderTable)
+  .on((user, order) => user.id === order.userId)
+  .select((user, order) => (name = user.name, quantity = order.quantity, order = order))
+// 返り値の型は (name: String, quantity: Option[Int], order: Option[Order]) になる
+```
+
 ### 右外部結合（RIGHT JOIN）
 
 右側のテーブルのすべての行と、左側のテーブルの一致する行を取得します。一致する行がない場合、左側のカラムはNULLになります：
@@ -322,6 +359,28 @@ val multiJoin = productTable
 // 返り値の型は (Option[String], Option[Int], String) になる
 // rightJoinを使用しているため、product, orderテーブルからのデータがNULLになる可能性がある
 ```
+
+### サブクエリの結合
+
+名前付きタプルを選ぶクエリは、`asTable` でテーブルとして使えます。カラムは名前付きタプルの名前になるので、サブクエリも、ほかのテーブルと同じように結合・絞り込み・選択できます。
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// 返り値の型は (name: String, orders: Int) になる
+```
+
+名前付きタプルの各要素は、1 つのカラムである必要があります。左外部結合の右側では、サブクエリのカラムは `Option` になります。
 
 ## INSERT文
 
@@ -367,6 +426,15 @@ val multiInsert = TableQuery[User]
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
+カラムを名前付きタプルで指定すると、値も名前付きタプルで渡し、名前でカラムと対応させます。名前の順番が違う値はコンパイルエラーになるので、同じ型の2つのカラムを取り違えることがありません。
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
+```
+
 ### モデルオブジェクトを使用（`+=`と`++=`演算子）
 
 ```scala mdoc:silent:nest
@@ -400,21 +468,45 @@ val insertSelect = TableQuery[User]
 
 ### ON DUPLICATE KEY UPDATE
 
-ユニークキーまたはプライマリーキーが重複した場合に既存の行を更新するON DUPLICATE KEY UPDATE句の使用：
+ユニークキーまたはプライマリーキーが重複した場合に既存の行を更新するON DUPLICATE KEY UPDATE句の使用。カラムを渡すと、挿入しようとした行の値でそのカラムを更新します：
 
 ```scala mdoc:silent:nest
-val insert = TableQuery[User]
+val upsert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = new_user.`name`, `email` = new_user.`email`
+// MySQL:   INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          AS incoming ON DUPLICATE KEY UPDATE `name` = incoming.`name`, `email` = incoming.`email`
+// MariaDB: INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `email` = VALUES(`email`)
+```
 
-// 特定のカラムのみを更新する場合
-val insertWithSpecificUpdate = TableQuery[User]
+代入を自分で書く場合は、テーブルと`incoming`を受け取る関数を渡します。テーブルのカラムは既存の行のカラムで、`incoming(カラム)`は挿入しようとした行のカラムです。代入には値も使えます：
+
+```scala mdoc:silent:nest
+val upsertWithAssignments = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
-  .onDuplicateKeyUpdate(_.name, "UpdatedName")
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = ?
+  .onDuplicateKeyUpdate((user, incoming) => (user.email := incoming(user.email), user.name := "UpdatedName"))
+// MySQL:   ... AS incoming ON DUPLICATE KEY UPDATE `email` = incoming.`email`, `name` = ?
+// MariaDB: ... ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `name` = ?
+```
+
+挿入しようとした行は、入口のデータベースに合わせて書かれます。MySQL 8.0.19以降は行の別名（`AS incoming`）を、MariaDBは`VALUES(カラム)`を使います。`INSERT ... SELECT`は行の別名を持てないため、MySQLでも`VALUES(カラム)`を使います。
+
+### INSERT IGNOREとREPLACE
+
+`ignore`は`INSERT IGNORE`で挿入し、ユニークキーまたはプライマリーキーが重複する行を、失敗させずに飛ばします。`replace`と`replaceInto`は、`insert`と`insertInto`と同じ形で値を受け取り、新しい行と重複する既存の行を置き換えます：
+
+```scala mdoc:silent:nest
+val insertIgnore = TableQuery[User].insert((9, "Alice", "alice@example.com")).ignore
+// INSERT IGNORE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replace = TableQuery[User].replace((9, "Alice", "alice@example.com"))
+// REPLACE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replaceInto = TableQuery[User]
+  .replaceInto(user => (user.id, user.name))
+  .values((9, "Alice"))
+// REPLACE INTO user (`id`, `name`) VALUES (?,?)
 ```
 
 ## UPDATE文
@@ -434,6 +526,38 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
+```
+
+カラムと値は、名前付きタプルで指定して、名前で対応させることもできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+### 式による更新
+
+カラムを、そのカラム自身の値を使った式などで更新するには、`:=` で代入します。値も同じように代入でき、複数の代入はタプルで並べます。
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`、`-`、`*`、`/` は、カラムと値を組み合わせます。値はパラメーターとしてバインドされます。これらは `select` や `where` でも使えます。代入は、`set` で更新にあとから足すこともできます。
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
 ```
 
 ### 条件付き更新（特定のカラムの更新を条件によってスキップ）
@@ -515,6 +639,49 @@ val delete = TableQuery[User]
   .limit(5)
 // DELETE FROM user WHERE id > ? LIMIT ?
 ```
+
+## JSONの関数
+
+`Codec.Json`の型（[カスタムデータ型](/ja/tutorial/Custom-Data-Type.md)を参照）と、その`Option`の列には、JSONの関数が付きます。MySQLとMariaDBの両方にある関数で、パスはすべてパラメーターとして送ります。それ以外の型の列にはJSONの関数がないので、呼ぶとコンパイルエラーになります。
+
+```scala 3
+case class Settings(theme: String, size: Int)
+given Codec.Json[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings) derives Table
+val profile = TableQuery[Profile]
+
+// パスのスカラー値（文字列は引用符を外す）
+profile.select(_.settings.extract[String]("$.theme"))
+// SELECT JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) FROM profile
+
+// パスのJSONの文書（型のCodecで読む）
+profile.select(_.settings.extractJson[String]("$.tags"))
+// SELECT JSON_EXTRACT(profile.`settings`, ?) FROM profile
+
+// 条件
+profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
+profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
+profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
+profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""", "$.tags")) // JSON_OVERLAPS(JSON_EXTRACT(profile.`settings`, ?), ?)
+profile.select(_.id).where(_.settings.memberOf("$.tags", "kotlin"))       // JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?), ?)
+
+// 文書の一部の更新
+profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
+// UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+
+// Codec.JsonでJSONにした文書をパスに入れる
+profile.update(p => p.settings := p.settings.setJson("$.backup", Settings("light", 12)))
+// UPDATE profile SET `settings` = JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$'))
+```
+
+- `extract`は、パスがないと`NULL`になります。ないかもしれないパスは、`extract[Option[String]]`のように`Option`で読んでください。
+- `set`はパスがなければ値を足し、`replace`は既存の値だけを変えます。どちらもスカラー値（`String`、`Int`、`Long`、`Double`、`BigDecimal`、`Boolean`）を受け取ります。
+- `setJson`と`replaceJson`は`Codec.Json`の型の値を受け取り、`JSON_EXTRACT(?, '$')`を通して、文字列ではなくJSONの文書として保存します。MySQLとMariaDBの両方で使える書き方です。
+- `contains`と`overlaps`は候補をJSONのテキストとして受け取るので、文字列は`"\"kotlin\""`のように引用符を付けて書きます。
+- `memberOf`は、スカラー値が配列の要素かどうかを調べます（MySQLの`MEMBER OF`と同じ）。MariaDBには`MEMBER OF`がないため、両方で同じ意味になる`JSON_CONTAINS(列, JSON_ARRAY(?), パス)`として書きます。値は引用符なしで渡し、型も区別します。`memberOf("$.ids", 2)`は数値の2には一致しますが、文字列の`"2"`には一致しません。
+- JSONを入れた`String`の列は、`asJson`で同じ関数を使えます：`profile.select(_.raw.asJson.extract[String]("$.a"))`。
 
 ## 高度なクエリ例
 

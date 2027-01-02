@@ -28,6 +28,42 @@ Here are the main types of exceptions you might encounter when using ldbc:
    - Foreign key constraint violations
    - Timeouts
 3. **Type Conversion Errors**: When database results can't be converted to the expected type (e.g., `ldbc.dsl.exception.DecodeFailureException`)
+4. **Row Count Errors**: When the number of rows doesn't match what the query expects
+   - `ldbc.dsl.exception.UnexpectedEnd`: no rows were returned to `unsafe` or `nel`
+   - `ldbc.dsl.exception.UnexpectedContinuation`: more than one row was returned to `option`
+
+The exceptions raised by the DSL (`DecodeFailureException`, `UnexpectedEnd` and `UnexpectedContinuation`) carry the SQL statement that failed in `sql`, and show it in the message. The statement is the one with `?` placeholders; bound values are never included.
+
+### Exception messages
+
+Exception messages are plain text, so that they stay readable in CI output and log collectors. To render them with an emoji margin and ANSI colours instead, set the `ldbc.exception.decorate` system property to `true`:
+
+```shell
+sbt -Dldbc.exception.decorate=true run
+```
+
+### Where the failure came from
+
+A DBIO is built in one place and run later by the connector, so the stack trace of a failure shows only ldbc's internals. To point back at your code, ldbc records two call sites on every failure, captured at compile time:
+
+- where the query was built: `to`, `unsafe`, `option`, `nel`, `update`, `returning` or `stream`
+- where it was run: `execute`, `readOnly`, `commit`, `rollback` or `transaction`
+
+The ZIO `stream(connector)` both builds and runs the stream, so it records a single call site, which also covers a failure to acquire the connection.
+
+They are attached to the failure as suppressed `ldbc.dsl.exception.CallSiteTrace` exceptions, so the type of the failure does not change and the printed stack trace links to your code:
+
+```text
+ldbc.sql.SQLSyntaxErrorException: Table 'example.no_such_table' doesn't exist
+	at ldbc.mysql.net.packet.response.ERRPacket.toException(ERRPacket.scala:144)
+	...
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: unsafe was called at UserRepository.scala:12
+		at com.example.UserRepository$.findName(UserRepository.scala:12)
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: readOnly was called at UserService.scala:20
+		at com.example.UserService.run(UserService.scala:20)
+```
+
+The call sites can also be read from code, through `getSuppressed` and the `label` and `site` of each `CallSiteTrace`. Failures raised before the DBIO starts, such as a refused connection or a pool timeout, carry no call site.
 
 ## Basic Usage of Error Handling
 

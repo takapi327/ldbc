@@ -29,9 +29,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -57,9 +57,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -85,9 +85,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -115,9 +115,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -143,9 +143,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -171,9 +171,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")
@@ -199,9 +199,9 @@ object DataTypeColumnMacros:
     @scala.annotation.tailrec()
     def enclosingTerm(sym: Symbol): Symbol =
       sym match
-        case _ if sym.flags is Flags.Macro => enclosingTerm(sym.owner)
-        case _ if !sym.isTerm              => enclosingTerm(sym.owner)
-        case _                             => sym
+        case _ if sym.flags.is(Flags.Macro) => enclosingTerm(sym.owner)
+        case _ if !sym.isTerm               => enclosingTerm(sym.owner)
+        case _                              => sym
 
     val codec = Expr.summon[Codec[A]].getOrElse {
       report.errorAndAbort(s"Codec for type $tpe not found")

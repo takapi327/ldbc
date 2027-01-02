@@ -284,6 +284,7 @@ object Where:
     columns:   Column[B],
     statement: String,
     params:    List[Parameter.Dynamic],
+    dialect:   Dialect,
     isFirst:   Boolean = false
   ) extends Where[A],
             Query[A, B],
@@ -323,7 +324,8 @@ object Where:
         table     = table,
         columns   = columns,
         statement = statement ++ s" GROUP BY ${ conditions.alias.getOrElse(conditions.name) }",
-        params    = params ++ conditions.parameters
+        params    = params ++ conditions.parameters,
+        dialect   = dialect
       )
 
   /**

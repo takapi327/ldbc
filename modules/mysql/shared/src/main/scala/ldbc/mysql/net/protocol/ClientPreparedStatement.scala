@@ -9,7 +9,6 @@ package ldbc.mysql.net.protocol
 import scala.collection.immutable.{ ListMap, SortedMap }
 
 import ldbc.sql.{ ResultSet, Statement }
-import ldbc.sql.Attribute
 import ldbc.sql.SQLException
 
 import ldbc.effect.{ Concurrent, Ref }

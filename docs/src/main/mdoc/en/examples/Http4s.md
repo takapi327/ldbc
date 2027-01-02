@@ -26,7 +26,7 @@ import org.http4s.dsl.io.*
 import org.http4s.circe.CirceEntityEncoder.*
 import org.http4s.ember.server.EmberServerBuilder
 import ldbc.dsl.*
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL
 import ldbc.catseffect.{ *, given }

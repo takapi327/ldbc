@@ -35,7 +35,7 @@ In ldbc, we use case classes to represent tables and build queries. Let's start 
 
 ```scala mdoc:silent:nest
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 // Table definition
 case class User(id: Int, name: String, email: String) derives Table
@@ -44,6 +44,8 @@ object User:
 ```
 
 The `Table` trait is automatically derived using the `derives` keyword. This allows the class properties to be treated as database columns.
+
+`ldbc.query.builder.mysql` builds queries for MySQL 8.0.19 or later. For MariaDB, or for MySQL before 8.0.19, import `ldbc.query.builder.mariadb.*` instead. The queries of a table are built for the database of the entry point that created it, including joins and subqueries.
 
 To execute queries against the defined table, use `TableQuery`:
 
@@ -105,6 +107,31 @@ To retrieve multiple columns, use the `*:` operator:
 ```scala mdoc:silent:nest
 val select = TableQuery[User].select(user => user.id *: user.name)
 // SELECT id, name FROM user
+```
+
+To give each column a name, return a named tuple. The names become the column aliases and the names of the result:
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (id = user.id, name = user.name))
+// SELECT id AS `id`, name AS `name` FROM user
+// Select[?, (id: Int, name: String)]
+```
+
+A named tuple result can be mapped to a case class with `as`. The names and types of the fields must match those of the named tuple, so selecting two columns of the same type in the wrong order does not compile:
+
+```scala mdoc:silent:nest
+case class UserName(id: Int, name: String)
+
+val query = TableQuery[User].select(user => (id = user.id, name = user.name)).query.as[UserName]
+// Query[UserName]
+```
+
+A plain tuple works too, and returns a plain tuple:
+
+```scala mdoc:silent:nest
+val select = TableQuery[User].select(user => (user.id, user.name))
+// SELECT id, name FROM user
+// Select[?, (Int, String)]
 ```
 
 To retrieve all columns:
@@ -287,6 +314,16 @@ val leftJoin = userTable
 // since data from the order table might be NULL
 ```
 
+With a named tuple, the columns of the right table are optional in the same way, and a whole table becomes an optional model:
+
+```scala mdoc:silent:nest
+val leftJoin = userTable
+  .leftJoin(orderTable)
+  .on((user, order) => user.id === order.userId)
+  .select((user, order) => (name = user.name, quantity = order.quantity, order = order))
+// The return type is (name: String, quantity: Option[Int], order: Option[Order])
+```
+
 ### Right Join
 
 Retrieves all rows from the right table and matching rows from the left table. If no match, the left columns will be NULL:
@@ -322,6 +359,28 @@ val multiJoin = productTable
 // The return type is (Option[String], Option[Int], String)
 // because rightJoin is used, data from product and order tables might be NULL
 ```
+
+### Joining a Subquery
+
+A query that selects a named tuple can be used as a table with `asTable`. Its columns are the names of the named tuple, so the subquery is joined, filtered and selected like any other table:
+
+```scala mdoc:silent:nest
+val orderCounts = orderTable
+  .select(order => (userId = order.userId, orders = order.id.count))
+  .groupBy(_.userId)
+  .asTable("order_counts")
+
+val usersWithOrders = userTable
+  .join(orderCounts)
+  .on((user, counts) => user.id === counts.userId)
+  .select((user, counts) => (name = user.name, orders = counts.orders))
+// SELECT user.`name` AS `name`, order_counts.`orders` AS `orders` FROM user
+//   JOIN (SELECT order.`user_id` AS `userId`, COUNT(order.`id`) AS `orders` FROM order GROUP BY `user_id`) AS order_counts
+//   ON user.`id` = order_counts.`userId`
+// The return type is (name: String, orders: Int)
+```
+
+Each element of the named tuple must be a single column. On the optional side of a left join, the columns of the subquery are optional.
 
 ## INSERT Statement
 
@@ -367,6 +426,15 @@ val multiInsert = TableQuery[User]
 // INSERT INTO user (`name`, `email`) VALUES(?, ?), (?, ?)
 ```
 
+With a named tuple of columns, the values are given as a named tuple and matched to the columns by name. Values whose names are in a different order do not compile, so two columns of the same type cannot be swapped by mistake:
+
+```scala mdoc:silent:nest
+val insert = TableQuery[User]
+  .insertInto(user => (name = user.name, email = user.email))
+  .values((name = "Alice", email = "alice@example.com"))
+// INSERT INTO user (`name`, `email`) VALUES(?, ?)
+```
+
 ### Using Model Objects (with `+=` and `++=` Operators)
 
 ```scala mdoc:silent:nest
@@ -400,21 +468,45 @@ val insertSelect = TableQuery[User]
 
 ### ON DUPLICATE KEY UPDATE
 
-Using the ON DUPLICATE KEY UPDATE clause to update existing rows when a unique or primary key is duplicated:
+Using the ON DUPLICATE KEY UPDATE clause to update existing rows when a unique or primary key is duplicated. Passing columns updates them with the values of the row that was going to be inserted:
 
 ```scala mdoc:silent:nest
-val insert = TableQuery[User]
+val upsert = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
   .onDuplicateKeyUpdate(v => v.name *: v.email)
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = new_user.`name`, `email` = new_user.`email`
+// MySQL:   INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          AS incoming ON DUPLICATE KEY UPDATE `name` = incoming.`name`, `email` = incoming.`email`
+// MariaDB: INSERT INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+//          ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `email` = VALUES(`email`)
+```
 
-// When updating only specific columns
-val insertWithSpecificUpdate = TableQuery[User]
+To write the assignments yourself, pass a function of the table and `incoming`. The columns of the table are those of the existing row, and `incoming(column)` is the column of the row that was going to be inserted. The assignments can also use values:
+
+```scala mdoc:silent:nest
+val upsertWithAssignments = TableQuery[User]
   .insert((9, "Alice", "alice@example.com"))
-  .onDuplicateKeyUpdate(_.name, "UpdatedName")
-// INSERT INTO user (`id`, `name`, `email`) VALUES(?, ?, ?) 
-// AS new_user ON DUPLICATE KEY UPDATE `name` = ?
+  .onDuplicateKeyUpdate((user, incoming) => (user.email := incoming(user.email), user.name := "UpdatedName"))
+// MySQL:   ... AS incoming ON DUPLICATE KEY UPDATE `email` = incoming.`email`, `name` = ?
+// MariaDB: ... ON DUPLICATE KEY UPDATE `email` = VALUES(`email`), `name` = ?
+```
+
+The row that was going to be inserted is written for the database of the entry point: MySQL 8.0.19 and later use a row alias (`AS incoming`), and MariaDB uses `VALUES(column)`. `INSERT ... SELECT` uses `VALUES(column)` for MySQL too, because it cannot have a row alias.
+
+### INSERT IGNORE and REPLACE
+
+`ignore` inserts with `INSERT IGNORE`, which skips the rows that would duplicate a unique or primary key instead of failing. `replace` and `replaceInto` take the values as `insert` and `insertInto` do, and replace the existing rows that the new rows would duplicate:
+
+```scala mdoc:silent:nest
+val insertIgnore = TableQuery[User].insert((9, "Alice", "alice@example.com")).ignore
+// INSERT IGNORE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replace = TableQuery[User].replace((9, "Alice", "alice@example.com"))
+// REPLACE INTO user (`id`, `name`, `email`) VALUES (?,?,?)
+
+val replaceInto = TableQuery[User]
+  .replaceInto(user => (user.id, user.name))
+  .values((9, "Alice"))
+// REPLACE INTO user (`id`, `name`) VALUES (?,?)
 ```
 
 ## UPDATE Statement
@@ -434,6 +526,38 @@ val update = TableQuery[User].update(_.name)("UpdatedName")
 val update = TableQuery[User]
   .update(u => u.name *: u.email)(("UpdatedName", "updated-email@example.com"))
 // UPDATE user SET name = ?, email = ?
+```
+
+The columns and values can also be given as named tuples, matched by name:
+
+```scala mdoc:silent:nest
+val update = TableQuery[User]
+  .update(u => (name = u.name, email = u.email))((name = "UpdatedName", email = "updated-email@example.com"))
+// UPDATE user SET name = ?, email = ?
+```
+
+### Updating with Expressions
+
+To set a column to an expression, such as one of its own value, assign it with `:=`. A value is assigned in the same way, and several assignments are given as a tuple:
+
+```scala mdoc:silent:nest
+case class Product(id: Long, name: String, stock: Int) derives Table
+object Product:
+  given Codec[Product] = Codec.derived[Product]
+
+val update = TableQuery[Product]
+  .update(product => (product.stock := product.stock - 1, product.name := "Sold out soon"))
+  .where(_.id === 1L)
+// UPDATE product SET stock = stock - ?, name = ? WHERE product.id = ?
+```
+
+`+`, `-`, `*` and `/` combine a column with a value, which is bound as a parameter. They can also be used in `select` and `where`. An assignment can be added to an update with `set`:
+
+```scala mdoc:silent:nest
+val update = TableQuery[Product]
+  .update(_.name)("Restocked")
+  .set(product => product.stock := product.stock + 10)
+// UPDATE product SET name = ?, stock = stock + ?
 ```
 
 ### Conditional Updates (Skip Updating Specific Columns Based on Conditions)
@@ -515,6 +639,49 @@ val delete = TableQuery[User]
   .limit(5)
 // DELETE FROM user WHERE id > ? LIMIT ?
 ```
+
+## JSON Functions
+
+A column of a type whose codec is a `Codec.Json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)), and an `Option` of it, has JSON functions. They are the functions that both MySQL and MariaDB have, and every path is sent as a parameter. A column of another type has no JSON functions, so calling one is a compile error.
+
+```scala 3
+case class Settings(theme: String, size: Int)
+given Codec.Json[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings) derives Table
+val profile = TableQuery[Profile]
+
+// The scalar value at a path, with the quotes of a string removed
+profile.select(_.settings.extract[String]("$.theme"))
+// SELECT JSON_UNQUOTE(JSON_EXTRACT(profile.`settings`, ?)) FROM profile
+
+// The JSON document at a path, read with the codec of the type
+profile.select(_.settings.extractJson[String]("$.tags"))
+// SELECT JSON_EXTRACT(profile.`settings`, ?) FROM profile
+
+// Conditions
+profile.select(_.id).where(_.settings.extract[Int]("$.size") > 10)
+profile.select(_.id).where(_.settings.contains("\"kotlin\"", "$.tags"))   // JSON_CONTAINS(profile.`settings`, ?, ?)
+profile.select(_.id).where(_.settings.containsPath("$.tags"))             // JSON_CONTAINS_PATH(profile.`settings`, 'one', ?)
+profile.select(_.settings.length("$.tags"))                               // JSON_LENGTH(profile.`settings`, ?)
+profile.select(_.id).where(_.settings.overlaps("""["a", "b"]""", "$.tags")) // JSON_OVERLAPS(JSON_EXTRACT(profile.`settings`, ?), ?)
+profile.select(_.id).where(_.settings.memberOf("$.tags", "kotlin"))       // JSON_CONTAINS(profile.`settings`, JSON_ARRAY(?), ?)
+
+// Updating a part of the document
+profile.update(p => p.settings := p.settings.set("$.theme", "dark").remove("$.tags"))
+// UPDATE profile SET `settings` = JSON_REMOVE(JSON_SET(`settings`, ?, ?), ?)
+
+// Putting a JSON document, written with its Codec.Json, at a path
+profile.update(p => p.settings := p.settings.setJson("$.backup", Settings("light", 12)))
+// UPDATE profile SET `settings` = JSON_SET(`settings`, ?, JSON_EXTRACT(?, '$'))
+```
+
+- `extract` is `NULL` when the path is missing, so read a path that may be missing as an `Option`, such as `extract[Option[String]]`.
+- `set` adds the value when the path is missing, and `replace` only changes an existing value. Both take a scalar value: `String`, `Int`, `Long`, `Double`, `BigDecimal` or `Boolean`.
+- `setJson` and `replaceJson` take a value of a type with a `Codec.Json`, and store it as a JSON document, not as a string, through `JSON_EXTRACT(?, '$')`, which MySQL and MariaDB both accept.
+- `contains` and `overlaps` take the candidate as a JSON text, so a string is written with its quotes, as `"\"kotlin\""`.
+- `memberOf` checks whether a scalar value is an element of an array, as `MEMBER OF` of MySQL. MariaDB has no `MEMBER OF`, so it is written as `JSON_CONTAINS(column, JSON_ARRAY(?), path)`, which means the same on both. The value is given without quotes, and its type counts: `memberOf("$.ids", 2)` matches the number 2 but not the string `"2"`.
+- A `String` column that holds JSON gets the same functions with `asJson`: `profile.select(_.raw.asJson.extract[String]("$.a"))`.
 
 ## Advanced Query Examples
 

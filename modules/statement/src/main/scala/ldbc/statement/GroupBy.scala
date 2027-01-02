@@ -31,7 +31,8 @@ case class GroupBy[A, B](
   table:     A,
   columns:   Column[B],
   statement: String,
-  params:    List[Parameter.Dynamic]
+  params:    List[Parameter.Dynamic],
+  dialect:   Dialect
 ) extends Query[A, B],
           OrderBy.Provider[A, B],
           Limit.QueryProvider[A, B]:
@@ -61,5 +62,6 @@ case class GroupBy[A, B](
       table     = table,
       columns   = columns,
       statement = statement ++ s" HAVING ${ expression.statement }",
-      params    = params ++ expression.parameter
+      params    = params ++ expression.parameter,
+      dialect   = dialect
     )

@@ -15,7 +15,7 @@ import scala.reflect.Enum as ScalaEnum
 
 import ldbc.sql.Types
 
-import ldbc.schema.interpreter.ExtractOption
+import ldbc.statement.OptionalTable.Flatten
 
 /**
  * Trait for representing SQL DataType
@@ -72,8 +72,8 @@ sealed trait DataType[T]:
   protected def nullType: String = if isOptional then "NULL" else "NOT NULL"
 
   /** Methods for overriding the DataType type with the Option type. */
-  def toOption: DataType[Option[ExtractOption[T]]] =
-    new DataType[Option[ExtractOption[T]]]:
+  def toOption: DataType[Option[Flatten[T]]] =
+    new DataType[Option[Flatten[T]]]:
       override def typeName:    String  = self.typeName
       override def sqlType:     Int     = self.sqlType
       override def queryString: String  = s"$typeName $nullType" ++ default.fold("")(v => s" ${ v.queryString }")
@@ -119,8 +119,8 @@ object DataType:
 
     def collate: Option[Collate[T]]
 
-    override def toOption: DataType[Option[ExtractOption[T]]] =
-      new DataType[Option[ExtractOption[T]]]:
+    override def toOption: DataType[Option[Flatten[T]]] =
+      new DataType[Option[Flatten[T]]]:
         override def typeName:    String = self.typeName
         override def sqlType:     Int    = self.sqlType
         override def queryString: String =
@@ -1312,6 +1312,41 @@ object DataType:
       case _: Some[?] => error(s"$typeName cannot have a default value other than NULL.")
       case v          => this.copy(default = Some(Default.Value(v)))
 
+  /**
+   * Model for representing the JSON data type, which stores a JSON document.
+   *
+   * The Scala type is the value the document is read as, with the `Codec` of that type, such as one made with
+   * `Codec.json`, or `String` for the JSON text itself.
+   *
+   * @param isOptional
+   *   Value indicating whether DataType is null-allowed or not.
+   * @param default
+   *   SQL Default values
+   * @tparam T
+   *   Scala types that match SQL DataType
+   */
+  private[ldbc] case class Json[T](
+    isOptional: Boolean,
+    default:    Option[Default] = None
+  ) extends DataType[T]:
+
+    override def typeName: String = "JSON"
+
+    override def sqlType: Int = Types.LONGVARCHAR
+
+    override def queryString: String = s"$typeName $nullType" ++ default.fold("")(v => s" ${ v.queryString }")
+
+    /**
+     * Method for setting the default value of the column. A JSON column can only have NULL as its default value, as
+     * MySQL does not allow a literal default value for it.
+     *
+     * @param value
+     *   None, for NULL.
+     */
+    inline def DEFAULT(value: T): Json[T] = inline value match
+      case None => this.copy(default = Some(Default.Null))
+      case _    => error("JSON cannot have a default value other than NULL.")
+
   /** ===== List of Date Data Types ===== */
 
   /**
@@ -1605,7 +1640,7 @@ object DataType:
 
       override def default: Option[Default] = None
 
-      override def toOption: DataType[Option[ExtractOption[T]]] = throw new UnsupportedOperationException(
+      override def toOption: DataType[Option[Flatten[T]]] = throw new UnsupportedOperationException(
         "Serial type cannot be converted to Option"
       )
 

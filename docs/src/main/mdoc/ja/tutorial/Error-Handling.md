@@ -28,6 +28,42 @@ ldbcを使用する際に遭遇する可能性のある主な例外の種類は�
    - 外部キー制約違反
    - タイムアウト
 3. **型変換エラー**: データベースの結果を期待する型に変換できない場合（例：`ldbc.dsl.exception.DecodeFailureException`）
+4. **行数のエラー**: 返ってきた行の数が、クエリの期待と合わない場合
+   - `ldbc.dsl.exception.UnexpectedEnd`：`unsafe` や `nel` に対して、行が 1 つも返らなかった
+   - `ldbc.dsl.exception.UnexpectedContinuation`：`option` に対して、2 行以上が返った
+
+DSL が投げる例外（`DecodeFailureException`、`UnexpectedEnd`、`UnexpectedContinuation`）は、失敗した SQL を `sql` に持ち、メッセージにも表示します。表示するのは `?` のプレースホルダを含む文で、バインドした値は含みません。
+
+### 例外のメッセージ
+
+CI の出力やログの収集ツールでも読めるように、例外のメッセージはただのテキストです。絵文字と ANSI の色で装飾したい場合は、システムプロパティ `ldbc.exception.decorate` を `true` にします。
+
+```shell
+sbt -Dldbc.exception.decorate=true run
+```
+
+### 失敗した場所
+
+DBIO は、ある場所で組み立てられ、後でコネクタによって実行されます。そのため、失敗のスタックトレースには ldbc の内部しか出てきません。利用者のコードをたどれるように、ldbc はコンパイル時に取った 2 つの呼び出し位置を、すべての失敗に記録します。
+
+- クエリを作った場所：`to`、`unsafe`、`option`、`nel`、`update`、`returning`、`stream`
+- 実行した場所：`execute`、`readOnly`、`commit`、`rollback`、`transaction`
+
+ZIO の `stream(connector)` は、ストリームを作ることと実行することを兼ねるので、記録する呼び出し位置は 1 つです。この位置は、接続を取る段階の失敗にも付きます。
+
+呼び出し位置は、`ldbc.dsl.exception.CallSiteTrace` という suppressed の例外として付けます。失敗の例外の型は変わらず、出力されるスタックトレースから利用者のコードへたどれます。
+
+```text
+ldbc.sql.SQLSyntaxErrorException: Table 'example.no_such_table' doesn't exist
+	at ldbc.mysql.net.packet.response.ERRPacket.toException(ERRPacket.scala:144)
+	...
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: unsafe was called at UserRepository.scala:12
+		at com.example.UserRepository$.findName(UserRepository.scala:12)
+	Suppressed: ldbc.dsl.exception.CallSiteTrace: readOnly was called at UserService.scala:20
+		at com.example.UserService.run(UserService.scala:20)
+```
+
+コードからも、`getSuppressed` で取り出した各 `CallSiteTrace` の `label` と `site` で読めます。接続の拒否やプールのタイムアウトのように、DBIO が始まる前に起きた失敗には、呼び出し位置は付きません。
 
 ## エラー処理の基本的な使い方
 

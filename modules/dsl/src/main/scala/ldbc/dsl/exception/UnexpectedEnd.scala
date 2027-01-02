@@ -7,11 +7,13 @@
 package ldbc.dsl.exception
 
 class UnexpectedEnd(
-  message: String
+  message: String,
+  sql:     Option[String] = None
 ) extends LdbcException(
     message,
     None,
-    None
+    None,
+    sql
   ):
 
   override def title: String = "Unexpected End of ResultSet"

@@ -189,7 +189,7 @@ CREATE TABLE `products` (
 ```scala
 package com.example.db
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import java.time.LocalDateTime
 
@@ -222,6 +222,8 @@ object Product {
 ## 型のカスタマイズ
 
 自動生成されるコードの型を独自の型に変更したい場合は、YAMLファイルを使用してカスタマイズできます。
+
+`JSON`の列は、文書のJSONのテキストである`String`として生成されます。独自の型として読む場合は、ここでその型を指定し、その型の`Codec`を`Codec.json`などで用意してください（[カスタムデータ型](/ja/tutorial/Custom-Data-Type.md)を参照）。
 
 ### YAMLファイルの設定
 
@@ -288,7 +290,7 @@ trait ProductTypeMapping {
 ```scala
 package ldbc.generated.shop
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 import java.time.LocalDateTime
 import com.example.ProductCategory
 

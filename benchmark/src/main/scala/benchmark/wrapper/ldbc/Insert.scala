@@ -22,7 +22,7 @@ import cats.effect.unsafe.implicits.global
 import ldbc.dsl.codec.Codec
 import ldbc.dsl.SQL
 
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 import jdbc.connector.*
 

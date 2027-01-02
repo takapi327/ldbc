@@ -46,7 +46,7 @@ trait Encoder[A]:
       case Left(error)  => Encoder.Encoded.failure(error)
 
   /** `Encoder` is semigroupal: a pair of encoders make a encoder for a pair. */
-  def product[B](that: Encoder[B]): Encoder[(A, B)] = (value: (A, B)) => encode(value._1) product that.encode(value._2)
+  def product[B](that: Encoder[B]): Encoder[(A, B)] = (value: (A, B)) => encode(value._1).product(that.encode(value._2))
 
   /** Lift this `Decoder` into `Option`. */
   def opt: Encoder[Option[A]] = {
@@ -79,6 +79,10 @@ object Encoder extends TwiddleSyntax[Encoder]:
 
   given [A, B](using ea: Encoder[A], eb: Encoder[B]): Encoder[(A, B)] =
     ea.product(eb)
+
+  /** Encodes a named tuple as its values, in order. */
+  given [N <: Tuple, V <: Tuple](using encoder: Encoder[V]): Encoder[NamedTuple.NamedTuple[N, V]] =
+    encoder.contramap(_.toTuple)
 
   given [H, T <: Tuple](using eh: Encoder[H], et: Encoder[T]): Encoder[H *: T] =
     eh.product(et).contramap { case h *: t => (h, t) }

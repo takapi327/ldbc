@@ -18,7 +18,7 @@ import munit.*
 import ldbc.dsl.*
 import ldbc.dsl.exception.*
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.connector.*
 
@@ -644,5 +644,18 @@ trait TableSchemaSelectConnectionTest[F[_]] extends DatabaseSuite[F]:
         .unsafe
         .readOnly(connector),
       Some(GovernmentOffice(1, 1, "Test", None))
+    )
+  }
+
+  test("An optional column on the optional side of a Left Join is None when its row exists and its value is NULL.") {
+    assertF(
+      (city leftJoin governmentOffice)
+        .on((city, office) => city.id _equals office.cityId)
+        .select((_, office) => office.establishmentDate)
+        .where((city, _) => city.id _equals 1)
+        .query
+        .unsafe
+        .readOnly(connector),
+      None
     )
   }

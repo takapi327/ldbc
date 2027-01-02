@@ -17,8 +17,8 @@ import cats.effect.*
 import munit.CatsEffectSuite
 
 import ldbc.dsl.*
+import ldbc.dsl.codec.{ Codec, Decoder }
 import ldbc.dsl.codec.auto.generic.toSlowCompile.given
-import ldbc.dsl.codec.Codec
 import ldbc.dsl.exception.*
 
 import ldbc.connector.*
@@ -770,9 +770,11 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("If option is specified, an exception occurs if there are two or more data to be acquired.") {
-    interceptF[UnexpectedContinuation](
-      sql"SELECT Name FROM `city`".query[String].option.readOnly(connector)
-    )
+    monad.map(
+      interceptF[UnexpectedContinuation](
+        sql"SELECT Name FROM `city`".query[String].option.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
   }
 
   test(
@@ -785,7 +787,83 @@ trait SQLStringContextQueryTest[F[_]] extends DatabaseSuite[F]:
   }
 
   test("When nel is specified, an exception occurs if there is no data to be acquired.") {
-    interceptF[UnexpectedEnd](
-      sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
+    monad.map(
+      interceptF[UnexpectedEnd](
+        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].nel.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
+  }
+
+  test("When unsafe is specified, an UnexpectedEnd with the statement occurs if there is no data to be acquired.") {
+    monad.map(
+      interceptF[UnexpectedEnd](
+        sql"SELECT Name FROM `city` WHERE ID = 9999999".query[String].unsafe.readOnly(connector)
+      )
+    )(error => assert(error.sql.exists(_.contains("FROM `city`")), error.getMessage))
+  }
+
+  test("A failed query records where it was built and where it was run.") {
+    val here = summon[CallSite]
+    monad.map(
+      interceptF[Exception](
+        sql"SELECT Name FROM `no_such_table`".query[String].unsafe.readOnly(connector)
+      )
+    ) { error =>
+      val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
+      assertEquals(traces.map(_.label), List("unsafe", "readOnly"))
+      traces.foreach { trace =>
+        assertEquals(trace.site.file, "SQLStringContextQueryTest.scala")
+        assertEquals(trace.site.line, here.line + 3)
+      }
+    }
+  }
+
+  test("A failed statement in a transaction records where it was built and where it was run.") {
+    val here = summon[CallSite]
+    monad.map(
+      interceptF[Exception](
+        sql"INSERT INTO `no_such_table` VALUES (1)".update.transaction(connector)
+      )
+    ) { error =>
+      val traces = error.getSuppressed.toList.collect { case trace: CallSiteTrace => trace }
+      assertEquals(traces.map(_.label), List("update", "transaction"))
+      traces.foreach(trace => assertEquals(trace.site.line, here.line + 3))
+    }
+  }
+
+  test("A query can be mapped to a named tuple.") {
+    assertF(
+      monad.map(
+        sql"SELECT ID, Name FROM `city` WHERE ID = 1".query[(id: Int, name: String)].unsafe.readOnly(connector)
+      )(row => (row.id, row.name)),
+      (1, "Kabul")
+    )
+  }
+
+  test("The results of a JOIN can be mapped to a named tuple of case classes.") {
+    case class City(id: Int, name: String) derives Decoder
+    case class Country(code: String, name: String) derives Decoder
+
+    assertF(
+      monad.map(
+        sql"SELECT city.ID, city.Name, country.Code, country.Name FROM `city` JOIN `country` ON city.CountryCode = country.Code WHERE city.ID = 1"
+          .query[(city: City, country: Country)]
+          .unsafe
+          .readOnly(connector)
+      )(row => (row.city, row.country)),
+      (City(1, "Kabul"), Country("AFG", "Afghanistan"))
+    )
+  }
+
+  test("A named tuple result of a plain query is mapped by name to a case class with as.") {
+    case class CityName(id: Int, name: String)
+
+    assertF(
+      sql"SELECT ID, Name FROM `city` WHERE ID = 1"
+        .query[(id: Int, name: String)]
+        .as[CityName]
+        .unsafe
+        .readOnly(connector),
+      CityName(1, "Kabul")
     )
   }

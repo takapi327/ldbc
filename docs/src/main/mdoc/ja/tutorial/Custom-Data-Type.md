@@ -167,6 +167,28 @@ val program3: DBIO[List[CityWithCountry]] =
 
 上記の例では、クエリの結果から自動的に`CityWithCountry`オブジェクトが構築されます。ldbcはコンパイル時に型を解決し、適切なエンコーダーとデコーダーを生成します。
 
+## JSONの文書
+
+JSONの列など、JSONの文書として保存する値は、`Codec.json`で読み書きします。値をJSONのテキストにする関数と、JSONのテキストから値を読む（読めなければその理由を返す）関数を渡します。JSONのライブラリは何でも使えます。circeの場合：
+
+```scala 3
+import io.circe.parser.decode
+import io.circe.syntax.*
+
+case class Settings(theme: String, fontSize: Int) derives io.circe.Codec
+
+given Codec.Json[Settings] =
+  Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
+
+case class Profile(id: Long, settings: Settings, backup: Option[Settings])
+```
+
+文書はJSONのテキストとして書き込まれ、`Option[Settings]`の`None`は`NULL`として読み書きされます。読む関数が受け付けなかった文書や、どちらかの関数が投げた例外は、文書の中身を含めずに、デコードまたはエンコードのエラーとして報告されます。形の決まっていないJSONの文書は、`String`として読めます。
+
+上のように`Codec.Json`として宣言してください。こうすると、クエリビルダーが、その値がJSONとして保存されていることを知り、列にJSONの関数を付けます（[クエリビルダー](/ja/tutorial/Query-Builder.md)を参照）。
+
+`Codec`は型ごとに1つなので、JSONの文書として保存するケースクラスは`Codec.json`を、行の列から読むケースクラスは`Codec.derived`を使います。同じ形で両方が必要な場合は、別の型にしてください。
+
 ## 大きなオブジェクトの扱い
 
 Codecを始め`Encoder`と`Decoder`は暗黙的に解決されるため、通常はユーザーがこれらの型を明示的に指定する必要はありません。

@@ -43,7 +43,8 @@ object Limit:
     table:     A,
     columns:   Column[B],
     statement: String,
-    params:    List[Parameter.Dynamic]
+    params:    List[Parameter.Dynamic],
+    dialect:   Dialect
   ) extends Limit,
             Query[A, B]:
 
@@ -56,7 +57,8 @@ object Limit:
         table     = table,
         columns   = columns,
         statement = statement ++ " OFFSET ?",
-        params    = params ++ Parameter.Dynamic.many(summon[Encoder[Long]].encode(length))
+        params    = params ++ Parameter.Dynamic.many(summon[Encoder[Long]].encode(length)),
+        dialect   = dialect
       )
 
   transparent trait QueryProvider[A, B]:
@@ -79,7 +81,8 @@ object Limit:
         table     = self.table,
         columns   = self.columns,
         statement = self.statement ++ " LIMIT ?",
-        params    = self.params ++ Parameter.Dynamic.many(summon[Encoder[Long]].encode(length))
+        params    = self.params ++ Parameter.Dynamic.many(summon[Encoder[Long]].encode(length)),
+        dialect   = self.dialect
       )
 
   /**

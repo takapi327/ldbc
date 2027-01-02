@@ -3,7 +3,8 @@
   */
 
 object LdbcVersions {
-  val latest = "0.9"
+  val latest = "0.10"
+  val v09    = "0.9"
   val v08    = "0.8"
   val v07    = "0.7"
   val v06    = "0.6"
@@ -16,9 +17,8 @@ object LdbcVersions {
 
 object ScalaVersions {
   val scala2  = "2.12.21"
-  val scala3  = "3.3.9"
+  val scala3  = "3.9.0"
   val scala38 = "3.8.4"
-  val scala39 = "3.9.0"
 }
 
 object SbtVersions {

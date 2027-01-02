@@ -16,7 +16,7 @@ import munit.*
 
 import ldbc.dsl.DBIO
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import ldbc.connector.*
 
@@ -514,5 +514,16 @@ trait TableSchemaUpdateConnectionTest[F[_]] extends DatabaseSuite[F]:
         .update
         .rollback(connector),
       5
+    )
+  }
+
+  test("A column of a schema table is updated with an expression of its own value.") {
+    assertF(
+      (for
+        before  <- city.select(_.population).where(_.id _equals 1).query.unsafe
+        updated <- city.update(c => c.population := c.population + 10).where(_.id _equals 1).update
+        after   <- city.select(_.population).where(_.id _equals 1).query.unsafe
+      yield (updated, after - before)).rollback(connector),
+      (1, 10)
     )
   }

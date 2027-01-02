@@ -6,7 +6,7 @@
 
 package ldbc.mysql.net.packet
 
-import scodec.bits.{ BitVector, ByteVector }
+import scodec.bits.ByteVector
 
 import ldbc.mysql.*
 import ldbc.mysql.data.*

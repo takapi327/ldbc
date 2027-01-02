@@ -38,7 +38,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def and(other: Expression): Expression =
+  infix def and(other: Expression): Expression =
     Expression.Pair(" AND ", this, other)
   def &&(other: Expression): Expression = and(other)
 
@@ -49,7 +49,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def or(other: Expression): Expression =
+  infix def or(other: Expression): Expression =
     Expression.Pair(" OR ", this, other)
   def ||(other: Expression): Expression = or(other)
 
@@ -60,7 +60,7 @@ sealed trait Expression:
    * @param other
    *   Right side of combined expression
    */
-  def xor(other: Expression): Expression =
+  infix def xor(other: Expression): Expression =
     Expression.Pair(" XOR ", this, other)
 
 object Expression:
@@ -256,6 +256,10 @@ object Expression:
       s"$not$column $flag ?"
 
     def NOT: NotEqual[T] = NotEqual[T](this.flag, this.column, this.columnParameters, true, this.value)
+
+  /** A function that is a condition by itself, such as `JSON_CONTAINS(column, ?)`. */
+  private[ldbc] case class Function(statement: String, parameter: List[Parameter.Dynamic]) extends Expression:
+    override def flag: String = ""
 
   private[ldbc] case class Is[T <: "TRUE" | "FALSE" | "UNKNOWN" | "NULL"](
     column:           String,

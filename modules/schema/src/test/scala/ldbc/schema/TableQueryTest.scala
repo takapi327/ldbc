@@ -324,47 +324,47 @@ class TableQueryTest extends munit.FunSuite:
         .insert((1L, "p2", Some("p3")))
         .onDuplicateKeyUpdate(t => t.p1 *: t.p2 *: t.p3)
         .statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`), `p2` = VALUES(test.`p2`), `p3` = VALUES(test.`p3`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`, `p2` = incoming.`p2`, `p3` = incoming.`p3`"
     )
     assertEquals(
       query
         .insert((1L, "p2", Some("p3")), (2L, "p2", None))
         .onDuplicateKeyUpdate(t => t.p1 *: t.p2 *: t.p3)
         .statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`), `p2` = VALUES(test.`p2`), `p3` = VALUES(test.`p3`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`, `p2` = incoming.`p2`, `p3` = incoming.`p3`"
     )
     assertEquals(
       query
         .insert((1L, "p2", Some("p3")))
         .onDuplicateKeyUpdate(_.p1)
         .statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`"
     )
     assertEquals(
       (query += Test(1L, "p2", Some("p3")))
         .onDuplicateKeyUpdate(_.p1)
         .statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`"
     )
     assertEquals(
       (query += Test(1L, "p2", Some("p3")))
         .onDuplicateKeyUpdate(v => v.p1 *: v.p2 *: v.p3)
         .statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`), `p2` = VALUES(test.`p2`), `p3` = VALUES(test.`p3`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`, `p2` = incoming.`p2`, `p3` = incoming.`p3`"
     )
     assertEquals(
       (query ++= NonEmptyList.of(
         Test(1L, "p2", Some("p3")),
         Test(2L, "p2", None)
       )).onDuplicateKeyUpdate(_.p1).statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`"
     )
     assertEquals(
       (query ++= NonEmptyList.of(
         Test(1L, "p2", Some("p3")),
         Test(2L, "p2", None)
       )).onDuplicateKeyUpdate(v => v.p1 *: v.p2 *: v.p3).statement,
-      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) ON DUPLICATE KEY UPDATE `p1` = VALUES(test.`p1`), `p2` = VALUES(test.`p2`), `p3` = VALUES(test.`p3`)"
+      "INSERT INTO test (`p1`, `p2`, `p3`) VALUES (?,?,?),(?,?,?) AS incoming ON DUPLICATE KEY UPDATE `p1` = incoming.`p1`, `p2` = incoming.`p2`, `p3` = incoming.`p3`"
     )
     assertEquals(
       query

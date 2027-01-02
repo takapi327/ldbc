@@ -8,13 +8,21 @@ package ldbc.dsl.exception
 
 import cats.syntax.all.*
 
+import ldbc.sql.Pretty
+
 /**
  * The superclass of all exceptions thrown by the ldbc DSL.
+ *
+ * @param message the human-readable error description
+ * @param detail  additional detail about the error
+ * @param hint    a hint on how to resolve the error
+ * @param sql     the SQL statement that triggered the error, if applicable
  */
 class LdbcException(
   message: String,
   detail:  Option[String] = None,
-  hint:    Option[String] = None
+  hint:    Option[String] = None,
+  val sql: Option[String] = None
 ) extends Exception:
 
   def title: String = "ldbc Exception"
@@ -48,10 +56,21 @@ class LdbcException(
         .getOrElse("") }
        |""".stripMargin
 
-  protected def sections: List[String] =
-    List(header, body)
+  protected def statementSection: String =
+    sql.fold("") { sql =>
+      s"""|
+          |The statement under consideration is
+          |
+          |  ${ Console.GREEN }$sql${ Console.RESET }
+          |""".stripMargin
+    }
 
-  final override def getMessage: String =
-    sections.combineAll.linesIterator
-      .map("🔥  " + _)
-      .mkString("\n", "\n", s"\n\n${ getClass.getName }: $message")
+  protected def sections: List[String] =
+    List(header, body, statementSection)
+
+  /** Renders the message, with the emoji margin and ANSI colours when `decorated`. */
+  private[ldbc] def render(decorated: Boolean): String =
+    Pretty.render(sections.combineAll, s"${ getClass.getName }: $message", decorated)
+
+  /** The message as plain text, or decorated when the `ldbc.exception.decorate` system property is `true`. */
+  final override def getMessage: String = render(Pretty.decorated)

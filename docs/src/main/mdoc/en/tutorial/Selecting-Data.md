@@ -207,6 +207,50 @@ sql"""
   }
 ```
 
+## Using Named Tuples
+
+A named tuple gives each column a name without defining a case class. The columns are read in order, and each one can be accessed by its name:
+
+```scala mdoc:compile-only
+sql"SELECT id, name FROM city"
+  .query[(id: Long, name: String)]   // Query[(id: Long, name: String)]
+  .to[List]                          // DBIO[List[(id: Long, name: String)]]
+  .readOnly(connector)                    // IO[List[(id: Long, name: String)]]
+  .unsafeRunSync()                   // List[(id: Long, name: String)]
+  .foreach(city => println(s"${city.id}: ${city.name}"))
+```
+
+The elements of a named tuple can be case classes, so the results of a join can be named as well:
+
+```scala mdoc:compile-only
+case class City(id: Long, name: String)
+case class Country(code: String, name: String, region: String)
+
+sql"""
+  SELECT city.id, city.name, country.code, country.name, country.region
+  FROM city
+  JOIN country ON city.country_code = country.code
+"""
+  .query[(city: City, country: Country)]   // Query[(city: City, country: Country)]
+  .to[List]
+  .readOnly(connector)
+  .unsafeRunSync()
+  .foreach(row => println(s"City: ${row.city.name}, Country: ${row.country.name}"))
+```
+
+A named tuple result can also be mapped by name to a case class with `as`:
+
+```scala mdoc:compile-only
+case class CityName(id: Long, name: String)
+
+sql"SELECT id, name FROM city"
+  .query[(id: Long, name: String)]
+  .as[CityName]                      // Query[CityName]
+  .to[List]
+```
+
+Named tuples require Scala 3.7 or later. ldbc 0.10 is built for Scala 3.9.
+
 ## Getting a Single Result (Option Type)
 
 If you want to get a single result or an optional result (0 or 1 record) instead of a list, you can use `.to[Option]`:

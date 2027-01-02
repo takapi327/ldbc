@@ -903,3 +903,35 @@ trait DataTypeTest extends munit.FunSuite:
     assertEquals(BOOLEAN[Option[Boolean]].DEFAULT(None).queryString, "BOOLEAN NULL DEFAULT NULL")
     assertEquals(BOOLEAN[Option[Boolean]].DEFAULT(Some(true)).queryString, "BOOLEAN NULL DEFAULT true")
   }
+
+  test("toOption on an optional binary type keeps the binary type and drops only one Option") {
+    val binary:    DataType[Option[Array[Byte]]] = BINARY[Option[Array[Byte]]](16).toOption
+    val varbinary: DataType[Option[Array[Byte]]] = VARBINARY[Option[Array[Byte]]](16).toOption
+    assertEquals(binary.queryString, "BINARY(16) NULL")
+    assertEquals(varbinary.queryString, "VARBINARY(16) NULL")
+    assert(binary.isOptional && varbinary.isOptional)
+  }
+
+  test("The query string generated from the Json DataType model matches the specified one.") {
+    case class Settings(theme: String)
+    val jsonType = DataType.Json[Settings](false)
+    assertEquals(jsonType.typeName, "JSON")
+    assertEquals(jsonType.sqlType, Types.LONGVARCHAR)
+    assertEquals(jsonType.isOptional, false)
+    assertEquals(jsonType.queryString, "JSON NOT NULL")
+    assertEquals(jsonType.toOption.queryString, "JSON NULL")
+    assertEquals(JSON[Settings]().queryString, "JSON NOT NULL")
+    assertEquals(JSON[String]().queryString, "JSON NOT NULL")
+    assertEquals(JSON[Option[Settings]]().queryString, "JSON NULL")
+    assertEquals(JSON[Option[Settings]]().DEFAULT(None).queryString, "JSON NULL DEFAULT NULL")
+  }
+
+  test("A JSON column cannot have a default value other than NULL, as MySQL does not allow it.") {
+    assert(
+      compileErrors("""JSON[String]().DEFAULT("{}")""").contains("JSON cannot have a default value other than NULL.")
+    )
+    assert(
+      compileErrors("""JSON[Option[String]]().DEFAULT(Some("{}"))""")
+        .contains("JSON cannot have a default value other than NULL.")
+    )
+  }

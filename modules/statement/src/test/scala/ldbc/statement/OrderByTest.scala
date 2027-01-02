@@ -17,7 +17,8 @@ class OrderByTest extends munit.FunSuite:
       Table(),
       Column[Int]("id"),
       "SELECT id FROM table_name ORDER BY id ASC",
-      List()
+      List(),
+      Dialect.MySQL
     )
     assertEquals(orderBy.statement, "SELECT id FROM table_name ORDER BY id ASC")
     assert(orderBy.params.isEmpty)
@@ -28,7 +29,8 @@ class OrderByTest extends munit.FunSuite:
       Table(),
       Column[String]("name"),
       "SELECT name FROM table_name ORDER BY name DESC",
-      List()
+      List(),
+      Dialect.MySQL
     )
     val combined = orderBy ++ sql" LIMIT ${ 10 }"
     assertEquals(combined.statement, "SELECT name FROM table_name ORDER BY name DESC LIMIT ?")
@@ -72,7 +74,8 @@ class OrderByTest extends munit.FunSuite:
       Table(),
       Column[Int]("id"),
       "SELECT id FROM table_name ORDER BY `id` ASC",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val limited = orderBy.limit(5)
@@ -86,7 +89,8 @@ class OrderByTest extends munit.FunSuite:
       Table(),
       Column[Int]("id"),
       "SELECT id FROM table_name ORDER BY `id` ASC",
-      List()
+      List(),
+      Dialect.MySQL
     )
 
     val limitedWithOffset = orderBy.limit(10).offset(5)

@@ -132,10 +132,10 @@ trait Column[A]:
         )
       override private[ldbc] def list: List[Column[?]] = self.list ++ fb.list
 
-  def _equals[B](value: B)(using Encoder[B], A =:= Option[B]): MatchCondition[B] =
+  infix def _equals[B](value: B)(using Encoder[B], A =:= Option[B]): MatchCondition[B] =
     MatchCondition(noBagQuotLabel, parameters, false, value)
 
-  def _equals(value: A)(using Encoder[A]): MatchCondition[A] =
+  infix def _equals(value: A)(using Encoder[A]): MatchCondition[A] =
     MatchCondition(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -156,8 +156,8 @@ trait Column[A]:
   @targetName("matchCondition")
   def ===[B](value: B)(using Encoder[B], A =:= Option[B]): MatchCondition[B] = _equals(value)
 
-  def orMore(value: A)(using Encoder[A]): OrMore[A] = OrMore(noBagQuotLabel, parameters, false, value)
-  def orMore[B](value: B)(using Encoder[B], A =:= Option[B]): OrMore[B] =
+  infix def orMore(value: A)(using Encoder[A]): OrMore[A] = OrMore(noBagQuotLabel, parameters, false, value)
+  infix def orMore[B](value: B)(using Encoder[B], A =:= Option[B]): OrMore[B] =
     OrMore(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -178,8 +178,9 @@ trait Column[A]:
   @targetName("_orMore")
   def >=[B](value: B)(using Encoder[B], A =:= Option[B]): OrMore[B] = orMore(value)
 
-  def over(value:    A)(using Encoder[A]):                  Over[A] = Over(noBagQuotLabel, parameters, false, value)
-  def over[B](value: B)(using Encoder[B], A =:= Option[B]): Over[B] = Over(noBagQuotLabel, parameters, false, value)
+  infix def over(value: A)(using Encoder[A]): Over[A] = Over(noBagQuotLabel, parameters, false, value)
+  infix def over[B](value: B)(using Encoder[B], A =:= Option[B]): Over[B] =
+    Over(noBagQuotLabel, parameters, false, value)
 
   /**
    * A function that sets a WHERE condition to check whether the values are greater than in a SELECT statement.
@@ -199,9 +200,9 @@ trait Column[A]:
   @targetName("_over")
   def >[B](value: B)(using Encoder[B], A =:= Option[B]): Over[B] = over(value)
 
-  def lessThanOrEqual(value: A)(using Encoder[A]): LessThanOrEqualTo[A] =
+  infix def lessThanOrEqual(value: A)(using Encoder[A]): LessThanOrEqualTo[A] =
     LessThanOrEqualTo(noBagQuotLabel, parameters, false, value)
-  def lessThanOrEqual[B](value: B)(using Encoder[B], A =:= Option[B]): LessThanOrEqualTo[B] =
+  infix def lessThanOrEqual[B](value: B)(using Encoder[B], A =:= Option[B]): LessThanOrEqualTo[B] =
     LessThanOrEqualTo(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -222,9 +223,9 @@ trait Column[A]:
   @targetName("_lessThanOrEqual")
   def <=[B](value: B)(using Encoder[B], A =:= Option[B]): LessThanOrEqualTo[B] = lessThanOrEqual(value)
 
-  def lessThan(value: A)(using Encoder[A]): LessThan[A] =
+  infix def lessThan(value: A)(using Encoder[A]): LessThan[A] =
     LessThan(noBagQuotLabel, parameters, false, value)
-  def lessThan[B](value: B)(using Encoder[B], A =:= Option[B]): LessThan[B] =
+  infix def lessThan[B](value: B)(using Encoder[B], A =:= Option[B]): LessThan[B] =
     LessThan(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -245,9 +246,9 @@ trait Column[A]:
   @targetName("_lessThan")
   def <[B](value: B)(using Encoder[B], A =:= Option[B]): LessThan[B] = lessThan(value)
 
-  def notEqual(value: A)(using Encoder[A]): NotEqual[A] =
+  infix def notEqual(value: A)(using Encoder[A]): NotEqual[A] =
     NotEqual("<>", noBagQuotLabel, parameters, false, value)
-  def notEqual[B](value: B)(using Encoder[B], A =:= Option[B]): NotEqual[B] =
+  infix def notEqual[B](value: B)(using Encoder[B], A =:= Option[B]): NotEqual[B] =
     NotEqual("<>", noBagQuotLabel, parameters, false, value)
 
   /**
@@ -303,12 +304,12 @@ trait Column[A]:
    * @return
    *   Query to check whether values are equal in a Where statement.
    */
-  def IS[B <: "TRUE" | "FALSE" | "UNKNOWN" | "NULL"](value: B): Is[B] =
+  infix def IS[B <: "TRUE" | "FALSE" | "UNKNOWN" | "NULL"](value: B): Is[B] =
     Is[B](noBagQuotLabel, parameters, false, value)
 
-  def nullSafeEqual(value: A)(using Encoder[A]): NullSafeEqual[A] =
+  infix def nullSafeEqual(value: A)(using Encoder[A]): NullSafeEqual[A] =
     NullSafeEqual(noBagQuotLabel, parameters, false, value)
-  def nullSafeEqual[B](value: B)(using Encoder[B], A =:= Option[B]): NullSafeEqual[B] =
+  infix def nullSafeEqual[B](value: B)(using Encoder[B], A =:= Option[B]): NullSafeEqual[B] =
     NullSafeEqual(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -342,9 +343,9 @@ trait Column[A]:
    * @return
    *   A query to check whether the values are equal in a Where statement
    */
-  def IN(values: NonEmptyList[A])(using Encoder[A]): In[A] =
+  infix def IN(values: NonEmptyList[A])(using Encoder[A]): In[A] =
     In(noBagQuotLabel, parameters, false, values.toList*)
-  def IN[B](values: NonEmptyList[B])(using Encoder[B], A =:= Option[B]): In[B] =
+  infix def IN[B](values: NonEmptyList[B])(using Encoder[B], A =:= Option[B]): In[B] =
     In(noBagQuotLabel, parameters, false, values.toList*)
 
   /**
@@ -362,8 +363,8 @@ trait Column[A]:
    * @return
    * A query to check whether the values are equal in a Where statement
    */
-  def IN(head:    A, tail: A*)(using Encoder[A]):                  In[A] = self.IN(NonEmptyList.of(head, tail*))
-  def IN[B](head: B, tail: B*)(using Encoder[B], A =:= Option[B]): In[B] = self.IN(NonEmptyList.of(head, tail*))
+  infix def IN(head:    A, tail: A*)(using Encoder[A]):                  In[A] = self.IN(NonEmptyList.of(head, tail*))
+  infix def IN[B](head: B, tail: B*)(using Encoder[B], A =:= Option[B]): In[B] = self.IN(NonEmptyList.of(head, tail*))
 
   /**
    * A function that sets a WHERE condition to check whether a value is included in a specified range in a SELECT statement.
@@ -380,9 +381,9 @@ trait Column[A]:
    * @return
    *   A query to check whether the value is included in a specified range in a Where statement
    */
-  def BETWEEN(start: A, end: A)(using Encoder[A]): Between[A] =
+  infix def BETWEEN(start: A, end: A)(using Encoder[A]): Between[A] =
     Between(noBagQuotLabel, parameters, false, start, end)
-  def BETWEEN[B](start: B, end: B)(using Encoder[B], A =:= Option[B]): Between[B] =
+  infix def BETWEEN[B](start: B, end: B)(using Encoder[B], A =:= Option[B]): Between[B] =
     Between(noBagQuotLabel, parameters, false, start, end)
 
   /**
@@ -398,9 +399,9 @@ trait Column[A]:
    * @return
    *   A query to check a value with an ambiguous search in a Where statement
    */
-  def LIKE(value: A)(using Encoder[A]): Like[A] =
+  infix def LIKE(value: A)(using Encoder[A]): Like[A] =
     Like(noBagQuotLabel, parameters, false, value)
-  def LIKE[B](value: B)(using Encoder[B], A =:= Option[B]): Like[B] =
+  infix def LIKE[B](value: B)(using Encoder[B], A =:= Option[B]): Like[B] =
     Like(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -418,9 +419,9 @@ trait Column[A]:
    * @return
    *   A query to check a value with an ambiguous search in a Where statement
    */
-  def LIKE_ESCAPE(like: A, escape: A)(using Encoder[A]): LikeEscape[A] =
+  infix def LIKE_ESCAPE(like: A, escape: A)(using Encoder[A]): LikeEscape[A] =
     LikeEscape(noBagQuotLabel, parameters, false, like, escape)
-  def LIKE_ESCAPE[B](like: B, escape: B)(using Encoder[B], A =:= Option[B]): LikeEscape[B] =
+  infix def LIKE_ESCAPE[B](like: B, escape: B)(using Encoder[B], A =:= Option[B]): LikeEscape[B] =
     LikeEscape(noBagQuotLabel, parameters, false, like, escape)
 
   /**
@@ -436,14 +437,14 @@ trait Column[A]:
    * @return
    *   A query to check values in a regular expression in a Where statement
    */
-  def REGEXP(value: A)(using Encoder[A]): Regexp[A] =
+  infix def REGEXP(value: A)(using Encoder[A]): Regexp[A] =
     Regexp(noBagQuotLabel, parameters, false, value)
-  def REGEXP[B](value: B)(using Encoder[B], A =:= Option[B]): Regexp[B] =
+  infix def REGEXP[B](value: B)(using Encoder[B], A =:= Option[B]): Regexp[B] =
     Regexp(noBagQuotLabel, parameters, false, value)
 
-  def leftShift(value: A)(using Encoder[A]): LeftShift[A] =
+  infix def leftShift(value: A)(using Encoder[A]): LeftShift[A] =
     LeftShift(noBagQuotLabel, parameters, false, value)
-  def leftShift[B](value: B)(using Encoder[B], A =:= Option[B]): LeftShift[B] =
+  infix def leftShift[B](value: B)(using Encoder[B], A =:= Option[B]): LeftShift[B] =
     LeftShift(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -464,9 +465,9 @@ trait Column[A]:
   @targetName("_leftShift")
   def <<[B](value: B)(using Encoder[B], A =:= Option[B]): LeftShift[B] = leftShift(value)
 
-  def rightShift(value: A)(using Encoder[A]): RightShift[A] =
+  infix def rightShift(value: A)(using Encoder[A]): RightShift[A] =
     RightShift[A](noBagQuotLabel, parameters, false, value)
-  def rightShift[B](value: B)(using Encoder[B], A =:= Option[B]): RightShift[B] =
+  infix def rightShift[B](value: B)(using Encoder[B], A =:= Option[B]): RightShift[B] =
     RightShift(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -502,9 +503,9 @@ trait Column[A]:
    * @return
    *   A query to check whether the values are added in a Where statement
    */
-  def DIV(cond: A, result: A)(using Encoder[A]): Div[A] =
+  infix def DIV(cond: A, result: A)(using Encoder[A]): Div[A] =
     Div(noBagQuotLabel, parameters, false, cond, result)
-  def DIV[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Div[B] =
+  infix def DIV[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Div[B] =
     Div(noBagQuotLabel, parameters, false, cond, result)
 
   /**
@@ -522,14 +523,14 @@ trait Column[A]:
    * @return
    *   A query to check the modulo operation in a Where statement
    */
-  def MOD(cond: A, result: A)(using Encoder[A]): Mod[A] =
+  infix def MOD(cond: A, result: A)(using Encoder[A]): Mod[A] =
     Mod("MOD", noBagQuotLabel, parameters, false, cond, result)
-  def MOD[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Mod[B] =
+  infix def MOD[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Mod[B] =
     Mod("MOD", noBagQuotLabel, parameters, false, cond, result)
 
-  def mod(cond: A, result: A)(using Encoder[A]): Mod[A] =
+  infix def mod(cond: A, result: A)(using Encoder[A]): Mod[A] =
     Mod("%", noBagQuotLabel, parameters, false, cond, result)
-  def mod[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Mod[B] =
+  infix def mod[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Mod[B] =
     Mod("%", noBagQuotLabel, parameters, false, cond, result)
 
   /**
@@ -552,9 +553,9 @@ trait Column[A]:
   @targetName("_mod")
   def %[B](cond: B, result: B)(using Encoder[B], A =:= Option[B]): Mod[B] = mod(cond, result)
 
-  def bitXOR(value: A)(using Encoder[A]): BitXOR[A] =
+  infix def bitXOR(value: A)(using Encoder[A]): BitXOR[A] =
     BitXOR(noBagQuotLabel, parameters, false, value)
-  def bitXOR[B](value: B)(using Encoder[B], A =:= Option[B]): BitXOR[B] =
+  infix def bitXOR[B](value: B)(using Encoder[B], A =:= Option[B]): BitXOR[B] =
     BitXOR(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -575,9 +576,9 @@ trait Column[A]:
   @targetName("_bitXOR")
   def ^[B](value: B)(using Encoder[B], A =:= Option[B]): BitXOR[B] = bitXOR(value)
 
-  def bitFlip(value: A)(using Encoder[A]): BitFlip[A] =
+  infix def bitFlip(value: A)(using Encoder[A]): BitFlip[A] =
     BitFlip(noBagQuotLabel, parameters, false, value)
-  def bitFlip[B](value: B)(using Encoder[B], A =:= Option[B]): BitFlip[B] =
+  infix def bitFlip[B](value: B)(using Encoder[B], A =:= Option[B]): BitFlip[B] =
     BitFlip(noBagQuotLabel, parameters, false, value)
 
   /**
@@ -598,7 +599,7 @@ trait Column[A]:
   @targetName("_bitFlip")
   def ~[B](value: B)(using Encoder[B], A =:= Option[B]): BitFlip[B] = bitFlip(value)
 
-  def combine(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
+  infix def combine(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
     Column.MultiColumn[A]("+", this, other)
 
   /**
@@ -617,7 +618,7 @@ trait Column[A]:
   @targetName("_combine")
   def ++(other: Column[A])(using Codec[A]): Column.MultiColumn[A] = combine(other)
 
-  def deduct(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
+  infix def deduct(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
     Column.MultiColumn[A]("-", this, other)
 
   /**
@@ -636,7 +637,7 @@ trait Column[A]:
   @targetName("_deduct")
   def --(other: Column[A])(using Codec[A]): Column.MultiColumn[A] = deduct(other)
 
-  def multiply(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
+  infix def multiply(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
     Column.MultiColumn[A]("*", this, other)
 
   /**
@@ -655,7 +656,7 @@ trait Column[A]:
   @targetName("_multiply")
   def *(other: Column[A])(using Codec[A]): Column.MultiColumn[A] = multiply(other)
 
-  def smash(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
+  infix def smash(other: Column[A])(using Codec[A]): Column.MultiColumn[A] =
     Column.MultiColumn[A]("/", this, other)
 
   /**
@@ -674,8 +675,47 @@ trait Column[A]:
   @targetName("_smash")
   def /(other: Column[A])(using Codec[A]): Column.MultiColumn[A] = smash(other)
 
+  /** This column plus `value`, which is bound as a parameter: `column + ?`. */
+  @targetName("_plusValue")
+  def +(value: A)(using Codec[A]): Column[A] = Column.Operated("+", this, value)
+
+  /** This column minus `value`, which is bound as a parameter: `column - ?`. */
+  @targetName("_minusValue")
+  def -(value: A)(using Codec[A]): Column[A] = Column.Operated("-", this, value)
+
+  /** This column times `value`, which is bound as a parameter: `column * ?`. */
+  @targetName("_timesValue")
+  def *(value: A)(using Codec[A]): Column[A] = Column.Operated("*", this, value)
+
+  /** This column divided by `value`, which is bound as a parameter: `column / ?`. */
+  @targetName("_divideValue")
+  def /(value: A)(using Codec[A]): Column[A] = Column.Operated("/", this, value)
+
+  /**
+   * Assigns `value` to this column in an UPDATE: `column = ?`.
+   *
+   * {{{
+   *   TableQuery[City].update(city => city.district := "Tokyo-to")
+   * }}}
+   */
+  @targetName("_assignValue")
+  def :=(value: A)(using encoder: Encoder[A]): Assignment =
+    Assignment(s"$name = ?", Parameter.Dynamic.many(encoder.encode(value)))
+
+  /**
+   * Assigns the expression `expression` to this column in an UPDATE, such as an expression of its
+   * own value.
+   *
+   * {{{
+   *   TableQuery[City].update(city => city.population := city.population + 1)
+   * }}}
+   */
+  @targetName("_assignExpression")
+  def :=(expression: Column[A]): Assignment =
+    Assignment(s"$name = ${ expression.name }", expression.parameters)
+
   /** List of sub query methods */
-  def _equals(value: SQL): SubQuery[A] =
+  infix def _equals(value: SQL): SubQuery[A] =
     SubQuery[A]("=", noBagQuotLabel, parameters, value)
 
   /**
@@ -695,66 +735,66 @@ trait Column[A]:
   @targetName("subQueryEquals")
   def ===(value: SQL): SubQuery[A] = _equals(value)
 
-  def orMore(value: SQL): SubQuery[A] =
+  infix def orMore(value: SQL): SubQuery[A] =
     SubQuery[A](">=", noBagQuotLabel, parameters, value)
 
   @targetName("subQueryOrMore")
   def >=(value: SQL): SubQuery[A] = orMore(value)
 
-  def over(value: SQL): SubQuery[A] =
+  infix def over(value: SQL): SubQuery[A] =
     SubQuery[A](">", noBagQuotLabel, parameters, value)
 
   @targetName("subQueryOver")
   def >(value: SQL): SubQuery[A] = over(value)
 
-  def lessThanOrEqual(value: SQL): SubQuery[A] =
+  infix def lessThanOrEqual(value: SQL): SubQuery[A] =
     SubQuery[A]("<=", noBagQuotLabel, parameters, value)
 
   @targetName("subQueryLessThanOrEqual")
   def <=(value: SQL): SubQuery[A] = lessThanOrEqual(value)
 
-  def lessThan(value: SQL): SubQuery[A] =
+  infix def lessThan(value: SQL): SubQuery[A] =
     SubQuery[A]("<", noBagQuotLabel, parameters, value)
 
   @targetName("subQueryLessThan")
   def <(value: SQL): SubQuery[A] = lessThan(value)
 
-  def notEqual(value: SQL): SubQuery[A] =
+  infix def notEqual(value: SQL): SubQuery[A] =
     SubQuery[A]("<>", noBagQuotLabel, parameters, value)
 
   @targetName("subQueryNotEqual")
   def <>(value: SQL): SubQuery[A] = notEqual(value)
 
-  def IN(value: SQL): SubQuery[A] =
+  infix def IN(value: SQL): SubQuery[A] =
     SubQuery[A]("IN", noBagQuotLabel, parameters, value)
 
   /** List of join query methods */
-  def _equals(other: Column[?]): Expression = JoinQuery("=", this, other)
+  infix def _equals(other: Column[?]): Expression = JoinQuery("=", this, other)
 
   @targetName("joinEqual")
   def ===(other: Column[?]): Expression = _equals(other)
 
-  def orMore(other: Column[?]): Expression = JoinQuery(">=", this, other)
+  infix def orMore(other: Column[?]): Expression = JoinQuery(">=", this, other)
 
   @targetName("joinOrMore")
   def >=(other: Column[?]): Expression = orMore(other)
 
-  def over(other: Column[?]): Expression = JoinQuery(">", this, other)
+  infix def over(other: Column[?]): Expression = JoinQuery(">", this, other)
 
   @targetName("joinOver")
   def >(other: Column[?]): Expression = over(other)
 
-  def lessThanOrEqual(other: Column[?]): Expression = JoinQuery("<=", this, other)
+  infix def lessThanOrEqual(other: Column[?]): Expression = JoinQuery("<=", this, other)
 
   @targetName("joinLessThanOrEqual")
   def <=(other: Column[?]): Expression = lessThanOrEqual(other)
 
-  def lessThan(other: Column[?]): Expression = JoinQuery("<", this, other)
+  infix def lessThan(other: Column[?]): Expression = JoinQuery("<", this, other)
 
   @targetName("joinLessThan")
   def <(other: Column[?]): Expression = lessThan(other)
 
-  def notEqual(other: Column[?]): Expression = JoinQuery("<>", this, other)
+  infix def notEqual(other: Column[?]): Expression = JoinQuery("<>", this, other)
 
   @targetName("joinNotEqual")
   def <>(other: Column[?]): Expression = notEqual(other)
@@ -766,6 +806,81 @@ trait Column[A]:
 
 object Column extends TwiddleSyntax[Column]:
 
+  /**
+   * The JSON functions of a column, available when the values of the column are stored as JSON, which a given
+   * [[JsonDocument]] shows. They are on every column so that a column that is not stored as JSON reports how to give
+   * them, instead of reporting that they do not exist.
+   */
+  extension [A](column: Column[A])
+
+    /** See [[JsonColumn.extract]]. */
+    def extract[T](path: String)(using JsonDocument[A], Codec[T]): Column[T] = JsonColumn(column).extract[T](path)
+
+    /** See [[JsonColumn.extractJson]]. */
+    def extractJson[T](path: String)(using JsonDocument[A], Codec[T]): Column[T] =
+      JsonColumn(column).extractJson[T](path)
+
+    /** See [[JsonColumn.length]]. */
+    def length(using JsonDocument[A]): Column[Int] = JsonColumn(column).length
+
+    /** See [[JsonColumn.length]]. */
+    def length(path: String)(using JsonDocument[A]): Column[Int] = JsonColumn(column).length(path)
+
+    /** See [[JsonColumn.set]]. */
+    def set[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Column[A] =
+      JsonColumn(column).set(path, value)
+
+    /** See [[JsonColumn.replace]]. */
+    def replace[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Column[A] =
+      JsonColumn(column).replace(path, value)
+
+    /** See [[JsonColumn.setJson]]. */
+    def setJson[V](path: String, value: V)(using JsonDocument[A], Codec.Json[V]): Column[A] =
+      JsonColumn(column).setJson(path, value)
+
+    /** See [[JsonColumn.replaceJson]]. */
+    def replaceJson[V](path: String, value: V)(using JsonDocument[A], Codec.Json[V]): Column[A] =
+      JsonColumn(column).replaceJson(path, value)
+
+    /** See [[JsonColumn.remove]]. */
+    def remove(path: String, paths: String*)(using JsonDocument[A]): Column[A] = JsonColumn(column).remove(path, paths*)
+
+    /** See [[JsonColumn.contains]]. */
+    def contains(candidate: String)(using JsonDocument[A]): Expression = JsonColumn(column).contains(candidate)
+
+    /** See [[JsonColumn.contains]]. */
+    def contains(candidate: String, path: String)(using JsonDocument[A]): Expression =
+      JsonColumn(column).contains(candidate, path)
+
+    /** See [[JsonColumn.overlaps]]. */
+    def overlaps(candidate: String)(using JsonDocument[A]): Expression = JsonColumn(column).overlaps(candidate)
+
+    /** See [[JsonColumn.overlaps]]. */
+    def overlaps(candidate: String, path: String)(using JsonDocument[A]): Expression =
+      JsonColumn(column).overlaps(candidate, path)
+
+    /** See [[JsonColumn.memberOf]]. */
+    def memberOf[V <: JsonColumn.Scalar](path: String, value: V)(using JsonDocument[A], Encoder[V]): Expression =
+      JsonColumn(column).memberOf(path, value)
+
+    /** See [[JsonColumn.memberOf]]. */
+    def memberOf[V <: JsonColumn.Scalar](value: V)(using JsonDocument[A], Encoder[V]): Expression =
+      JsonColumn(column).memberOf(value)
+
+    /** See [[JsonColumn.containsPath]]. */
+    def containsPath(path: String)(using JsonDocument[A]): Expression = JsonColumn(column).containsPath(path)
+
+  extension (column: Column[String])
+
+    /** The JSON functions of a `String` column that holds JSON documents. */
+    def asJson: JsonColumn[String] = JsonColumn(column)
+
+  extension (column: Column[Option[String]])
+
+    /** The JSON functions of an optional `String` column that holds JSON documents. */
+    @targetName("asJsonOption")
+    def asJson: JsonColumn[Option[String]] = JsonColumn(column)
+
   type Extract[A] <: Tuple = A match
     case Column[t]               => t *: EmptyTuple
     case Column[t] *: EmptyTuple => t *: EmptyTuple
@@ -773,7 +888,7 @@ object Column extends TwiddleSyntax[Column]:
 
   given InvariantSemigroupal[Column] with
     override def imap[A, B](fa:    Column[A])(f:  A => B)(g: B => A): Column[B]      = fa.imap(f)(g)
-    override def product[A, B](fa: Column[A], fb: Column[B]):         Column[(A, B)] = fa product fb
+    override def product[A, B](fa: Column[A], fb: Column[B]):         Column[(A, B)] = fa.product(fb)
 
   case class Pure[A](value: A) extends Column[A]:
     override def name:             String         = ""
@@ -905,6 +1020,22 @@ object Column extends TwiddleSyntax[Column]:
     }
     override def updateStatement:             String = s"$name = ?"
     override def duplicateKeyUpdateStatement: String = s"$name = VALUES(${ alias.getOrElse(name) })"
+
+  /**
+   * A column combined with a value by an arithmetic operator, the value being bound as a parameter.
+   * It is written unqualified in an UPDATE, as `column + ?`, and qualified in a SELECT.
+   */
+  private[ldbc] case class Operated[A](flag: String, left: Column[A], value: A)(using codec: Codec[A])
+    extends Column[A]:
+    override def name:       String                  = s"${ left.name } $flag ?"
+    override def alias:      Option[String]          = Some(s"${ left.alias.getOrElse(left.name) } $flag ?")
+    override def parameters: List[Parameter.Dynamic] =
+      left.parameters ++ Parameter.Dynamic.many(codec.asEncoder.encode(value))
+    override def as(name: String):            Column[A]  = this
+    override def decoder:                     Decoder[A] = codec.asDecoder
+    override def encoder:                     Encoder[A] = codec.asEncoder
+    override def updateStatement:             String     = s"$name = ?"
+    override def duplicateKeyUpdateStatement: String     = s"$name = VALUES(${ alias.getOrElse(name) })"
 
   private[ldbc] case class MultiColumn[A](
     flag:  String,

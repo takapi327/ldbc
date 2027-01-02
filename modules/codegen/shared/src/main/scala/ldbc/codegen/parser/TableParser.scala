@@ -187,8 +187,9 @@ trait TableParser extends KeyParser:
         caseSensitivity("directory"),
         stringLiteral
       ) ^^ {
-        case str ~ value if str.toUpperCase == "DATA"  => TableOption.Directory("DATA", value)
-        case str ~ value if str.toUpperCase == "INDEX" => TableOption.Directory("INDEX", value)
+        case str ~ value =>
+          if str.toUpperCase == "DATA" then TableOption.Directory("DATA", value)
+          else TableOption.Directory("INDEX", value)
       },
       failureMessage("directory", "{DATA | INDEX} DIRECTORY[=]'string'")
     )

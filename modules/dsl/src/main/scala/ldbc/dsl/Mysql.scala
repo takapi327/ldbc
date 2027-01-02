@@ -48,7 +48,7 @@ case class Mysql(statement: String, params: List[Parameter.Dynamic]) extends SQL
    * @return
    * The number of rows updated
    */
-  def update: DBIO[Int] = DBIO.update(statement, params)
+  def update(using CallSite): DBIO[Int] = DBIO.traced("update", DBIO.update(statement, params))
 
   /**
    * A method to execute an insert operation against the MySQL server.
@@ -62,5 +62,5 @@ case class Mysql(statement: String, params: List[Parameter.Dynamic]) extends SQL
    * @return
    *   The primary key value
    */
-  def returning[T <: String | Int | Long](using decoder: Decoder[T]): DBIO[T] =
-    DBIO.returning(statement, params, decoder)
+  def returning[T <: String | Int | Long](using decoder: Decoder[T], site: CallSite): DBIO[T] =
+    DBIO.traced("returning", DBIO.returning(statement, params, decoder))

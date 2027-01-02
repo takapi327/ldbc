@@ -88,7 +88,7 @@ libraryDependencies ++= Seq(
 
 ```scala 3
 import ldbc.dsl.codec.Codec
-import ldbc.query.builder.*
+import ldbc.query.builder.mysql.*
 
 case class User(id: Int, name: String, email: String) derives Table
 object User:
@@ -114,7 +114,7 @@ libraryDependencies ++= Seq(
 スキーマ定義とモデルマッピングを利用すると、テーブル定義とScalaモデルとの1対1のマッピングを実現できます。以下は、`User`テーブルを定義する例です。
 
 ```scala 3
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 case class User(id: Long, name: String, email: String)
 

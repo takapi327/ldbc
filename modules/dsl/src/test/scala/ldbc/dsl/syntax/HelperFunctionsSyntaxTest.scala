@@ -335,7 +335,7 @@ class HelperFunctionsSyntaxTest extends CatsEffectSuite with HelperFunctionsSynt
     val ops:  DBIO.Ops[Int] = dbio // implicit conversion should work
 
     // Verify the conversion works by checking instance type
-    assert(ops.isInstanceOf[DBIO.Ops[_]])
+    assert(ops.isInstanceOf[DBIO.Ops[?]])
   }
 
   test("monadErrorDBIO should be available as implicit MonadError instance") {
@@ -345,9 +345,9 @@ class HelperFunctionsSyntaxTest extends CatsEffectSuite with HelperFunctionsSynt
     val mappedDBIO     = monad.map(pureDBIO)(_ + 1)
     val flatMappedDBIO = monad.flatMap(pureDBIO)(x => monad.pure(x * 2))
 
-    assert(pureDBIO.isInstanceOf[DBIO[_]])
-    assert(mappedDBIO.isInstanceOf[DBIO[_]])
-    assert(flatMappedDBIO.isInstanceOf[DBIO[_]])
+    assert(pureDBIO.isInstanceOf[DBIO[?]])
+    assert(mappedDBIO.isInstanceOf[DBIO[?]])
+    assert(flatMappedDBIO.isInstanceOf[DBIO[?]])
   }
 
   test("Complex WHERE clause with nested AND/OR conditions") {

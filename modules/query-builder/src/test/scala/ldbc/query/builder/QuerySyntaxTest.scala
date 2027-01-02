@@ -12,7 +12,7 @@ class QuerySyntaxTest extends munit.FunSuite:
     assertEquals(
       compileErrors("""
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -30,7 +30,7 @@ class QuerySyntaxTest extends munit.FunSuite:
   ) {
     assert(compileErrors("""
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -48,7 +48,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -65,7 +65,7 @@ class QuerySyntaxTest extends munit.FunSuite:
     assertEquals(
       compileErrors("""
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -83,7 +83,7 @@ class QuerySyntaxTest extends munit.FunSuite:
   ) {
     assert(compileErrors("""
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -102,7 +102,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -121,7 +121,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -139,7 +139,7 @@ class QuerySyntaxTest extends munit.FunSuite:
   ) {
     assert(compileErrors("""
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -158,7 +158,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int) derives Table
       given Codec[User] = Codec.derived[User]
@@ -177,7 +177,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int, categoryId: Long) derives Table
       given Codec[User] = Codec.derived[User]
@@ -206,7 +206,7 @@ class QuerySyntaxTest extends munit.FunSuite:
       import cats.effect.IO
 
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class User(id: Long, name: String, age: Int, categoryId: Long) derives Table
       given Codec[User] = Codec.derived[User]
@@ -236,7 +236,7 @@ class QuerySyntaxTest extends munit.FunSuite:
 
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class Country(code: String, name: String) derives Table
       given Codec[Country] = Codec.derived[Country]
@@ -271,7 +271,7 @@ class QuerySyntaxTest extends munit.FunSuite:
 
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class Country(code: String, name: String) derives Table
       given Codec[Country] = Codec.derived[Country]
@@ -306,7 +306,7 @@ class QuerySyntaxTest extends munit.FunSuite:
 
       import ldbc.dsl.DBIO
       import ldbc.dsl.codec.Codec
-      import ldbc.query.builder.*
+      import ldbc.query.builder.mysql.*
 
       case class Country(code: String, name: String) derives Table
       given Codec[Country] = Codec.derived[Country]

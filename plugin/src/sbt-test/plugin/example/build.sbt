@@ -9,7 +9,7 @@ lazy val checkGenerated = taskKey[Unit]("Checks that the plugin generated the ex
 lazy val root = (project in file("."))
   .settings(
     name                      := "ldbc-plugin-example",
-    scalaVersion              := sys.props.get("scala.version").getOrElse("3.3.9"),
+    scalaVersion              := sys.props.get("scala.version").getOrElse("3.9.0"),
     version                   := "0.1",
     run / fork                := true,
     Compile / parseFiles      := List(baseDirectory.value / "test.sql"),

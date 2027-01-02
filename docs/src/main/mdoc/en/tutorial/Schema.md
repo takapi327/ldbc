@@ -23,7 +23,7 @@ import ldbc.catseffect.{ *, given }
 
 val datasource = MySQLDataSource.build[IO]("127.0.0.1", 13306, "ldbc").setPassword("password").setDatabase("world")
 import java.time.*
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 case class Profile(id: Long)
 class ProfileTable extends Table[Profile]("profile"):
@@ -43,8 +43,10 @@ class OrderTable extends Table[Order]("order"):
 The following code examples assume these imports:
 
 ```scala mdoc:compile-only
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 ```
+
+`ldbc.schema.mysql` builds queries for MySQL 8.0.19 or later. For MariaDB, or for MySQL before 8.0.19, import `ldbc.schema.mariadb.*` instead. The queries of a table are built for the database of the entry point that created its `TableQuery`.
 
 ## Basic Table Definition
 
@@ -245,6 +247,26 @@ The dimension can also be omitted:
 ```scala 3
 def embedding: Column[Array[Float]] = column[Array[Float]]("embedding", VECTOR())
 ```
+
+### JSON Type
+
+The `JSON` type stores a JSON document. The column is read as the type given to it, with the `Codec` of that type, such as one made with `Codec.json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)), or as a `String` for the JSON text itself:
+
+```scala 3
+case class Settings(theme: String, fontSize: Int)
+given Codec.Json[Settings] = Codec.json[Settings](...)
+
+case class Profile(id: Long, settings: Settings, extra: Option[String])
+
+class ProfileTable extends Table[Profile]("profile"):
+  def id:       Column[Long]           = bigint().autoIncrement.primaryKey
+  def settings: Column[Settings]       = json()                                          // JSON NOT NULL
+  def extra:    Column[Option[String]] = column[Option[String]]("extra", JSON[Option[String]]()) // JSON NULL
+
+  override def * = (id *: settings *: extra).to[Profile]
+```
+
+MySQL does not allow a literal default value for a JSON column, so `DEFAULT` of the `JSON` type only accepts `None` (`DEFAULT NULL`).
 
 ## Setting Default Values
 

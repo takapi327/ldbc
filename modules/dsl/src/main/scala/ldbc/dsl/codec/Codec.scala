@@ -10,9 +10,12 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.time.*
 
+import scala.annotation.implicitNotFound
 import scala.compiletime.constValue
 import scala.deriving.Mirror
 import scala.reflect.Enum
+import scala.util.control.NonFatal
+import scala.NamedTuple.withNames
 
 import cats.syntax.all.*
 import cats.InvariantSemigroupal
@@ -40,8 +43,8 @@ trait Codec[A] extends Encoder[A], Decoder[A]:
 
   /** `Codec` is semigroupal: a pair of codecs make a codec for a pair. */
   def product[B](fb: Codec[B]): Codec[(A, B)] = new Codec[(A, B)]:
-    private val pe = self.asEncoder product fb.asEncoder
-    private val pd = self.asDecoder product fb.asDecoder
+    private val pe = self.asEncoder.product(fb.asEncoder)
+    private val pd = self.asDecoder.product(fb.asDecoder)
 
     override def offset:                Int             = self.offset + fb.offset
     override def encode(value: (A, B)): Encoder.Encoded = pe.encode(value)
@@ -80,6 +83,58 @@ object Codec extends TwiddleSyntax[Codec]:
   def derived[P <: Product](using mirror: Mirror.ProductOf[P], codec: Codec[mirror.MirroredElemTypes]): Codec[P] =
     codec.to[P]
 
+  /**
+   * A codec for a value stored as a JSON document, such as in a JSON column. The value is written as the JSON text
+   * returned by `encode`, and read by passing the JSON text of the column to `decode`. Any JSON library can be used.
+   *
+   * {{{
+   *   import io.circe.*, io.circe.parser.decode, io.circe.syntax.*
+   *
+   *   case class Settings(theme: String) derives io.circe.Codec
+   *
+   *   given Codec.Json[Settings] =
+   *     Codec.json[Settings](_.asJson.noSpaces, text => decode[Settings](text).left.map(_.getMessage))
+   * }}}
+   *
+   * Give the codec as a `Codec.Json`, as above, so that the query builders know the value is stored as JSON and give
+   * its columns the JSON functions, such as `extract`.
+   *
+   * A document that `decode` rejects, and an exception that `encode` or `decode` throws, are reported as a failure of
+   * the codec, without the document. `decode` is not called for `NULL`, which is `None` for `Option[A]`.
+   *
+   * @param encode
+   *   Writes a value as a JSON text.
+   * @param decode
+   *   Reads a value from a JSON text, or returns why the text is not a value.
+   */
+  def json[A](encode: A => String, decode: String => Either[String, A]): Codec.Json[A] =
+    val write = encode
+    val read  = decode
+    new Codec.Json[A]:
+      override def offset: Int = 1
+
+      override def encode(value: A): Encoder.Encoded =
+        try Encoder.Encoded.success(List(write(value)))
+        catch
+          case NonFatal(error) =>
+            Encoder.Encoded.failure(s"Could not encode the value as a JSON document: ${ error.getMessage }")
+
+      override def decode(index: Int, statement: String): ResultSetIO[Either[Decoder.Error, A]] =
+        Codec[String]
+          .decode(index, statement)
+          .map(_.flatMap { text =>
+            val decoded =
+              try read(text)
+              catch case NonFatal(error) => Left(error.getMessage)
+            decoded.leftMap(message => Decoder.Error(offset, s"Could not decode the JSON document: $message"))
+          })
+
+  /** A codec of a value stored as a JSON document, made with [[Codec.json]]. */
+  @implicitNotFound(
+    "${A} has no Codec.Json, so it cannot be stored as a JSON document. Give its codec as a Codec.Json, made with Codec.json."
+  )
+  trait Json[A] extends Codec[A]
+
   inline def derivedEnum[E <: Enum](using mirror: Mirror.SumOf[E]): Codec[E] =
     Codec[String].eimap { name =>
       Mirrors.summonLabels[mirror.MirroredElemLabels].indexOf(name) match
@@ -99,7 +154,7 @@ object Codec extends TwiddleSyntax[Codec]:
 
   given InvariantSemigroupal[Codec] with
     override def imap[A, B](fa:    Codec[A])(f:  A => B)(g: B => A): Codec[B]      = fa.imap(f)(g)
-    override def product[A, B](fa: Codec[A], fb: Codec[B]):          Codec[(A, B)] = fa product fb
+    override def product[A, B](fa: Codec[A], fb: Codec[B]):          Codec[(A, B)] = fa.product(fb)
 
   given Codec[Boolean] with
     override def offset:                 Int             = 1
@@ -211,7 +266,11 @@ object Codec extends TwiddleSyntax[Codec]:
 
   given [A](using codec: Codec[A]): Codec[Option[A]] = codec.opt
 
-  given [A, B](using ca: Codec[A], cb: Codec[B]): Codec[(A, B)] = ca product cb
+  given [A, B](using ca: Codec[A], cb: Codec[B]): Codec[(A, B)] = ca.product(cb)
+
+  /** Reads and writes a named tuple as its values, in order. */
+  given [N <: Tuple, V <: Tuple](using codec: Codec[V]): Codec[NamedTuple.NamedTuple[N, V]] =
+    codec.imap(_.withNames[N])(_.toTuple)
 
   given [H, T <: Tuple](using dh: Codec[H], dt: Codec[T]): Codec[H *: T] =
     dh.product(dt).imap { case (h, t) => h *: t }(tuple => (tuple.head, tuple.tail))

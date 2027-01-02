@@ -68,12 +68,12 @@ object DBIO:
     val encoded = params.foldLeft(PreparedStatementIO.pure(List.empty[Encoder.Supported])) {
       case (acc, param) =>
         for
-          acc$  <- acc
+          bound <- acc
           value <- param match
                      case Parameter.Dynamic.Success(value)  => PreparedStatementIO.pure(value)
                      case Parameter.Dynamic.Failure(errors) =>
                        PreparedStatementIO.raiseError(new IllegalArgumentException(errors.mkString(", ")))
-        yield acc$ :+ value
+        yield bound :+ value
     }
 
     for
@@ -110,7 +110,7 @@ object DBIO:
    * @param decoder The decoder to convert the row data into type T
    * @tparam T The type to decode the row into
    * @return A ResultSetIO action that produces a value of type T
-   * @throws UnexpectedContinuation if the ResultSet is empty
+   * @throws UnexpectedEnd if the ResultSet is empty
    * @throws DecodeFailureException if the decoder fails to decode the row
    */
   private def unique[T](
@@ -124,7 +124,8 @@ object DBIO:
           case Left(error)  =>
             ResultSetIO.raiseError(new DecodeFailureException(error.message, decoder.offset, statement, error.cause))
         }
-      case false => ResultSetIO.raiseError(new UnexpectedContinuation("Expected ResultSet to have at least one row."))
+      case false =>
+        ResultSetIO.raiseError(new UnexpectedEnd("Expected ResultSet to have at least one row.", Some(statement)))
     }
 
   /**
@@ -211,7 +212,7 @@ object DBIO:
    * @param decoder Decoder to convert the result row to type A
    * @tparam A The result type
    * @return A DBIO action that produces a single value of type A
-   * @throws UnexpectedContinuation if the ResultSet is empty
+   * @throws UnexpectedEnd if the ResultSet is empty
    * @throws DecodeFailureException if decoding fails
    * 
    * @example
@@ -317,7 +318,8 @@ object DBIO:
         result <- if next then {
                     ResultSetIO.raiseError(
                       new UnexpectedContinuation(
-                        "Expected ResultSet exhaustion, but more rows were available."
+                        "Expected ResultSet exhaustion, but more rows were available.",
+                        Some(statement)
                       )
                     )
                   } else ResultSetIO.pure(data)
@@ -356,7 +358,7 @@ object DBIO:
   ): DBIO[NonEmptyList[A]] =
     query(statement, params) {
       whileM[List, A](statement, decoder, summon[FactoryCompat[A, List[A]]]).flatMap { results =>
-        if results.isEmpty then ResultSetIO.raiseError(new UnexpectedEnd("No results found"))
+        if results.isEmpty then ResultSetIO.raiseError(new UnexpectedEnd("No results found", Some(statement)))
         else ResultSetIO.pure(NonEmptyList.fromListUnsafe(results))
       }
     }
@@ -500,7 +502,7 @@ object DBIO:
    * @param decoder Decoder to convert the generated key to type A
    * @tparam A The type of the generated key
    * @return A DBIO action that produces the generated key
-   * @throws UnexpectedContinuation if no keys are generated
+   * @throws UnexpectedEnd if no keys are generated
    * @throws DecodeFailureException if decoding the key fails
    * 
    * @example
@@ -610,6 +612,18 @@ object DBIO:
   def raiseError[A](e: Throwable): DBIO[A] = ConnectionIO.raiseError(e)
 
   /**
+   * Records the call site on any failure of the given action, as a suppressed [[CallSiteTrace]],
+   * and raises the same failure again. The type of the failure is unchanged.
+   *
+   * @param label the name of the method that was called, such as `unsafe` or `readOnly`
+   * @param dbio  the action to trace
+   */
+  private[ldbc] def traced[A](label: String, dbio: DBIO[A])(using site: CallSite): DBIO[A] =
+    ConnectionIO.handleErrorWith(dbio) { error =>
+      ConnectionIO.suspend(CallSiteTrace.attach(error, label, site)) *> ConnectionIO.raiseError[A](error)
+    }
+
+  /**
    * Provides a MonadError type class instance for DBIO.
    *
    * This enables DBIO to be used with the standard cats error-handling combinators
@@ -650,22 +664,7 @@ object DBIO:
      * @tparam F The effect type (e.g., IO, Task)
      * @return The result wrapped in the effect type F
      */
-    def execute[F[_]](connector: Connector[F]): F[A] = connector.run(dbio)
-
-    /**
-     * Runs the DBIO action using the provided connector.
-     *
-     * `DBIO` is a `cats.free.Free`, which has a `run` member of its own, so `dbio.run(connector)`
-     * first tries `Free#run` with `connector` as its implicit argument. Scala 3.7 and later report
-     * that as a migration warning, and as an error under `-source:future`. Use [[execute]], which
-     * does the same without the clash.
-     *
-     * @param connector The database connector to use
-     * @tparam F The effect type (e.g., IO, Task)
-     * @return The result wrapped in the effect type F
-     */
-    @deprecated("Use execute instead. run clashes with cats.free.Free#run and will be removed in 0.10.x.", "0.9.1")
-    def run[F[_]](connector: Connector[F]): F[A] = execute(connector)
+    def execute[F[_]](connector: Connector[F])(using CallSite): F[A] = connector.run(traced("execute", dbio))
 
     /**
      * Runs the DBIO action in read-only mode.
@@ -678,8 +677,8 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def readOnly[F[_]](connector: Connector[F]): F[A] =
-      connector.run(ConnectionIO.setReadOnly(true) *> dbio <* ConnectionIO.setReadOnly(false))
+    def readOnly[F[_]](connector: Connector[F])(using CallSite): F[A] =
+      connector.run(traced("readOnly", ConnectionIO.setReadOnly(true) *> dbio <* ConnectionIO.setReadOnly(false)))
 
     /**
      * Runs the DBIO action with auto-commit enabled.
@@ -692,8 +691,8 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def commit[F[_]](connector: Connector[F]): F[A] =
-      connector.run(ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(true) *> dbio)
+    def commit[F[_]](connector: Connector[F])(using CallSite): F[A] =
+      connector.run(traced("commit", ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(true) *> dbio))
 
     /**
      * Runs the DBIO action and rolls back all changes at the end.
@@ -705,13 +704,16 @@ object DBIO:
      * @tparam F The effect type
      * @return The result wrapped in the effect type F
      */
-    def rollback[F[_]](connector: Connector[F]): F[A] =
+    def rollback[F[_]](connector: Connector[F])(using CallSite): F[A] =
       connector.run(
-        ConnectionIO.setReadOnly(false) *>
-          ConnectionIO.setAutoCommit(false) *>
-          dbio <*
-          ConnectionIO.rollback() <*
-          ConnectionIO.setAutoCommit(true)
+        traced(
+          "rollback",
+          ConnectionIO.setReadOnly(false) *>
+            ConnectionIO.setAutoCommit(false) *>
+            dbio <*
+            ConnectionIO.rollback() <*
+            ConnectionIO.setAutoCommit(true)
+        )
       )
 
     /**
@@ -735,10 +737,13 @@ object DBIO:
      * transfer.transaction(connector) // Both updates succeed or both fail
      * }}}
      */
-    def transaction[F[_]](connector: Connector[F]): F[A] =
+    def transaction[F[_]](connector: Connector[F])(using CallSite): F[A] =
       connector.run(
-        (ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(false) *> dbio)
-          .onError { _ =>
-            ConnectionIO.rollback()
-          } <* ConnectionIO.commit() <* ConnectionIO.setAutoCommit(true)
+        traced(
+          "transaction",
+          (ConnectionIO.setReadOnly(false) *> ConnectionIO.setAutoCommit(false) *> dbio)
+            .onError { _ =>
+              ConnectionIO.rollback()
+            } <* ConnectionIO.commit() <* ConnectionIO.setAutoCommit(true)
+        )
       )

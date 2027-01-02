@@ -189,7 +189,7 @@ The following Scala code would be generated:
 ```scala
 package com.example.db
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 
 import java.time.LocalDateTime
 
@@ -222,6 +222,8 @@ object Product {
 ## Customizing Types
 
 If you want to change the types in the automatically generated code to your own types, you can customize them using YAML files.
+
+A `JSON` column is generated as a `String`, the JSON text of the document. To read it as your own type, give that type here and provide its `Codec`, for example with `Codec.json` (see [Custom Data Types](/en/tutorial/Custom-Data-Type.md)).
 
 ### YAML File Configuration
 
@@ -288,7 +290,7 @@ With the above configuration, code like the following would be generated:
 ```scala
 package ldbc.generated.shop
 
-import ldbc.schema.*
+import ldbc.schema.mysql.*
 import java.time.LocalDateTime
 import com.example.ProductCategory
 

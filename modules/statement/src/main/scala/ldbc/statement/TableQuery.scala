@@ -34,6 +34,9 @@ trait TableQuery[A, O]:
 
   private[ldbc] def params: List[Parameter.Dynamic]
 
+  /** The dialect every query built from this table is rendered in. */
+  private[ldbc] def dialect: Dialect
+
   /** Name of Table */
   def name: String
 
@@ -45,18 +48,29 @@ trait TableQuery[A, O]:
    *     .select(city => city.id *: city.name)
    * }}}
    *
+   * The result type follows the shape of what `func` returns: a column, a whole table, a tuple of
+   * those, or a named tuple of those, whose names become the column aliases.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .select(city => (id = city.id, name = city.name))   // Select[?, (id: Long, name: String)]
+   * }}}
+   *
    * @param func
    *   Function to construct an expression using the columns that Table has.
-   * @tparam C
-   *   Scala types to be converted by Decoder
+   * @tparam P
+   *   The type of the projection
+   * @tparam O
+   *   The type of a row of the result, inferred from the projection so that it is shown as a concrete type
    */
-  def select[C](func: A => Column[C]): Select[A, C] =
-    val columns = func(table)
+  def select[P, O](func: A => P)(using projection: Projection.Aux[P, O]): Select[A, O] =
+    val columns = projection.column(func(table))
     Select(
       table,
       columns,
       s"SELECT ${ columns.alias.getOrElse(columns.name) } FROM $name",
-      columns.parameters ++ params
+      columns.parameters ++ params,
+      dialect
     )
 
   /**
@@ -68,7 +82,13 @@ trait TableQuery[A, O]:
    * }}}
    */
   def selectAll: Select[A, Entity] =
-    Select(table, column, s"SELECT ${ column.alias.getOrElse(column.name) } FROM $name", column.parameters ++ params)
+    Select(
+      table,
+      column,
+      s"SELECT ${ column.alias.getOrElse(column.name) } FROM $name",
+      column.parameters ++ params,
+      dialect
+    )
 
   /**
    * Method to construct a query to insert a table.
@@ -93,15 +113,20 @@ trait TableQuery[A, O]:
    *      )
    * }}}
    *
+   * A named tuple of columns takes its values as a named tuple, so the values are matched to the
+   * columns by name: `insertInto(c => (name = c.name, population = c.population)).values((name = "Tokyo", population = 1))`.
+   *
    * @param func
    *   Function to construct an expression using the columns that Table has.
+   * @tparam P
+   *   The type of the projection of the columns to insert
    * @tparam C
    *   Scala types to be converted by Encoder
    */
-  inline def insertInto[C](func: A => Column[C]): Insert.Into[A, C] =
+  inline def insertInto[P, C](func: A => P)(using projection: Projection.Aux[P, C]): Insert.Into[A, C] =
     inline this match
       case Join.On(_, _, _, _, _) => error("Join Query does not yet support Insert processing.")
-      case _                      => Insert.Into(table, s"INSERT INTO $name", func(table))
+      case _                      => Insert.Into(table, s"INSERT INTO $name", projection.column(func(table)), dialect)
 
   /**
    * Method to construct a query to insert a table.
@@ -140,12 +165,50 @@ trait TableQuery[A, O]:
   private def insertEntities(values: NonEmptyList[Entity]): Insert[A] =
     Insert.Impl(
       table     = table,
-      statement =
-        s"INSERT INTO $name (${ column.name }) VALUES ${ values.map(_ => s"(${ List.fill(column.values)("?").mkString(",") })").toList.mkString(",") }",
-      params = params ++ values.toList.flatMap { value =>
-        Parameter.Dynamic.many(column.encoder.encode(value))
-      }
+      statement = s"INSERT INTO $name ${ Insert.valuesClause(column, values.length) }",
+      params    = params ++ Insert.encodeAll(column, values),
+      dialect   = dialect
     )
+
+  /**
+   * Constructs a `REPLACE` statement of the rows `head` and `tail`, which takes the values as [[insert]] does. A row
+   * that would duplicate a unique or primary key replaces the existing row.
+   *
+   * {{{
+   *   TableQuery[City].replace((1L, "Tokyo"), (2L, "Osaka"))
+   *   // REPLACE INTO city (`id`, `name`) VALUES (?,?),(?,?)
+   * }}}
+   */
+  inline def replace(using
+    mirror: Mirror.ProductOf[Entity]
+  )(
+    head: mirror.MirroredElemTypes,
+    tail: mirror.MirroredElemTypes*
+  ): Replace[A] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Replace processing.")
+      case _                      =>
+        val values = NonEmptyList(head, tail.toList).map(tuple => mirror.fromProduct(tuple))
+        Replace(
+          table,
+          s"REPLACE INTO $name ${ Insert.valuesClause(column, values.length) }",
+          params ++ Insert.encodeAll(column, values)
+        )
+
+  /**
+   * Constructs a `REPLACE` statement of the columns selected by `func`, which takes the values as [[insertInto]] does.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .replaceInto(city => (city.id, city.name))
+   *     .values((1L, "Tokyo"))
+   *   // REPLACE INTO city (`id`, `name`) VALUES (?,?)
+   * }}}
+   */
+  inline def replaceInto[P, C](func: A => P)(using projection: Projection.Aux[P, C]): Replace.Into[A, C] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Replace processing.")
+      case _                      => Replace.Into(table, s"REPLACE INTO $name", projection.column(func(table)))
 
   /**
    * Method to construct a query to insert a table.
@@ -165,7 +228,8 @@ trait TableQuery[A, O]:
         Insert.Impl(
           table     = table,
           statement = s"INSERT INTO $name ${ column.insertStatement }",
-          params    = params ++ Parameter.Dynamic.many(column.encoder.encode(value))
+          params    = params ++ Parameter.Dynamic.many(column.encoder.encode(value)),
+          dialect   = dialect
         )
 
   /**
@@ -214,13 +278,38 @@ trait TableQuery[A, O]:
    * @tparam C
    *   Scala types to be converted by Encoder
    */
-  inline def update[C](func: A => Column[C])(values: C): Update[A] =
+  inline def update[P, C](func: A => P)(using projection: Projection.Aux[P, C])(values: C): Update[A] =
     inline this match
       case Join.On(_, _, _, _, _) => error("Join Query does not yet support Update processing.")
       case _                      =>
-        val columns          = func(table)
+        val columns          = projection.column(func(table))
         val parameterBinders = Parameter.Dynamic.many(columns.encoder.encode(values))
         Update.Impl[A](table, s"UPDATE $name SET ${ columns.updateStatement }", params ++ parameterBinders)
+
+  /**
+   * Method to construct a query to update a table with assignments, which may set a column to an
+   * expression of its own value.
+   *
+   * {{{
+   *   TableQuery[City]
+   *     .update(city => (city.population := city.population + 1, city.district := "Tokyo-to"))
+   * }}}
+   *
+   * @param func
+   *   Function that returns an assignment, or a tuple of assignments, built with `Column#:=`.
+   * @tparam P
+   *   The type of the assignments
+   */
+  inline def update[P](func: A => P)(using assignments: Assignments[P]): Update[A] =
+    inline this match
+      case Join.On(_, _, _, _, _) => error("Join Query does not yet support Update processing.")
+      case _                      =>
+        val list = assignments.assignments(func(table))
+        Update.Impl[A](
+          table,
+          s"UPDATE $name SET ${ list.map(_.statement).mkString(", ") }",
+          params ++ list.flatMap(_.parameters)
+        )
 
   /**
    * Method to construct a query to update a table.
@@ -267,7 +356,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def join[B, BO, AB, OO](
+  infix def join[B, BO, AB, OO](
     other: TableQuery[B, BO]
   )(using QueryConcat.Aux[A, B, AB], QueryConcat.Aux[O, BO, OO]): Join[A, B, AB, OO] =
     Join(this, other)
@@ -281,7 +370,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def leftJoin[B, BO, OB, OO](
+  infix def leftJoin[B, BO, OB, OO](
     other: TableQuery[B, BO]
   )(using QueryConcat.Aux[A, BO, OB], QueryConcat.Aux[O, BO, OO]): Join[A, B, OB, OO] =
     Join.lef(this, other.toOption)
@@ -295,7 +384,7 @@ trait TableQuery[A, O]:
    *     .on((city, country) => city.countryId === country.id)
    * }}}
    */
-  def rightJoin[B, BO, OB, OO](other: TableQuery[B, BO])(using
+  infix def rightJoin[B, BO, OB, OO](other: TableQuery[B, BO])(using
     QueryConcat.Aux[O, B, OB],
     QueryConcat.Aux[O, BO, OO]
   ): Join[A, B, OB, OO] =
