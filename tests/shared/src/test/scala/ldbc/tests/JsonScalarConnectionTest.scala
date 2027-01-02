@@ -11,12 +11,14 @@ import cats.effect.*
 import ldbc.dsl.*
 import ldbc.dsl.codec.Codec
 
+import ldbc.statement.TableQuery as AbstractTableQuery
+
+import ldbc.query.builder.Table
+
 import ldbc.catseffect.concurrentIO
 import ldbc.catseffect.Connector as MysqlConnector
 import ldbc.mysql.MySQLDataSource
 import ldbc.net.SSL as MysqlSSL
-import ldbc.query.builder.Table
-import ldbc.statement.TableQuery as AbstractTableQuery
 import ldbc.Connector
 
 /**
@@ -48,7 +50,8 @@ class JsonScalarConnectionTest extends munit.CatsEffectSuite:
   private def scenario(item: Query[Item]): DBIO[(List[String], List[Long])] =
     for
       _ <- sql"CREATE TEMPORARY TABLE item (id BIGINT PRIMARY KEY, body JSON NOT NULL)".update
-      _ <- sql"INSERT INTO item VALUES (1, ${ """{"t": false, "f": true}""" }), (2, ${ """{"xs": [true, 7, 8, 1.5, "dark"]}""" })".update
+      _ <-
+        sql"INSERT INTO item VALUES (1, ${ """{"t": false, "f": true}""" }), (2, ${ """{"xs": [true, 7, 8, 1.5, "dark"]}""" })".update
       _ <- item
              .update(i =>
                i.body := i.body
@@ -94,7 +97,9 @@ class JsonScalarConnectionTest extends munit.CatsEffectSuite:
   List(false, true).foreach { useServerPrepStmts =>
     val protocol = if useServerPrepStmts then "server-side" else "client-side"
 
-    test(s"MySQL ${ MySQLTestConfig.version } stores every scalar as its JSON type with $protocol prepared statements") {
+    test(
+      s"MySQL ${ MySQLTestConfig.version } stores every scalar as its JSON type with $protocol prepared statements"
+    ) {
       import ldbc.query.builder.mysql.TableQuery
       assertIO(
         scenario(TableQuery[Item]).transaction(connector(MySQLTestConfig.port, ssl = true, useServerPrepStmts)),
