@@ -62,4 +62,11 @@ class JsonColumnCharsetTest extends FTestPlatform:
         expected.replace(" ", "")
       )
     }
+
+    test(s"MariaDB $version: a JSON column is read as UTF-8 with the binary protocol") {
+      assertFx(
+        readJsonColumn(port, SSL.None, useServerPrepStmts = true).map(_.replace(" ", "")),
+        expected.replace(" ", "")
+      )
+    }
   }

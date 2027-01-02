@@ -46,6 +46,20 @@ case class ComStmtPrepareOkPacket(
 
 object ComStmtPrepareOkPacket:
 
+  /**
+   * Reads `metadata_follows`, which the server sends only when `CLIENT_OPTIONAL_RESULTSET_METADATA` is in effect, as
+   * the last byte of the packet.
+   *
+   * The flag is in effect only when both the client and the server have it. MySQL has it but the driver does not ask
+   * for it, and MariaDB does not have it, so both send a packet that ends with `warning_count`. The byte is read only
+   * when the flag is set and the packet has a byte left, so that the packet is read correctly from either.
+   */
+  private def metadataFollowsDecoder(capabilityFlags: Set[CapabilitiesFlags]): Decoder[Option[Int]] =
+    (bits: scodec.bits.BitVector) =>
+      if capabilityFlags.contains(CapabilitiesFlags.CLIENT_OPTIONAL_RESULTSET_METADATA) && bits.size >= 8 then
+        int8L.map(Some(_)).decode(bits)
+      else Attempt.successful(DecodeResult(None, bits))
+
   def decoder(capabilityFlags: Set[CapabilitiesFlags]): Decoder[ComStmtPrepareOkPacket | ERRPacket] =
     uint8L.flatMap { status =>
       (status: @switch) match
@@ -57,9 +71,7 @@ object ComStmtPrepareOkPacket:
             numParams       <- uint16L
             reserved1       <- int8L
             warningCount    <- uint16L
-            metadataFollows <-
-              (if capabilityFlags.contains(CapabilitiesFlags.CLIENT_OPTIONAL_RESULTSET_METADATA) then provide(None)
-               else int8L.map(Some(_)))
+            metadataFollows <- metadataFollowsDecoder(capabilityFlags)
           yield ComStmtPrepareOkPacket(
             status,
             statementId,
